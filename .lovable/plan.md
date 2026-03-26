@@ -1,61 +1,53 @@
 
 
-# Layout com Sidebar Dinâmica e Home por Role (Revisado)
+# Dashboard Comercial — Navegação Interna e Layout (Revisado)
 
 ## Resumo
-Criar sidebar colapsável com apenas 3 itens (Home, Dashboards, Perfil) e duas páginas: Home (título por role) e ComercialDashboard (placeholder). Sem header superior.
+Transformar o placeholder `ComercialDashboard` em um layout com abas internas (Dashboards / Analytics / Comparação), barra de filtros e grid de KPIs. A navegação entre Leads, Custos e Atendimento já existe no sidebar — o header interno terá apenas as 3 abas de visualização.
 
 ## Arquivos a Criar/Modificar
 
-### 1. `src/components/AppSidebar.tsx` (criar)
-- Sidebar usando Shadcn `Sidebar` com `collapsible="icon"`
-- Logo 12P no topo
-- Menu com 3 itens apenas:
-  - **Home** (ícone Home, link `/`)
-  - **Dashboards** (grupo colapsável com ícone BarChart3):
-    - Sub-item **Comercial** (`/dashboards/comercial`) — visível APENAS para ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER
-  - **Perfil** (ícone User, no footer da sidebar) — apenas botão de logout por enquanto
-- `SidebarTrigger` embutido dentro da própria sidebar (no topo ou rodapé)
+### 1. `src/pages/ComercialDashboard.tsx` (reescrever)
+- Detecta a sub-página via `useLocation` (`/leads`, `/custos`, `/atendimento`) para exibir título dinâmico ("Métricas de Leads", "Métricas de Custos", "Métricas de Atendimento")
+- Abas internas com Shadcn `Tabs`: **Dashboards** (ativo por padrão), **Analytics** (placeholder), **Comparação** (placeholder)
+- Renderiza `ComercialFilters` + grid de `KpiCard` dentro da tab "Dashboards"
+- Seção "Performance & Classificação" com placeholders visuais
 
-### 2. `src/components/AppLayout.tsx` (criar)
-- Layout wrapper com `SidebarProvider` + `AppSidebar` + área de conteúdo
-- **Sem header fino** — apenas sidebar + `<Outlet />`
-- Estrutura: `SidebarProvider > div.flex.w-full > AppSidebar + main`
+### 2. `src/components/comercial/ComercialFilters.tsx` (criar)
+- Barra horizontal com 3 dropdowns usando Shadcn `Select`:
+  - Sazonalidade (Q1 2024, Q2 2024, etc.)
+  - Período (Últimos 7 dias, 30 dias, etc.)
+  - Time (Time Alpha, SDR Team A, etc.)
+- Dados fictícios hardcoded
 
-### 3. `src/pages/Home.tsx` (criar)
-- Se role ADMIN: título "ADMIN COMMAND CENTER" + subtítulo "Visão Geral do Time"
-- Se outro role: título "Olá, [Nome]!" + subtítulo "Visão geral de performance"
-- Conteúdo placeholder minimalista
+### 3. `src/components/comercial/KpiCard.tsx` (criar)
+- Card reutilizável: título, valor numérico grande, subtítulo, badge de variação (%), borda superior colorida
+- Props tipadas: `title`, `value`, `subtitle`, `change`, `changeType` (positive/negative), `borderColor`
 
-### 4. `src/pages/ComercialDashboard.tsx` (criar)
-- Página placeholder: título "Dashboard Comercial" + texto "Em breve"
-
-### 5. `src/App.tsx` (modificar)
-- Rotas autenticadas dentro de `AppLayout`:
-  - `/` → Home
-  - `/dashboards/comercial` → ComercialDashboard
-- `/login` fora do layout
-- Remover rota `/dashboard` antiga
-
-### 6. `src/pages/Dashboard.tsx` (remover)
-- Substituído pela Home
+### 4. `src/App.tsx` (sem alteração)
+- Rotas `/dashboards/comercial/leads`, `/custos`, `/atendimento` já existem
 
 ## Detalhes Técnicos
 
 ```text
-Estrutura de Rotas:
-  /login                    → Login (sem sidebar)
-  /                         → AppLayout > Home
-  /dashboards/comercial     → AppLayout > ComercialDashboard
+Estrutura da página:
+┌─────────────────────────────────────────────────┐
+│ Métricas de [Leads|Custos|Atendimento]          │
+│ (título dinâmico baseado na rota)               │
+├─────────────────────────────────────────────────┤
+│ [Dashboards*] [Analytics] [Comparação]          │
+├─────────────────────────────────────────────────┤
+│ Sazonalidade ▼  |  Período ▼  |  Time ▼        │
+├─────────────────────────────────────────────────┤
+│ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐   │
+│ │LEADS │ │SUCC. │ │SQL   │ │AVG   │ │DISC. │   │
+│ │12,482│ │18.4% │ │32.1% │ │R$45k │ │24.8% │   │
+│ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘   │
+├─────────────────────────────────────────────────┤
+│ Performance & Classificação (placeholders)      │
+└─────────────────────────────────────────────────┘
 
-Menu Sidebar (3 itens):
-  Home              → todos
-  Dashboards >
-    Comercial       → ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER
-  Perfil (footer)   → todos (só logout)
-
-Permissões:
-  Se user.roles não inclui nenhum dos roles permitidos → 
-    grupo Dashboards fica oculto ou vazio
+Navegação entre sub-páginas → Sidebar (já implementado)
+Navegação entre views → Tabs internas (Dashboards/Analytics/Comparação)
 ```
 
