@@ -24,7 +24,7 @@ const ComercialPageLayout = ({
           </h1>
           <TabsList className="bg-transparent h-auto p-0 gap-6">
             {[
-              { value: "dashboards", label: "Dashboards" },
+              { value: "metricas", label: "Métricas" },
               { value: "analytics", label: "Analytics" },
               { value: "comparacao", label: "Comparação" },
             ].map((tab) => (
