@@ -1,5 +1,5 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
 import TicketMedioCard from "@/components/custos/TicketMedioCard";
