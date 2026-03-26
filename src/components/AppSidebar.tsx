@@ -84,7 +84,7 @@ export function AppSidebar() {
               {/* Métricas */}
               {showDashboards && (
                 <Collapsible
-                  defaultOpen={isDashboardActive}
+                  open={isDashboardActive}
                   className="group/collapsible"
                 >
                   <SidebarMenuItem>
@@ -103,7 +103,7 @@ export function AppSidebar() {
                     <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                       <SidebarMenuSub>
                         <Collapsible
-                          defaultOpen={isComercialActive}
+                          open={isComercialActive}
                           className="group/comercial"
                         >
                           <SidebarMenuSubItem>
