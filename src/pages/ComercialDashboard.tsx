@@ -1,10 +1,110 @@
+import { useLocation } from "react-router-dom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ComercialFilters from "@/components/comercial/ComercialFilters";
+import KpiCard from "@/components/comercial/KpiCard";
+
+const PAGE_MAP: Record<string, string> = {
+  leads: "Métricas de Leads",
+  custos: "Métricas de Custos",
+  atendimento: "Métricas de Atendimento",
+};
+
+const MOCK_KPIS: Record<string, Array<{ title: string; value: string; subtitle: string; change: string; changeType: "positive" | "negative"; borderColor: string }>> = {
+  leads: [
+    { title: "Leads no Período", value: "12.482", subtitle: "vs. 10.230 anterior", change: "+22%", changeType: "positive", borderColor: "border-t-primary" },
+    { title: "Taxa de Sucesso", value: "18,4%", subtitle: "Meta: 20%", change: "+2,1pp", changeType: "positive", borderColor: "border-t-green-500" },
+    { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive", borderColor: "border-t-blue-500" },
+    { title: "Receita Média", value: "R$ 45k", subtitle: "Por lead convertido", change: "-3%", changeType: "negative", borderColor: "border-t-purple-500" },
+    { title: "Taxa de Descarte", value: "24,8%", subtitle: "Leads descartados", change: "-1,2pp", changeType: "positive", borderColor: "border-t-accent" },
+  ],
+  custos: [
+    { title: "Custo Total", value: "R$ 128k", subtitle: "vs. R$ 115k anterior", change: "+11%", changeType: "negative", borderColor: "border-t-accent" },
+    { title: "CAC", value: "R$ 320", subtitle: "Custo por aquisição", change: "-8%", changeType: "positive", borderColor: "border-t-primary" },
+    { title: "CPL", value: "R$ 18,50", subtitle: "Custo por lead", change: "+2%", changeType: "negative", borderColor: "border-t-blue-500" },
+    { title: "ROI Marketing", value: "3,2x", subtitle: "Retorno sobre invest.", change: "+0,4x", changeType: "positive", borderColor: "border-t-green-500" },
+    { title: "Budget Restante", value: "R$ 42k", subtitle: "32% do orçamento", change: "No prazo", changeType: "positive", borderColor: "border-t-purple-500" },
+  ],
+  atendimento: [
+    { title: "Reuniões Realizadas", value: "847", subtitle: "vs. 720 anterior", change: "+17%", changeType: "positive", borderColor: "border-t-primary" },
+    { title: "Tempo Médio", value: "28min", subtitle: "Duração média", change: "-3min", changeType: "positive", borderColor: "border-t-green-500" },
+    { title: "Taxa No-Show", value: "12,3%", subtitle: "Faltas confirmadas", change: "-2pp", changeType: "positive", borderColor: "border-t-accent" },
+    { title: "NPS Atendimento", value: "8,7", subtitle: "Satisfação cliente", change: "+0,3", changeType: "positive", borderColor: "border-t-blue-500" },
+    { title: "Conversão Reunião", value: "41%", subtitle: "Reunião → Proposta", change: "+5%", changeType: "positive", borderColor: "border-t-purple-500" },
+  ],
+};
+
 const ComercialDashboard = () => {
+  const location = useLocation();
+  const segment = location.pathname.split("/").pop() || "leads";
+  const pageTitle = PAGE_MAP[segment] || "Métricas de Leads";
+  const kpis = MOCK_KPIS[segment] || MOCK_KPIS.leads;
+
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-bold text-foreground tracking-tight">
-        Dashboard Comercial
-      </h1>
-      <p className="text-muted-foreground">Em breve</p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">
+          {pageTitle}
+        </h1>
+        <p className="text-sm text-muted-foreground">Dashboard Comercial</p>
+      </div>
+
+      <Tabs defaultValue="dashboards" className="space-y-4">
+        <TabsList className="bg-secondary/50">
+          <TabsTrigger value="dashboards">Dashboards</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="comparacao">Comparação</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="dashboards" className="space-y-6">
+          <ComercialFilters />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            {kpis.map((kpi) => (
+              <KpiCard key={kpi.title} {...kpi} />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Funil de Vendas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
+                  Gráfico em breve
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Classificação por Time</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
+                  Matriz em breve
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          <Card>
+            <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
+              Analytics — Em breve
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="comparacao">
+          <Card>
+            <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
+              Comparação — Em breve
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
