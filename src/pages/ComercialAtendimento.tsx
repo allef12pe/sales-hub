@@ -1,5 +1,4 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import { Card, CardContent } from "@/components/ui/card";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
 import TaxaRaCard from "@/components/atendimento/TaxaRaCard";
