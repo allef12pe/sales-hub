@@ -3,6 +3,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ComercialFilters from "@/components/comercial/ComercialFilters";
 import KpiCard from "@/components/comercial/KpiCard";
+import FunnelChart from "@/components/comercial/FunnelChart";
+import ClassificationMatrix from "@/components/comercial/ClassificationMatrix";
+import VolumeChart from "@/components/comercial/VolumeChart";
+import SeasonalityHeatmap from "@/components/comercial/SeasonalityHeatmap";
 
 const PAGE_MAP: Record<string, string> = {
   leads: "Métricas de Leads",
