@@ -1,14 +1,15 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import KpiCard from "@/components/comercial/KpiCard";
 import { Card, CardContent } from "@/components/ui/card";
-
-const KPIS = [
-  { title: "Reuniões Realizadas", value: "847", subtitle: "vs. 720 anterior", change: "+17%", changeType: "positive" as const, borderColor: "border-t-primary" },
-  { title: "Tempo Médio", value: "28min", subtitle: "Duração média", change: "-3min", changeType: "positive" as const, borderColor: "border-t-green-500" },
-  { title: "Taxa No-Show", value: "12,3%", subtitle: "Faltas confirmadas", change: "-2pp", changeType: "positive" as const, borderColor: "border-t-accent" },
-  { title: "NPS Atendimento", value: "8,7", subtitle: "Satisfação cliente", change: "+0,3", changeType: "positive" as const, borderColor: "border-t-blue-500" },
-  { title: "Conversão Reunião", value: "41%", subtitle: "Reunião → Proposta", change: "+5%", changeType: "positive" as const, borderColor: "border-t-purple-500" },
-];
+import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
+import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
+import TaxaRaCard from "@/components/atendimento/TaxaRaCard";
+import TaxaContatoCard from "@/components/atendimento/TaxaContatoCard";
+import TaxasConversaoChart from "@/components/atendimento/TaxasConversaoChart";
+import EfetividadeContatoChart from "@/components/atendimento/EfetividadeContatoChart";
+import TaxaNoShowCard from "@/components/atendimento/TaxaNoShowCard";
+import TaxaRrCard from "@/components/atendimento/TaxaRrCard";
+import TempoPrimeiroContatoChart from "@/components/atendimento/TempoPrimeiroContatoChart";
+import QuantidadeFlagsList from "@/components/atendimento/QuantidadeFlagsList";
 
 const Placeholder = () => (
   <Card>
@@ -21,12 +22,31 @@ const Placeholder = () => (
 const ComercialAtendimento = () => {
   const dashboardContent = (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        {KPIS.map((kpi) => (
-          <KpiCard key={kpi.title} {...kpi} />
-        ))}
+      {/* Row 1: 4 KPI cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ReunioesAgendadasCard />
+        <TempoMedioAgendamentoCard />
+        <TaxaRaCard />
+        <TaxaContatoCard />
       </div>
-      <Placeholder />
+
+      {/* Row 2: Taxas de Conversão + Efetividade de Contato */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2">
+          <TaxasConversaoChart />
+        </div>
+        <EfetividadeContatoChart />
+      </div>
+
+      {/* Row 3: No-Show + RR + Tempo Primeiro Contato */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <TaxaNoShowCard />
+        <TaxaRrCard />
+        <TempoPrimeiroContatoChart />
+      </div>
+
+      {/* Row 4: Flags */}
+      <QuantidadeFlagsList />
     </>
   );
 
