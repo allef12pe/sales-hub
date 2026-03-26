@@ -6,7 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
-import ComercialDashboard from "./pages/ComercialDashboard";
+import ComercialLeads from "./pages/ComercialLeads";
+import ComercialCustos from "./pages/ComercialCustos";
+import ComercialAtendimento from "./pages/ComercialAtendimento";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -37,9 +39,9 @@ const App = () => (
               }
             >
               <Route path="/home" element={<Home />} />
-              <Route path="/dashboards/comercial/leads" element={<ComercialDashboard />} />
-              <Route path="/dashboards/comercial/custos" element={<ComercialDashboard />} />
-              <Route path="/dashboards/comercial/atendimento" element={<ComercialDashboard />} />
+              <Route path="/dashboards/comercial/leads" element={<ComercialLeads />} />
+              <Route path="/dashboards/comercial/custos" element={<ComercialCustos />} />
+              <Route path="/dashboards/comercial/atendimento" element={<ComercialAtendimento />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
