@@ -113,6 +113,7 @@ export function AppSidebar() {
                                   "hover:bg-sidebar-accent/50 cursor-pointer rounded-none",
                                   isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                 )}
+                                onClick={() => navigate("/metricas/gerencial")}
                               >
                                 <span className="flex-1">Gerencial</span>
                               </SidebarMenuSubButton>

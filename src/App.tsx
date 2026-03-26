@@ -41,6 +41,8 @@ const App = () => (
               }
             >
               <Route path="/home" element={<Home />} />
+              <Route path="/metricas" element={<Metricas />} />
+              <Route path="/metricas/gerencial" element={<Gerencial />} />
               <Route path="/metricas/gerencial/leads" element={<ComercialLeads />} />
               <Route path="/metricas/gerencial/custos" element={<ComercialCustos />} />
               <Route path="/metricas/gerencial/atendimento" element={<ComercialAtendimento />} />
