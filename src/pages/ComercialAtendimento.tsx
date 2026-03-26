@@ -10,14 +10,7 @@ import TaxaNoShowCard from "@/components/atendimento/TaxaNoShowCard";
 import TaxaRrCard from "@/components/atendimento/TaxaRrCard";
 import TempoPrimeiroContatoChart from "@/components/atendimento/TempoPrimeiroContatoChart";
 import AnalyticsAtendimento from "@/components/atendimento/AnalyticsAtendimento";
-
-const Placeholder = () => (
-  <Card>
-    <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-      Em breve
-    </CardContent>
-  </Card>
-);
+import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 
 const ComercialAtendimento = () => {
   const dashboardContent = (
@@ -53,7 +46,7 @@ const ComercialAtendimento = () => {
       title="Métricas de Atendimento"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsAtendimento />}
-      comparacaoContent={<Placeholder />}
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };

@@ -7,7 +7,7 @@ import SeasonalityHeatmap from "@/components/comercial/SeasonalityHeatmap";
 import TopCampaigns from "@/components/comercial/TopCampaigns";
 import RevenueDonut from "@/components/comercial/RevenueDonut";
 import AnalyticsLeads from "@/components/comercial/AnalyticsLeads";
-import { Card, CardContent } from "@/components/ui/card";
+import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 
 const KPIS = [
   { title: "Leads no Período", value: "12.482", subtitle: "vs. 10.230 anterior", change: "+22%", changeType: "positive" as const, borderColor: "border-t-primary" },
@@ -64,13 +64,7 @@ const ComercialLeads = () => {
       title="Métricas de Leads"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
-      comparacaoContent={
-        <Card>
-          <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-            Comparação — Em breve
-          </CardContent>
-        </Card>
-      }
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };

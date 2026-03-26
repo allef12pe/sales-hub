@@ -1,5 +1,5 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
 import TicketMedioCard from "@/components/custos/TicketMedioCard";
@@ -9,13 +9,6 @@ import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
 
-const Placeholder = () => (
-  <Card>
-    <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-      Em breve
-    </CardContent>
-  </Card>
-);
 
 const ComercialCustos = () => {
   const dashboardContent = (
@@ -46,7 +39,7 @@ const ComercialCustos = () => {
       title="Métricas de Custos"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
-      comparacaoContent={<Placeholder />}
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };
