@@ -1,4 +1,5 @@
 import { useLocation } from "react-router-dom";
+import AnalyticsLeads from "@/components/comercial/AnalyticsLeads";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import ComercialFilters from "@/components/comercial/ComercialFilters";
