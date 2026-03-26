@@ -93,17 +93,56 @@ export function AppSidebar() {
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                       <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton asChild>
-                            <NavLink
-                              to="/dashboards/comercial"
-                              className="hover:bg-sidebar-accent/50"
-                              activeClassName="bg-sidebar-accent text-primary font-medium"
-                            >
-                              Comercial
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                        <Collapsible
+                          defaultOpen={location.pathname.startsWith("/dashboards/comercial")}
+                          className="group/comercial"
+                        >
+                          <SidebarMenuSubItem>
+                            <CollapsibleTrigger asChild>
+                              <SidebarMenuSubButton className="hover:bg-sidebar-accent/50 cursor-pointer">
+                                <span className="flex-1">Comercial</span>
+                                <ChevronDown className="h-3 w-3 transition-transform group-data-[state=open]/comercial:rotate-180" />
+                              </SidebarMenuSubButton>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                              <SidebarMenuSub>
+                                <SidebarMenuSubItem>
+                                  <SidebarMenuSubButton asChild>
+                                    <NavLink
+                                      to="/dashboards/comercial/leads"
+                                      className="hover:bg-sidebar-accent/50"
+                                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                                    >
+                                      Métricas de Leads
+                                    </NavLink>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                                <SidebarMenuSubItem>
+                                  <SidebarMenuSubButton asChild>
+                                    <NavLink
+                                      to="/dashboards/comercial/custos"
+                                      className="hover:bg-sidebar-accent/50"
+                                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                                    >
+                                      Métricas de Custos
+                                    </NavLink>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                                <SidebarMenuSubItem>
+                                  <SidebarMenuSubButton asChild>
+                                    <NavLink
+                                      to="/dashboards/comercial/atendimento"
+                                      className="hover:bg-sidebar-accent/50"
+                                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                                    >
+                                      Métricas de Atendimento
+                                    </NavLink>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              </SidebarMenuSub>
+                            </CollapsibleContent>
+                          </SidebarMenuSubItem>
+                        </Collapsible>
                       </SidebarMenuSub>
                     </CollapsibleContent>
                   </SidebarMenuItem>
