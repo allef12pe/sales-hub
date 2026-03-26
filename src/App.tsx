@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
+import Metricas from "./pages/Metricas";
+import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
@@ -39,6 +41,8 @@ const App = () => (
               }
             >
               <Route path="/home" element={<Home />} />
+              <Route path="/metricas" element={<Metricas />} />
+              <Route path="/metricas/gerencial" element={<Gerencial />} />
               <Route path="/metricas/gerencial/leads" element={<ComercialLeads />} />
               <Route path="/metricas/gerencial/custos" element={<ComercialCustos />} />
               <Route path="/metricas/gerencial/atendimento" element={<ComercialAtendimento />} />
