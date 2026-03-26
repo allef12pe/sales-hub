@@ -99,7 +99,7 @@ export function AppSidebar() {
                         {!collapsed && <span className="flex-1">Dashboards</span>}
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
-                    <CollapsibleContent>
+                    <CollapsibleContent className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden">
                       <SidebarMenuSub>
                         <Collapsible
                           defaultOpen={isComercialActive}
