@@ -11,6 +11,8 @@ import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
+import SdrMetricas from "./pages/SdrMetricas";
+import SdrDaily from "./pages/SdrDaily";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -46,6 +48,8 @@ const App = () => (
               <Route path="/metricas/gerencial/leads" element={<ComercialLeads />} />
               <Route path="/metricas/gerencial/custos" element={<ComercialCustos />} />
               <Route path="/metricas/gerencial/atendimento" element={<ComercialAtendimento />} />
+              <Route path="/metricas/sdr/metricas" element={<SdrMetricas />} />
+              <Route path="/metricas/sdr/daily" element={<SdrDaily />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
