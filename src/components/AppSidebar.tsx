@@ -73,7 +73,7 @@ export function AppSidebar() {
                     to="/"
                     end
                     className="hover:bg-sidebar-accent/50"
-                    activeClassName="bg-gradient-to-r from-primary/30 to-transparent text-primary font-medium"
+                    activeClassName="bg-gradient-to-r from-primary/30 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                   >
                     <Home className="h-4 w-4" />
                     {!collapsed && <span>Home</span>}
@@ -91,8 +91,8 @@ export function AppSidebar() {
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
                         className={cn(
-                          "hover:bg-sidebar-accent/50",
-                          isDashboardActive && "bg-gradient-to-r from-primary/15 to-transparent text-primary"
+                          "hover:bg-sidebar-accent/50 rounded-none",
+                          isDashboardActive && "bg-gradient-to-r from-primary/25 to-transparent text-sidebar-foreground border-l-2 border-primary"
                         )}
                       >
                         <BarChart3 className="h-4 w-4" />
@@ -109,8 +109,8 @@ export function AppSidebar() {
                             <CollapsibleTrigger asChild>
                               <SidebarMenuSubButton
                                 className={cn(
-                                  "hover:bg-sidebar-accent/50 cursor-pointer",
-                                  isComercialActive && "bg-gradient-to-r from-primary/20 to-transparent text-primary"
+                                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none",
+                                  isComercialActive && "bg-gradient-to-r from-primary/20 to-transparent text-sidebar-foreground border-l-2 border-primary"
                                 )}
                               >
                                 <span className="flex-1">Comercial</span>
@@ -123,7 +123,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/leads"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium"
+                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Leads
                                     </NavLink>
@@ -134,7 +134,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/custos"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium"
+                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Custos
                                     </NavLink>
@@ -145,7 +145,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/atendimento"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium"
+                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Atendimento
                                     </NavLink>
