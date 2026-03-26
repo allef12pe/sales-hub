@@ -100,7 +100,9 @@ export function AppSidebar() {
                         <SidebarMenuButton
                           className={cn(
                             "hover:bg-sidebar-accent/50 rounded-none",
-                            isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
+                            isDashboardActive
+                              ? "text-sidebar-foreground font-bold border-l-2 border-primary"
+                              : "text-muted-foreground font-normal"
                           )}
                           onClick={() => navigate("/metricas")}
                         >
