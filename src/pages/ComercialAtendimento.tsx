@@ -52,7 +52,7 @@ const ComercialAtendimento = () => {
     <ComercialPageLayout
       title="Métricas de Atendimento"
       dashboardContent={dashboardContent}
-      analyticsContent={<Placeholder />}
+      analyticsContent={<AnalyticsAtendimento />}
       comparacaoContent={<Placeholder />}
     />
   );
