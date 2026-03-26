@@ -114,12 +114,9 @@ const ComercialDashboard = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <Card>
-            <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-              Analytics — Em breve
-            </CardContent>
-          </Card>
+        <TabsContent value="analytics" className="space-y-6">
+          <ComercialFilters />
+          <AnalyticsLeads />
         </TabsContent>
 
         <TabsContent value="comparacao">
