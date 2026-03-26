@@ -29,8 +29,8 @@ const LATENCY_DATA = [
 const VOLUME_FILTERS = ["Por RR", "Por RA", "Won", "Ligações"];
 
 const ALERTS = [
-  { label: "No-Show Crítico", leads: 24, color: "bg-red-500", pct: 85 },
-  { label: "Sem Follow-Up > 48h", leads: 12, color: "bg-yellow-500", pct: 55 },
+  { label: "NO-SHOW\n", leads: 24, color: "bg-red-500", pct: 85 },
+  { label: "SEM FOLLOW-UP ", leads: 12, color: "bg-yellow-500", pct: 55 },
   { label: "Tempo em Fila Alto", leads: 8, color: "bg-yellow-500", pct: 35 },
 ];
 
