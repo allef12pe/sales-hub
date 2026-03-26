@@ -16,7 +16,7 @@ const Login = () => {
   const navigate = useNavigate();
 
   if (isAuthenticated) {
-    navigate("/dashboard", { replace: true });
+    navigate("/home", { replace: true });
     return null;
   }
 
