@@ -70,7 +70,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <NavLink
-                    to="/"
+                    to="/home"
                     end
                     className="hover:bg-sidebar-accent/50"
                     activeClassName="bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
