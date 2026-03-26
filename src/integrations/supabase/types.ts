@@ -1,0 +1,658 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "13.0.5"
+  }
+  public: {
+    Tables: {
+      dashboard_campaigns: {
+        Row: {
+          allowed_ips: Json
+          created_at: string | null
+          dashboard_fields: Json | null
+          data_fim: string
+          data_inicio: string
+          dias_uteis_corridos: number
+          dias_uteis_totais: number
+          enabled_tabs: Json
+          hora_fim: string
+          hora_inicio: string
+          id: string
+          meta_global: number
+          nome: string
+          tv_tab_interval: number
+          tv_tab_mode: string
+          updated_at: string | null
+        }
+        Insert: {
+          allowed_ips?: Json
+          created_at?: string | null
+          dashboard_fields?: Json | null
+          data_fim?: string
+          data_inicio?: string
+          dias_uteis_corridos?: number
+          dias_uteis_totais?: number
+          enabled_tabs?: Json
+          hora_fim?: string
+          hora_inicio?: string
+          id?: string
+          meta_global?: number
+          nome?: string
+          tv_tab_interval?: number
+          tv_tab_mode?: string
+          updated_at?: string | null
+        }
+        Update: {
+          allowed_ips?: Json
+          created_at?: string | null
+          dashboard_fields?: Json | null
+          data_fim?: string
+          data_inicio?: string
+          dias_uteis_corridos?: number
+          dias_uteis_totais?: number
+          enabled_tabs?: Json
+          hora_fim?: string
+          hora_inicio?: string
+          id?: string
+          meta_global?: number
+          nome?: string
+          tv_tab_interval?: number
+          tv_tab_mode?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      dashboard_funnels: {
+        Row: {
+          closings: number
+          completed_meetings: number
+          created_at: string
+          funnel_type: string
+          id: string
+          mql: number
+          scheduled_meetings: number
+          sql: number
+          total_leads: number | null
+          updated_at: string
+        }
+        Insert: {
+          closings?: number
+          completed_meetings?: number
+          created_at?: string
+          funnel_type: string
+          id?: string
+          mql?: number
+          scheduled_meetings?: number
+          sql?: number
+          total_leads?: number | null
+          updated_at?: string
+        }
+        Update: {
+          closings?: number
+          completed_meetings?: number
+          created_at?: string
+          funnel_type?: string
+          id?: string
+          mql?: number
+          scheduled_meetings?: number
+          sql?: number
+          total_leads?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      dashboard_metrics: {
+        Row: {
+          created_at: string
+          fake_sales_enabled: boolean | null
+          id: string
+          lifetime_initial_slots: number | null
+          lifetime_interval_seconds: number | null
+          lifetime_interval_seconds_after_first: number | null
+          lifetime_max_value: number | null
+          lifetime_min_value: number | null
+          lifetime_slots: number
+          notification_sound_url: string | null
+          notification_volume: number
+          per_import_initial_slots: number | null
+          per_import_interval_seconds: number | null
+          per_import_interval_seconds_after_first: number | null
+          per_import_max_value: number | null
+          per_import_min_value: number | null
+          sales: number
+          sales_slots: number
+          signup_enabled: boolean
+          sound_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          fake_sales_enabled?: boolean | null
+          id?: string
+          lifetime_initial_slots?: number | null
+          lifetime_interval_seconds?: number | null
+          lifetime_interval_seconds_after_first?: number | null
+          lifetime_max_value?: number | null
+          lifetime_min_value?: number | null
+          lifetime_slots?: number
+          notification_sound_url?: string | null
+          notification_volume?: number
+          per_import_initial_slots?: number | null
+          per_import_interval_seconds?: number | null
+          per_import_interval_seconds_after_first?: number | null
+          per_import_max_value?: number | null
+          per_import_min_value?: number | null
+          sales?: number
+          sales_slots?: number
+          signup_enabled?: boolean
+          sound_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          fake_sales_enabled?: boolean | null
+          id?: string
+          lifetime_initial_slots?: number | null
+          lifetime_interval_seconds?: number | null
+          lifetime_interval_seconds_after_first?: number | null
+          lifetime_max_value?: number | null
+          lifetime_min_value?: number | null
+          lifetime_slots?: number
+          notification_sound_url?: string | null
+          notification_volume?: number
+          per_import_initial_slots?: number | null
+          per_import_interval_seconds?: number | null
+          per_import_interval_seconds_after_first?: number | null
+          per_import_max_value?: number | null
+          per_import_min_value?: number | null
+          sales?: number
+          sales_slots?: number
+          signup_enabled?: boolean
+          sound_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      dashboard_squads: {
+        Row: {
+          avatar: string
+          clients: number
+          color: string
+          created_at: string
+          display_order: number
+          id: string
+          imports: number
+          name: string
+          projects: number
+          updated_at: string
+          workload_percent: number
+        }
+        Insert: {
+          avatar: string
+          clients?: number
+          color: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          imports?: number
+          name: string
+          projects?: number
+          updated_at?: string
+          workload_percent?: number
+        }
+        Update: {
+          avatar?: string
+          clients?: number
+          color?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          imports?: number
+          name?: string
+          projects?: number
+          updated_at?: string
+          workload_percent?: number
+        }
+        Relationships: []
+      }
+      dashboard_users: {
+        Row: {
+          analytics_user_id: string | null
+          ativo: boolean
+          created_at: string | null
+          foto_url: string
+          id: string
+          meta_faturamento_dia: number | null
+          meta_individual: number | null
+          nome: string
+          tipo: string
+        }
+        Insert: {
+          analytics_user_id?: string | null
+          ativo?: boolean
+          created_at?: string | null
+          foto_url?: string
+          id?: string
+          meta_faturamento_dia?: number | null
+          meta_individual?: number | null
+          nome: string
+          tipo: string
+        }
+        Update: {
+          analytics_user_id?: string | null
+          ativo?: boolean
+          created_at?: string | null
+          foto_url?: string
+          id?: string
+          meta_faturamento_dia?: number | null
+          meta_individual?: number | null
+          nome?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sales: {
+        Row: {
+          client_name: string
+          created_at: string
+          created_by: string | null
+          id: string
+          squad_name: string | null
+          type: string
+          value: number
+        }
+        Insert: {
+          client_name: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          squad_name?: string | null
+          type: string
+          value: number
+        }
+        Update: {
+          client_name?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          squad_name?: string | null
+          type?: string
+          value?: number
+        }
+        Relationships: []
+      }
+      user_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          read: boolean
+          sale_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          read?: boolean
+          sale_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          read?: boolean
+          sale_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_notifications_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      count_leads_by_phone: {
+        Args: never
+        Returns: {
+          leadNumber: number
+          telefone: string
+        }[]
+      }
+      delete_closer_won: { Args: { p_id: number }; Returns: undefined }
+      delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
+      get_closer_wons: {
+        Args: { closer_ids: number[]; end_date: string; start_date: string }
+        Returns: {
+          closer_id: number
+          created_at: string
+          data_won: string
+          valor: number
+        }[]
+      }
+      get_closer_wons_detail: {
+        Args: { p_closer_id: number }
+        Returns: {
+          closer_id: number
+          created_at: string
+          data_won: string
+          id: number
+          lead_id: string
+          lead_number: number
+          sdr_id: number
+          valor: number
+        }[]
+      }
+      get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
+      get_sdr_reunioes: {
+        Args: { end_date: string; sdr_ids: number[]; start_date: string }
+        Returns: {
+          data_realizada: string
+          sdr_id: number
+        }[]
+      }
+      get_sdr_reunioes_detail: {
+        Args: { p_sdr_id: number }
+        Returns: {
+          closer_id: number
+          data_agendada: string
+          data_realizada: string
+          id: number
+          lead_id: number
+          lead_number: number
+          sdr_id: number
+        }[]
+      }
+      get_signup_enabled: { Args: never; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      insert_closer_won:
+        | { Args: { p_closer_id: number; p_valor: number }; Returns: undefined }
+        | {
+            Args: {
+              p_closer_id: number
+              p_created_at: string
+              p_lead_id: string
+              p_sdr_id: number
+              p_valor: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_closer_id: number
+              p_created_at: string
+              p_lead_number: number
+              p_sdr_id: number
+              p_valor: number
+            }
+            Returns: undefined
+          }
+      insert_sdr_reuniao:
+        | { Args: { p_sdr_id: number }; Returns: undefined }
+        | {
+            Args: {
+              p_closer_id: number
+              p_data_realizada: string
+              p_lead_id: number
+              p_sdr_id: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_closer_id: number
+              p_data_realizada: string
+              p_lead_number: number
+              p_sdr_id: number
+            }
+            Returns: undefined
+          }
+      update_closer_won:
+        | {
+            Args: {
+              p_created_at: string
+              p_id: number
+              p_lead_id: string
+              p_sdr_id: number
+              p_valor: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_created_at: string
+              p_id: number
+              p_lead_number: number
+              p_sdr_id: number
+              p_valor: number
+            }
+            Returns: undefined
+          }
+      update_sdr_reuniao:
+        | {
+            Args: {
+              p_closer_id: number
+              p_data_realizada: string
+              p_id: number
+              p_lead_id: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_closer_id: number
+              p_data_realizada: string
+              p_id: number
+              p_lead_number: number
+            }
+            Returns: undefined
+          }
+    }
+    Enums: {
+      app_role: "admin" | "editor" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "editor", "user"],
+    },
+  },
+} as const
