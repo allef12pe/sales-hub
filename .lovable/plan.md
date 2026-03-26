@@ -1,41 +1,24 @@
 
 
-# Analytics de Custos — Tabelas Colapsáveis
+# Hierarquia Visual e Tooltip na Sidebar
 
-## Resumo
-Criar `src/components/custos/AnalyticsCustos.tsx` seguindo o mesmo padrão visual do `AnalyticsLeads.tsx` (Accordion + Table), com 5 seções colapsáveis, e plugar no `ComercialCustos.tsx` substituindo o placeholder.
+## Alterações em `src/components/AppSidebar.tsx`
 
-## Componente: `AnalyticsCustos.tsx`
+### 1. Indentação e tamanho de fonte hierárquico
+- **Nível 1** (Métricas): tamanho padrão (`text-sm`)
+- **Nível 2** (Gerencial): adicionar `pl-3 text-xs`
+- **Nível 3** (Métricas de Leads, Custos, Atendimento): adicionar `pl-5 text-[11px]`
 
-### Seção 1: "Custo por Período"
-Colunas: Período | Qtd Leads | Preço/Lead | Qtd Qualificadas | Preço/Qualificadas | Qtd Desqualificadas | Preço/Desqualificadas
+### 2. Truncamento de texto
+- Adicionar `truncate` (que aplica `overflow-hidden text-ellipsis whitespace-nowrap`) nos `<span>` de texto de todos os itens
+- Garantir que o container pai tenha `overflow-hidden min-w-0`
 
-### Seção 2: "Custo por Campanha"
-- Multi-select no topo da seção com opções: Campanha, Conjunto de Anúncios, Anúncios
-- A 1a coluna muda dinamicamente conforme a seleção
-- Colunas: [Campanha/Conjunto/Anúncio] | Qtd Leads | Preço/Lead | Qtd Qualificadas | Preço/Qualificadas | Qtd Desqualificadas | Preço/Desqualificadas
-- Usar `Select` do Radix para o multi-select (ou toggles/checkboxes)
-- Dados mock diferentes para cada agrupamento
-
-### Seção 3: "Custo por Classificação"
-Colunas: Período | MQL1 | Preço/MQL1 | MQL2 | Preço/MQL2 | MQL3 | Preço/MQL3
-
-### Seção 4: "Ticket Médio por Closer"
-Colunas: Período | Closer | Ticket Médio
-
-### Seção 5: "Custo por No-show, RR, RA, WON"
-Colunas: Período | Qtd No-show | Custo/No-show | Qtd RR | Custo/RR | Qtd RA | Custo/RA | Qtd WON | Custo/WON
-
-## Padrão visual
-- Mesmo design do `AnalyticsLeads`: `Accordion` com `SectionHeader` (ícone + título + badge "Data Breakdown")
-- Tabelas com header `text-[10px] uppercase tracking-widest`, linhas com `hover:bg-muted/10`
-- Valores monetários em `text-primary font-bold`
-
-## Alteração em `ComercialCustos.tsx`
-- Importar `AnalyticsCustos`
-- Substituir `analyticsContent={<Placeholder />}` por `analyticsContent={<AnalyticsCustos />}`
+### 3. Tooltip no hover
+- Importar `Tooltip, TooltipTrigger, TooltipContent, TooltipProvider` de `@/components/ui/tooltip`
+- Envolver a `Sidebar` com `<TooltipProvider delayDuration={300}>`
+- Envolver cada item de menu com `<Tooltip>` / `<TooltipTrigger>` / `<TooltipContent side="right">` exibindo o nome completo
+- Aplicar nos 3 subitens do nível mais profundo (Métricas de Leads, Métricas de Custos, Métricas de Atendimento) e também em "Gerencial"
 
 ## Arquivos
-- **Criar**: `src/components/custos/AnalyticsCustos.tsx`
-- **Editar**: `src/pages/ComercialCustos.tsx`
+- **Editar**: `src/components/AppSidebar.tsx`
 
