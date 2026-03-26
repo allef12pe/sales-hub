@@ -132,7 +132,7 @@ export function AppSidebar() {
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
                                     <NavLink
-                                      to="/dashboards/comercial/custos"
+                                      to="/metricas/gerencial/custos"
                                       className="hover:bg-sidebar-accent/50"
                                       activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
