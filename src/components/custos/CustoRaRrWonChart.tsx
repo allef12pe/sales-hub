@@ -13,10 +13,7 @@ const DATA = [
 const CustoRaRrWonChart = () => (
   <Card className="bg-card border-border/30">
     <CardContent className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-sm font-bold text-foreground">Custo por RA/RR/WON por Período</h3>
-        <Legend />
-      </div>
+      <h3 className="text-sm font-bold text-foreground mb-6">Custo por RA/RR/WON por Período</h3>
       <div className="h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={DATA}>
