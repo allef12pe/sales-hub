@@ -9,13 +9,6 @@ import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
 
-const Placeholder = () => (
-  <Card>
-    <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-      Em breve
-    </CardContent>
-  </Card>
-);
 
 const ComercialCustos = () => {
   const dashboardContent = (
