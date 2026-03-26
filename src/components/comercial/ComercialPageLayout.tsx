@@ -39,7 +39,7 @@ const ComercialPageLayout = ({
           </TabsList>
         </div>
 
-        <TabsContent value="dashboards" className="space-y-6">
+        <TabsContent value="metricas" className="space-y-6">
           <ComercialFilters />
           {dashboardContent}
         </TabsContent>
