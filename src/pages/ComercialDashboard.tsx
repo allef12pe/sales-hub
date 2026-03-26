@@ -106,6 +106,12 @@ const ComercialDashboard = () => {
               <SeasonalityHeatmap />
             </div>
           </div>
+
+          {/* Top Campaigns & Revenue */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <TopCampaigns />
+            <RevenueDonut />
+          </div>
         </TabsContent>
 
         <TabsContent value="analytics">
