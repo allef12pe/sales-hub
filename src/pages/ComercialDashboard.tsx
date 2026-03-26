@@ -1,4 +1,5 @@
 import { useLocation } from "react-router-dom";
+import AnalyticsLeads from "@/components/comercial/AnalyticsLeads";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import ComercialFilters from "@/components/comercial/ComercialFilters";
@@ -114,12 +115,9 @@ const ComercialDashboard = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <Card>
-            <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-              Analytics — Em breve
-            </CardContent>
-          </Card>
+        <TabsContent value="analytics" className="space-y-6">
+          <ComercialFilters />
+          <AnalyticsLeads />
         </TabsContent>
 
         <TabsContent value="comparacao">
