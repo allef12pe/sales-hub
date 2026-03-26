@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
+import Metricas from "./pages/Metricas";
+import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
