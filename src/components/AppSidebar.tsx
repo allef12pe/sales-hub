@@ -73,7 +73,7 @@ export function AppSidebar() {
                     to="/"
                     end
                     className="hover:bg-sidebar-accent/50"
-                    activeClassName="bg-gradient-to-r from-primary/30 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
+                    activeClassName="bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                   >
                     <Home className="h-4 w-4" />
                     {!collapsed && <span>Home</span>}
@@ -92,14 +92,14 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         className={cn(
                           "hover:bg-sidebar-accent/50 rounded-none",
-                          isDashboardActive && "bg-gradient-to-r from-primary/25 to-transparent text-sidebar-foreground border-l-2 border-primary"
+                          isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                         )}
                       >
                         <BarChart3 className="h-4 w-4" />
                         {!collapsed && <span className="flex-1">Dashboards</span>}
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
-                    <CollapsibleContent>
+                    <CollapsibleContent className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden">
                       <SidebarMenuSub>
                         <Collapsible
                           defaultOpen={isComercialActive}
@@ -110,20 +110,20 @@ export function AppSidebar() {
                               <SidebarMenuSubButton
                                 className={cn(
                                   "hover:bg-sidebar-accent/50 cursor-pointer rounded-none",
-                                  isComercialActive && "bg-gradient-to-r from-primary/20 to-transparent text-sidebar-foreground border-l-2 border-primary"
+                                  isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                 )}
                               >
                                 <span className="flex-1">Comercial</span>
                               </SidebarMenuSubButton>
                             </CollapsibleTrigger>
-                            <CollapsibleContent>
+                            <CollapsibleContent className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden">
                               <SidebarMenuSub>
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
                                     <NavLink
                                       to="/dashboards/comercial/leads"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
+                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Leads
                                     </NavLink>
@@ -134,7 +134,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/custos"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
+                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Custos
                                     </NavLink>
@@ -145,7 +145,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/atendimento"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
+                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Atendimento
                                     </NavLink>
