@@ -1,60 +1,41 @@
 
 
-# Separar Páginas Comerciais em Componentes Independentes
+# Analytics de Custos — Tabelas Colapsáveis
 
-## Problema
-Hoje existe um único `ComercialDashboard.tsx` que serve as 3 rotas (leads, custos, atendimento) e diferencia o conteúdo via `location.pathname`. Isso mistura dados e lógica de páginas distintas num só arquivo, dificultando a manutenção e a evolução independente de cada página.
+## Resumo
+Criar `src/components/custos/AnalyticsCustos.tsx` seguindo o mesmo padrão visual do `AnalyticsLeads.tsx` (Accordion + Table), com 5 seções colapsáveis, e plugar no `ComercialCustos.tsx` substituindo o placeholder.
 
-## Solução
-Criar 3 páginas separadas + 1 componente de layout compartilhado (apenas header com título e abas).
+## Componente: `AnalyticsCustos.tsx`
 
-## Estrutura
+### Seção 1: "Custo por Período"
+Colunas: Período | Qtd Leads | Preço/Lead | Qtd Qualificadas | Preço/Qualificadas | Qtd Desqualificadas | Preço/Desqualificadas
 
-```text
-src/
-  components/comercial/
-    ComercialPageLayout.tsx    ← NOVO (header + tabs compartilhados)
-  pages/
-    ComercialLeads.tsx         ← NOVO (gráficos e analytics de Leads)
-    ComercialCustos.tsx        ← NOVO (placeholder, pronto para gráficos próprios)
-    ComercialAtendimento.tsx   ← NOVO (placeholder, pronto para gráficos próprios)
-    ComercialDashboard.tsx     ← REMOVIDO
-```
+### Seção 2: "Custo por Campanha"
+- Multi-select no topo da seção com opções: Campanha, Conjunto de Anúncios, Anúncios
+- A 1a coluna muda dinamicamente conforme a seleção
+- Colunas: [Campanha/Conjunto/Anúncio] | Qtd Leads | Preço/Lead | Qtd Qualificadas | Preço/Qualificadas | Qtd Desqualificadas | Preço/Desqualificadas
+- Usar `Select` do Radix para o multi-select (ou toggles/checkboxes)
+- Dados mock diferentes para cada agrupamento
 
-## Detalhes
+### Seção 3: "Custo por Classificação"
+Colunas: Período | MQL1 | Preço/MQL1 | MQL2 | Preço/MQL2 | MQL3 | Preço/MQL3
 
-### 1. `ComercialPageLayout.tsx` — Layout compartilhado
-- Recebe `title` (string) e `children` por aba (`dashboardContent`, `analyticsContent`, `comparacaoContent`)
-- Renderiza o header (título à esquerda, abas à direita) e a barra de filtros
-- Padrão visual idêntico ao atual
+### Seção 4: "Ticket Médio por Closer"
+Colunas: Período | Closer | Ticket Médio
 
-### 2. `ComercialLeads.tsx`
-- Usa `ComercialPageLayout` com título "Métricas de Leads"
-- Aba Dashboards: KPIs de leads + FunnelChart + ClassificationMatrix + VolumeChart + SeasonalityHeatmap + TopCampaigns + RevenueDonut
-- Aba Analytics: `<AnalyticsLeads />`
-- Aba Comparação: placeholder
+### Seção 5: "Custo por No-show, RR, RA, WON"
+Colunas: Período | Qtd No-show | Custo/No-show | Qtd RR | Custo/RR | Qtd RA | Custo/RA | Qtd WON | Custo/WON
 
-### 3. `ComercialCustos.tsx`
-- Usa `ComercialPageLayout` com título "Métricas de Custos"
-- Aba Dashboards: KPIs de custos + placeholder "Em breve"
-- Aba Analytics: placeholder
-- Aba Comparação: placeholder
+## Padrão visual
+- Mesmo design do `AnalyticsLeads`: `Accordion` com `SectionHeader` (ícone + título + badge "Data Breakdown")
+- Tabelas com header `text-[10px] uppercase tracking-widest`, linhas com `hover:bg-muted/10`
+- Valores monetários em `text-primary font-bold`
 
-### 4. `ComercialAtendimento.tsx`
-- Usa `ComercialPageLayout` com título "Métricas de Atendimento"
-- Aba Dashboards: KPIs de atendimento + placeholder "Em breve"
-- Aba Analytics: placeholder
-- Aba Comparação: placeholder
-
-### 5. `App.tsx` — Atualizar rotas
-```text
-/dashboards/comercial/leads       → <ComercialLeads />
-/dashboards/comercial/custos      → <ComercialCustos />
-/dashboards/comercial/atendimento → <ComercialAtendimento />
-```
+## Alteração em `ComercialCustos.tsx`
+- Importar `AnalyticsCustos`
+- Substituir `analyticsContent={<Placeholder />}` por `analyticsContent={<AnalyticsCustos />}`
 
 ## Arquivos
-- **Criar**: `ComercialPageLayout.tsx`, `ComercialLeads.tsx`, `ComercialCustos.tsx`, `ComercialAtendimento.tsx`
-- **Editar**: `App.tsx` (rotas)
-- **Remover**: `ComercialDashboard.tsx`
+- **Criar**: `src/components/custos/AnalyticsCustos.tsx`
+- **Editar**: `src/pages/ComercialCustos.tsx`
 
