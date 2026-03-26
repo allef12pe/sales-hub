@@ -7,6 +7,7 @@ import CustoCampanhaChart from "@/components/custos/CustoCampanhaChart";
 import CustoLeadsQualChart from "@/components/custos/CustoLeadsQualChart";
 import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
+import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
 
 const Placeholder = () => (
   <Card>
@@ -44,7 +45,7 @@ const ComercialCustos = () => {
     <ComercialPageLayout
       title="Métricas de Custos"
       dashboardContent={dashboardContent}
-      analyticsContent={<Placeholder />}
+      analyticsContent={<AnalyticsCustos />}
       comparacaoContent={<Placeholder />}
     />
   );
