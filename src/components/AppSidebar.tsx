@@ -103,7 +103,7 @@ export function AppSidebar() {
                     <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                       <SidebarMenuSub>
                         <Collapsible
-                          defaultOpen={isComercialActive}
+                          open={isComercialActive}
                           className="group/comercial"
                         >
                           <SidebarMenuSubItem>
