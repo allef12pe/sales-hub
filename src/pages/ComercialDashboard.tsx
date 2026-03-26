@@ -42,19 +42,27 @@ const ComercialDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">
-          {pageTitle}
-        </h1>
-        <p className="text-sm text-muted-foreground">Dashboard Comercial</p>
-      </div>
-
-      <Tabs defaultValue="dashboards" className="space-y-4">
-        <TabsList className="bg-secondary/50">
-          <TabsTrigger value="dashboards">Dashboards</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="comparacao">Comparação</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="dashboards" className="space-y-6">
+        <div className="flex items-center justify-between border-b border-border pb-0">
+          <h1 className="text-lg font-semibold text-foreground tracking-tight pb-3">
+            {pageTitle}
+          </h1>
+          <TabsList className="bg-transparent h-auto p-0 gap-6">
+            {[
+              { value: "dashboards", label: "Dashboards" },
+              { value: "analytics", label: "Analytics" },
+              { value: "comparacao", label: "Comparação" },
+            ].map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="bg-transparent px-0 pb-3 rounded-none shadow-none text-sm text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         <TabsContent value="dashboards" className="space-y-6">
           <ComercialFilters />
