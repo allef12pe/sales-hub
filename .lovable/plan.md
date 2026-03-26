@@ -1,26 +1,45 @@
 
 
-# Refinamento Visual do Sidebar — Negrito, Animação e Gradiente Hierárquico
+# Analytics Tab — Tabelas Colapsáveis com Dados de Leads
 
 ## Resumo
-Três ajustes no sidebar: texto em negrito nos itens selecionados, animação suave ao abrir/fechar grupos colapsáveis, e gradiente amarelo com intensidade crescente por nível de profundidade.
+Criar um componente `AnalyticsLeads.tsx` que substitui o placeholder "Analytics — Em breve" na aba Analytics do `ComercialDashboard`. O componente terá 4 seções sanfona (accordion), cada uma com tabelas de dados seguindo o design da imagem de referência (fundo escuro, texto claro, coluna de destaque em amarelo).
 
-## Alterações
+## Componente: `src/components/comercial/AnalyticsLeads.tsx`
 
-### 1. `src/components/AppSidebar.tsx`
+### 4 Seções Accordion (Shadcn `Accordion`):
 
-**Negrito nos itens selecionados:**
-- Adicionar `font-bold` (ao invés de `font-medium`) em todas as classes de itens ativos — tanto nos `activeClassName` dos NavLinks quanto nas classes condicionais dos itens pai.
+**1. Novos Leads**
+- Tabela "Por Período": colunas Source Channel, Jan, Fev, Mar, Abr, Mai, Jun
+- Tabela "Por MQL": colunas Source Channel, MQL1, MQL2, MQL3
+- Tabela "Por Disneylead e Desqualificado": colunas Source Channel, Disneylead, Desqualificado, Taxa
 
-**Gradiente hierárquico mais intenso nos filhos:**
-- Nível 1 — Dashboards (pai): `from-primary/40` (amarelo vívido, mais claro)
-- Nível 2 — Comercial (subitem): `from-primary/50` (amarelo mais escuro)
-- Nível 3 — Métricas de X (subitem final): `from-primary/60` (amarelo ainda mais escuro/saturado)
+**2. Taxa de BANTs Qualificados e Desqualificados**
+- Tabela "Por Período": colunas Source Channel, Q1, Q2, Q3, Q4
+- Tabela "Por MQL": colunas Source Channel, MQL1 Conv., MQL2 Conv., MQL3 Conv.
+- Tabela "Por Data": colunas Source Channel, Jan, Fev, Mar, Abr
 
-**Animação de abrir/fechar:**
-- Envolver os `CollapsibleContent` com classes de transição. Usar as animações `accordion-down` / `accordion-up` já definidas no projeto (via Radix Collapsible que suporta `--radix-collapsible-content-height`).
-- Adicionar nas duas `CollapsibleContent`: `className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden"`
+**3. Taxas de Sucesso, SQL, Descarte**
+- Tabela "Por Período": colunas Source Channel, MQL1 Conv., MQL2 Conv., MQL3 Conv., Disqualification Rate, Success (XP/Black) — igual à imagem
 
-### Arquivo modificado
-- `src/components/AppSidebar.tsx`
+**4. Receita Média**
+- Tabela "Por Período": colunas Source Channel, Q1, Q2, Q3, Q4, Média
+
+### Design (baseado na imagem):
+- Header de cada accordion: ícone `⇄` em amarelo + título bold + badge "Data Breakdown by Source" à direita
+- Tabela com fundo `bg-card`, header uppercase `text-muted-foreground text-[10px] tracking-widest`
+- Linhas com `border-b border-border/30`, hover sutil
+- Última coluna (ex: "Success") em `text-primary font-bold` (amarelo destaque)
+- Rows: Inbound LinkedIn, Outbound Email, Paid Search (Google), Partner Referrals
+
+### Integração: `src/pages/ComercialDashboard.tsx`
+- Substituir o placeholder da `TabsContent value="analytics"` pelo novo componente `<AnalyticsLeads />`
+- Manter `ComercialFilters` no topo da aba Analytics também
+
+## Dados Mock
+Dados fictícios em arrays constantes dentro do componente, cobrindo os 4 canais (Inbound LinkedIn, Outbound Email, Paid Search, Partner Referrals).
+
+## Arquivos
+- **Criar**: `src/components/comercial/AnalyticsLeads.tsx`
+- **Editar**: `src/pages/ComercialDashboard.tsx` (importar e usar na aba Analytics)
 
