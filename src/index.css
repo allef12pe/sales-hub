@@ -58,6 +58,15 @@
   }
 }
 
+@layer utilities {
+  .text-gradient-primary {
+    background: linear-gradient(135deg, hsl(45, 100%, 50%), hsl(45, 100%, 62%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
 /* Custom scrollbar */
 * {
   scrollbar-width: thin;
