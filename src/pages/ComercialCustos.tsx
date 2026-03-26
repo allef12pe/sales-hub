@@ -1,14 +1,12 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import KpiCard from "@/components/comercial/KpiCard";
 import { Card, CardContent } from "@/components/ui/card";
-
-const KPIS = [
-  { title: "Custo Total", value: "R$ 128k", subtitle: "vs. R$ 115k anterior", change: "+11%", changeType: "negative" as const, borderColor: "border-t-accent" },
-  { title: "CAC", value: "R$ 320", subtitle: "Custo por aquisição", change: "-8%", changeType: "positive" as const, borderColor: "border-t-primary" },
-  { title: "CPL", value: "R$ 18,50", subtitle: "Custo por lead", change: "+2%", changeType: "negative" as const, borderColor: "border-t-blue-500" },
-  { title: "ROI Marketing", value: "3,2x", subtitle: "Retorno sobre invest.", change: "+0,4x", changeType: "positive" as const, borderColor: "border-t-green-500" },
-  { title: "Budget Restante", value: "R$ 42k", subtitle: "32% do orçamento", change: "No prazo", changeType: "positive" as const, borderColor: "border-t-purple-500" },
-];
+import RoasCard from "@/components/custos/RoasCard";
+import FaturamentoCard from "@/components/custos/FaturamentoCard";
+import TicketMedioCard from "@/components/custos/TicketMedioCard";
+import CustoCampanhaChart from "@/components/custos/CustoCampanhaChart";
+import CustoLeadsQualChart from "@/components/custos/CustoLeadsQualChart";
+import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
+import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 
 const Placeholder = () => (
   <Card>
@@ -21,12 +19,24 @@ const Placeholder = () => (
 const ComercialCustos = () => {
   const dashboardContent = (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        {KPIS.map((kpi) => (
-          <KpiCard key={kpi.title} {...kpi} />
-        ))}
+      {/* Row 1: 3 metric cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <RoasCard />
+        <FaturamentoCard />
+        <TicketMedioCard />
       </div>
-      <Placeholder />
+
+      {/* Row 2: Campaign cost over time + Cost per qualified leads */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <CustoCampanhaChart />
+        <CustoLeadsQualChart />
+      </div>
+
+      {/* Row 3: RA/RR/WON + Leads por Campanha */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <CustoRaRrWonChart />
+        <LeadsCampanhaChart />
+      </div>
     </>
   );
 
