@@ -37,7 +37,9 @@ const App = () => (
               }
             >
               <Route path="/home" element={<Home />} />
-              <Route path="/dashboards/comercial" element={<ComercialDashboard />} />
+              <Route path="/dashboards/comercial/leads" element={<ComercialDashboard />} />
+              <Route path="/dashboards/comercial/custos" element={<ComercialDashboard />} />
+              <Route path="/dashboards/comercial/atendimento" element={<ComercialDashboard />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
