@@ -113,7 +113,7 @@ export function AppSidebar() {
                                   isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                 )}
                               >
-                                <span className="flex-1">Comercial</span>
+                                <span className="flex-1">Gerencial</span>
                               </SidebarMenuSubButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
