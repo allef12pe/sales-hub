@@ -7,6 +7,8 @@ import FunnelChart from "@/components/comercial/FunnelChart";
 import ClassificationMatrix from "@/components/comercial/ClassificationMatrix";
 import VolumeChart from "@/components/comercial/VolumeChart";
 import SeasonalityHeatmap from "@/components/comercial/SeasonalityHeatmap";
+import TopCampaigns from "@/components/comercial/TopCampaigns";
+import RevenueDonut from "@/components/comercial/RevenueDonut";
 
 const PAGE_MAP: Record<string, string> = {
   leads: "Métricas de Leads",
