@@ -15,8 +15,8 @@
     --popover: 0 0% 7%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 25 100% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 45 100% 50%;
+    --primary-foreground: 0 0% 4%;
 
     --secondary: 0 0% 11%;
     --secondary-foreground: 0 0% 98%;
@@ -24,7 +24,7 @@
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 25 100% 50%;
+    --accent: 0 80% 55%;
     --accent-foreground: 0 0% 98%;
 
     --destructive: 0 84% 60%;
@@ -32,18 +32,18 @@
 
     --border: 0 0% 14%;
     --input: 0 0% 14%;
-    --ring: 25 100% 50%;
+    --ring: 45 100% 50%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 5%;
     --sidebar-foreground: 0 0% 90%;
-    --sidebar-primary: 25 100% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary: 45 100% 50%;
+    --sidebar-primary-foreground: 0 0% 4%;
     --sidebar-accent: 0 0% 12%;
     --sidebar-accent-foreground: 0 0% 90%;
     --sidebar-border: 0 0% 14%;
-    --sidebar-ring: 25 100% 50%;
+    --sidebar-ring: 45 100% 50%;
   }
 }
 
@@ -55,6 +55,15 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer utilities {
+  .text-gradient-primary {
+    background: linear-gradient(135deg, hsl(45, 100%, 50%), hsl(45, 100%, 62%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 }
 
@@ -81,5 +90,5 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(0, 0%, 28%);
-  box-shadow: 0 0 6px hsla(25, 100%, 50%, 0.15);
+  box-shadow: 0 0 6px hsla(45, 100%, 50%, 0.15);
 }

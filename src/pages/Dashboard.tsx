@@ -1,7 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import logo12p from "@/assets/logo-12p.png";
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
@@ -14,10 +15,7 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 space-y-6">
-      <div className="flex items-center gap-2">
-        <LayoutDashboard className="h-8 w-8 text-primary" />
-        <span className="text-2xl font-bold text-primary tracking-wide">SALES HUB</span>
-      </div>
+      <img src={logo12p} alt="12P Logo" className="h-10" />
       <div className="text-center space-y-1">
         <h1 className="text-xl font-semibold text-foreground">
           Bem-vindo, {user?.name}
