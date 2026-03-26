@@ -1,37 +1,26 @@
 
 
-# Reformulação do Menu Lateral
+# Estilo de Seleção com Degradê Amarelo no Sidebar
 
 ## Resumo
-Refinar a sidebar para ficar mais minimalista: logo melhor com tratamento para colapso, largura reduzida, subitens sem recuo, e sem setas de expansão.
+Aplicar fundo com gradiente amarelo (da esquerda para a direita) nos itens selecionados do sidebar. Quando um subitem está ativo, o item pai também recebe destaque, porém com intensidade menor (mais claro no pai, mais forte no subitem).
 
 ## Alterações
 
-### 1. Logo — copiar assets do 12P Access Hub
-- Copiar `portal-dozepe-icon.png` (ícone para modo colapsado) e `Screenshot_2-removebg-preview.png` (logo completa para modo expandido) do projeto [12P Access Hub](/projects/7f05a4c4-bafc-405e-9ebf-b569ce2c2fdc)
-- No header da sidebar: exibir a logo completa quando expandida e o ícone quando colapsada, usando `object-contain` para evitar deformação
-- Ambas as imagens com transição suave de opacidade
+### `src/components/AppSidebar.tsx`
+- **Itens ativos (Home, Dashboards)**: `activeClassName` com gradiente amarelo forte: `bg-gradient-to-r from-primary/30 to-transparent text-primary font-medium`
+- **Item pai "Dashboards"**: Detectar se a rota atual começa com `/dashboards` e aplicar condicionalmente o gradiente mais claro: `bg-gradient-to-r from-primary/15 to-transparent text-primary`
+- **Item pai "Comercial"**: Detectar se rota começa com `/dashboards/comercial` e aplicar gradiente intermediário: `bg-gradient-to-r from-primary/20 to-transparent text-primary`
+- **Subitens ativos (Métricas de Leads, etc.)**: `activeClassName` com gradiente mais intenso: `bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium`
+- Lógica: usar `location.pathname` para detectar se sub-rotas estão ativas e propagar o estilo "selecionado" para os pais
 
-### 2. Largura da sidebar — reduzir
-- Em `src/components/ui/sidebar.tsx`, alterar `SIDEBAR_WIDTH` de `"16rem"` para `"13rem"` (208px) — mais compacta e minimalista
-- Manter `SIDEBAR_WIDTH_ICON` em `"3rem"`
+### Hierarquia de intensidade
+```text
+Dashboards (pai)      → from-primary/15  (mais claro)
+  Comercial (pai)     → from-primary/20  (intermediário)
+    Métricas de Leads → from-primary/35  (mais forte)
+```
 
-### 3. Subitens sem recuo
-- No `SidebarMenuSub` e `SidebarMenuSubButton`, remover o padding-left extra que cria o recuo visual
-- Subitens ficam alinhados verticalmente, um abaixo do outro, sem indentação
-
-### 4. Remover setas (ChevronDown)
-- Remover todos os ícones `ChevronDown` dos itens colapsáveis (Dashboards e Comercial)
-- Os grupos continuam funcionando como `Collapsible`, apenas sem indicador visual de seta
-
-### 5. `src/components/AppSidebar.tsx` — ajustes gerais
-- Importar as duas logos (completa + ícone)
-- Header com posicionamento relativo e transição entre as duas imagens
-- Remover `ChevronDown` dos imports e do JSX
-- Subitens: usar classes customizadas para zerar o padding-left do `SidebarMenuSub`
-
-## Arquivos Modificados
-- `src/components/AppSidebar.tsx` — logo, remoção de setas, estrutura de subitens
-- `src/components/ui/sidebar.tsx` — reduzir `SIDEBAR_WIDTH`
-- Copiar 2 assets do projeto 12P Access Hub
+### Arquivos modificados
+- `src/components/AppSidebar.tsx` — classes condicionais nos botões do menu
 
