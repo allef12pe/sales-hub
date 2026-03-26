@@ -1,26 +1,26 @@
 
 
-# Estilo de Seleção com Degradê Amarelo no Sidebar
+# Refinamento Visual do Sidebar — Negrito, Animação e Gradiente Hierárquico
 
 ## Resumo
-Aplicar fundo com gradiente amarelo (da esquerda para a direita) nos itens selecionados do sidebar. Quando um subitem está ativo, o item pai também recebe destaque, porém com intensidade menor (mais claro no pai, mais forte no subitem).
+Três ajustes no sidebar: texto em negrito nos itens selecionados, animação suave ao abrir/fechar grupos colapsáveis, e gradiente amarelo com intensidade crescente por nível de profundidade.
 
 ## Alterações
 
-### `src/components/AppSidebar.tsx`
-- **Itens ativos (Home, Dashboards)**: `activeClassName` com gradiente amarelo forte: `bg-gradient-to-r from-primary/30 to-transparent text-primary font-medium`
-- **Item pai "Dashboards"**: Detectar se a rota atual começa com `/dashboards` e aplicar condicionalmente o gradiente mais claro: `bg-gradient-to-r from-primary/15 to-transparent text-primary`
-- **Item pai "Comercial"**: Detectar se rota começa com `/dashboards/comercial` e aplicar gradiente intermediário: `bg-gradient-to-r from-primary/20 to-transparent text-primary`
-- **Subitens ativos (Métricas de Leads, etc.)**: `activeClassName` com gradiente mais intenso: `bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium`
-- Lógica: usar `location.pathname` para detectar se sub-rotas estão ativas e propagar o estilo "selecionado" para os pais
+### 1. `src/components/AppSidebar.tsx`
 
-### Hierarquia de intensidade
-```text
-Dashboards (pai)      → from-primary/15  (mais claro)
-  Comercial (pai)     → from-primary/20  (intermediário)
-    Métricas de Leads → from-primary/35  (mais forte)
-```
+**Negrito nos itens selecionados:**
+- Adicionar `font-bold` (ao invés de `font-medium`) em todas as classes de itens ativos — tanto nos `activeClassName` dos NavLinks quanto nas classes condicionais dos itens pai.
 
-### Arquivos modificados
-- `src/components/AppSidebar.tsx` — classes condicionais nos botões do menu
+**Gradiente hierárquico mais intenso nos filhos:**
+- Nível 1 — Dashboards (pai): `from-primary/40` (amarelo vívido, mais claro)
+- Nível 2 — Comercial (subitem): `from-primary/50` (amarelo mais escuro)
+- Nível 3 — Métricas de X (subitem final): `from-primary/60` (amarelo ainda mais escuro/saturado)
+
+**Animação de abrir/fechar:**
+- Envolver os `CollapsibleContent` com classes de transição. Usar as animações `accordion-down` / `accordion-up` já definidas no projeto (via Radix Collapsible que suporta `--radix-collapsible-content-height`).
+- Adicionar nas duas `CollapsibleContent`: `className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden"`
+
+### Arquivo modificado
+- `src/components/AppSidebar.tsx`
 
