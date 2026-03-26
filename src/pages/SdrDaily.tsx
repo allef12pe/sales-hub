@@ -132,8 +132,8 @@ const MetasModal = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[640px] p-0 gap-0 overflow-hidden">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
+      <DialogContent className="sm:max-w-[640px] max-h-[90vh] p-0 gap-0 overflow-hidden flex flex-col">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30 shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-1 h-5 bg-primary rounded-full" />
             <DialogTitle className="text-base font-bold">
@@ -142,7 +142,7 @@ const MetasModal = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
           </div>
         </DialogHeader>
 
-        <div className="flex min-h-[400px]">
+        <div className="flex flex-col sm:flex-row flex-1 overflow-hidden min-h-0">
           {/* Left: Form fields */}
           <div className="flex-1 p-6 space-y-5 overflow-y-auto">
             {/* Métricas Operacionais */}
