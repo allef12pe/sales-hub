@@ -119,12 +119,12 @@ export function AppSidebar() {
                                   <TooltipTrigger asChild>
                                     <SidebarMenuSubButton
                                       className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none pl-3 text-xs min-w-0",
-                                        isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
+                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none pl-3 min-w-0",
+                                        isComercialActive && "bg-primary/15 text-sidebar-foreground font-bold border-l-2 border-primary"
                                       )}
                                       onClick={() => navigate("/metricas/gerencial")}
                                     >
-                                      <span className="flex-1 truncate">Gerencial</span>
+                                      <span className="flex-1 truncate font-semibold">Gerencial</span>
                                     </SidebarMenuSubButton>
                                   </TooltipTrigger>
                                   <TooltipContent side="right">Gerencial</TooltipContent>
