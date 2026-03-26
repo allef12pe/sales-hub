@@ -1,53 +1,37 @@
 
 
-# Dashboard Comercial — Navegação Interna e Layout (Revisado)
+# Reformulação do Menu Lateral
 
 ## Resumo
-Transformar o placeholder `ComercialDashboard` em um layout com abas internas (Dashboards / Analytics / Comparação), barra de filtros e grid de KPIs. A navegação entre Leads, Custos e Atendimento já existe no sidebar — o header interno terá apenas as 3 abas de visualização.
+Refinar a sidebar para ficar mais minimalista: logo melhor com tratamento para colapso, largura reduzida, subitens sem recuo, e sem setas de expansão.
 
-## Arquivos a Criar/Modificar
+## Alterações
 
-### 1. `src/pages/ComercialDashboard.tsx` (reescrever)
-- Detecta a sub-página via `useLocation` (`/leads`, `/custos`, `/atendimento`) para exibir título dinâmico ("Métricas de Leads", "Métricas de Custos", "Métricas de Atendimento")
-- Abas internas com Shadcn `Tabs`: **Dashboards** (ativo por padrão), **Analytics** (placeholder), **Comparação** (placeholder)
-- Renderiza `ComercialFilters` + grid de `KpiCard` dentro da tab "Dashboards"
-- Seção "Performance & Classificação" com placeholders visuais
+### 1. Logo — copiar assets do 12P Access Hub
+- Copiar `portal-dozepe-icon.png` (ícone para modo colapsado) e `Screenshot_2-removebg-preview.png` (logo completa para modo expandido) do projeto [12P Access Hub](/projects/7f05a4c4-bafc-405e-9ebf-b569ce2c2fdc)
+- No header da sidebar: exibir a logo completa quando expandida e o ícone quando colapsada, usando `object-contain` para evitar deformação
+- Ambas as imagens com transição suave de opacidade
 
-### 2. `src/components/comercial/ComercialFilters.tsx` (criar)
-- Barra horizontal com 3 dropdowns usando Shadcn `Select`:
-  - Sazonalidade (Q1 2024, Q2 2024, etc.)
-  - Período (Últimos 7 dias, 30 dias, etc.)
-  - Time (Time Alpha, SDR Team A, etc.)
-- Dados fictícios hardcoded
+### 2. Largura da sidebar — reduzir
+- Em `src/components/ui/sidebar.tsx`, alterar `SIDEBAR_WIDTH` de `"16rem"` para `"13rem"` (208px) — mais compacta e minimalista
+- Manter `SIDEBAR_WIDTH_ICON` em `"3rem"`
 
-### 3. `src/components/comercial/KpiCard.tsx` (criar)
-- Card reutilizável: título, valor numérico grande, subtítulo, badge de variação (%), borda superior colorida
-- Props tipadas: `title`, `value`, `subtitle`, `change`, `changeType` (positive/negative), `borderColor`
+### 3. Subitens sem recuo
+- No `SidebarMenuSub` e `SidebarMenuSubButton`, remover o padding-left extra que cria o recuo visual
+- Subitens ficam alinhados verticalmente, um abaixo do outro, sem indentação
 
-### 4. `src/App.tsx` (sem alteração)
-- Rotas `/dashboards/comercial/leads`, `/custos`, `/atendimento` já existem
+### 4. Remover setas (ChevronDown)
+- Remover todos os ícones `ChevronDown` dos itens colapsáveis (Dashboards e Comercial)
+- Os grupos continuam funcionando como `Collapsible`, apenas sem indicador visual de seta
 
-## Detalhes Técnicos
+### 5. `src/components/AppSidebar.tsx` — ajustes gerais
+- Importar as duas logos (completa + ícone)
+- Header com posicionamento relativo e transição entre as duas imagens
+- Remover `ChevronDown` dos imports e do JSX
+- Subitens: usar classes customizadas para zerar o padding-left do `SidebarMenuSub`
 
-```text
-Estrutura da página:
-┌─────────────────────────────────────────────────┐
-│ Métricas de [Leads|Custos|Atendimento]          │
-│ (título dinâmico baseado na rota)               │
-├─────────────────────────────────────────────────┤
-│ [Dashboards*] [Analytics] [Comparação]          │
-├─────────────────────────────────────────────────┤
-│ Sazonalidade ▼  |  Período ▼  |  Time ▼        │
-├─────────────────────────────────────────────────┤
-│ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐   │
-│ │LEADS │ │SUCC. │ │SQL   │ │AVG   │ │DISC. │   │
-│ │12,482│ │18.4% │ │32.1% │ │R$45k │ │24.8% │   │
-│ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘   │
-├─────────────────────────────────────────────────┤
-│ Performance & Classificação (placeholders)      │
-└─────────────────────────────────────────────────┘
-
-Navegação entre sub-páginas → Sidebar (já implementado)
-Navegação entre views → Tabs internas (Dashboards/Analytics/Comparação)
-```
+## Arquivos Modificados
+- `src/components/AppSidebar.tsx` — logo, remoção de setas, estrutura de subitens
+- `src/components/ui/sidebar.tsx` — reduzir `SIDEBAR_WIDTH`
+- Copiar 2 assets do projeto 12P Access Hub
 
