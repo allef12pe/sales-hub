@@ -94,6 +94,7 @@ export function AppSidebar() {
                           "hover:bg-sidebar-accent/50 rounded-none",
                           isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                         )}
+                        onClick={() => navigate("/metricas")}
                       >
                         <BarChart3 className="h-4 w-4" />
                         {!collapsed && <span className="flex-1">Métricas</span>}
