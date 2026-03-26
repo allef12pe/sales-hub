@@ -1,78 +1,61 @@
 
 
-# Login Screen & Mock Auth System
+# Layout com Sidebar Dinâmica e Home por Role (Revisado)
 
-## Overview
-Build a Google Stitch-inspired login page with mock authentication for 7 roles, using a dark minimalist aesthetic. Authentication state persists via localStorage and exposes user roles app-wide via React Context.
+## Resumo
+Criar sidebar colapsável com apenas 3 itens (Home, Dashboards, Perfil) e duas páginas: Home (título por role) e ComercialDashboard (placeholder). Sem header superior.
 
-## Visual Direction
-Dark background (#0a0a0a / near-black), clean white typography, generous whitespace, rounded card with subtle border, Google-style button treatment. Inspired by the Stitch screenshot: minimal chrome, centered content, premium feel.
+## Arquivos a Criar/Modificar
 
-## Files to Create/Modify
+### 1. `src/components/AppSidebar.tsx` (criar)
+- Sidebar usando Shadcn `Sidebar` com `collapsible="icon"`
+- Logo 12P no topo
+- Menu com 3 itens apenas:
+  - **Home** (ícone Home, link `/`)
+  - **Dashboards** (grupo colapsável com ícone BarChart3):
+    - Sub-item **Comercial** (`/dashboards/comercial`) — visível APENAS para ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER
+  - **Perfil** (ícone User, no footer da sidebar) — apenas botão de logout por enquanto
+- `SidebarTrigger` embutido dentro da própria sidebar (no topo ou rodapé)
 
-### 1. Auth Context & Mock Data
-**`src/contexts/AuthContext.tsx`**
-- Define `User` type: `{ id, name, email, password, roles: string[] }`
-- Hardcoded array of 7 mock users (all password: "123"):
-  - sdr@email.com (SDR), closer@email.com (CLOSER), social.seller@email.com (SOCIAL_SELLER), sdr.lider@email.com (SDR_LEADER), closer.lider@email.com (CLOSER_LEADER), growth@email.com (GROWTH_LEADER), admin@email.com (ADMIN)
-- `AuthProvider` wrapping the app with `login()`, `logout()`, `user`, `isAuthenticated`
-- Persist to localStorage on login; restore on mount
-- Expose role via context for future RBAC gating
+### 2. `src/components/AppLayout.tsx` (criar)
+- Layout wrapper com `SidebarProvider` + `AppSidebar` + área de conteúdo
+- **Sem header fino** — apenas sidebar + `<Outlet />`
+- Estrutura: `SidebarProvider > div.flex.w-full > AppSidebar + main`
 
-### 2. Login Page
-**`src/pages/Login.tsx`**
-- Full-screen dark background matching Google Stitch aesthetic
-- Centered card with:
-  - App title/logo area ("Sales Hub" or similar branding)
-  - Email input field (dark-styled)
-  - Password input field
-  - "Sign in" primary button
-  - "Sign in with Google" mock button (shows toast: "Mock login only")
-- Error toast on invalid credentials
-- Redirect to `/dashboard` on success
+### 3. `src/pages/Home.tsx` (criar)
+- Se role ADMIN: título "ADMIN COMMAND CENTER" + subtítulo "Visão Geral do Time"
+- Se outro role: título "Olá, [Nome]!" + subtítulo "Visão geral de performance"
+- Conteúdo placeholder minimalista
 
-### 3. Dashboard Placeholder
-**`src/pages/Dashboard.tsx`**
-- Minimal placeholder page showing logged-in user name and role
-- Logout button
-- Dark theme consistent with login
+### 4. `src/pages/ComercialDashboard.tsx` (criar)
+- Página placeholder: título "Dashboard Comercial" + texto "Em breve"
 
-### 4. Protected Route Component
-**`src/components/ProtectedRoute.tsx`**
-- Wraps routes requiring authentication
-- Redirects to `/login` if not authenticated
+### 5. `src/App.tsx` (modificar)
+- Rotas autenticadas dentro de `AppLayout`:
+  - `/` → Home
+  - `/dashboards/comercial` → ComercialDashboard
+- `/login` fora do layout
+- Remover rota `/dashboard` antiga
 
-### 5. Theme & Styling Updates
-**`src/index.css`**
-- Update CSS variables for dark-first design system matching Google Stitch palette
+### 6. `src/pages/Dashboard.tsx` (remover)
+- Substituído pela Home
 
-### 6. App Router Updates
-**`src/App.tsx`**
-- Wrap app with `AuthProvider`
-- Add routes: `/login`, `/dashboard`
-- Root `/` redirects based on auth state
-- Protected routes for `/dashboard`
-
-## Technical Details
+## Detalhes Técnicos
 
 ```text
-Route Flow:
-  / ──→ authenticated? ──→ /dashboard
-                      └──→ /login
+Estrutura de Rotas:
+  /login                    → Login (sem sidebar)
+  /                         → AppLayout > Home
+  /dashboards/comercial     → AppLayout > ComercialDashboard
 
-Auth State (localStorage):
-  key: "sales_hub_user"
-  value: JSON user object (without password)
+Menu Sidebar (3 itens):
+  Home              → todos
+  Dashboards >
+    Comercial       → ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER
+  Perfil (footer)   → todos (só logout)
 
-Context Shape:
-  { user, isAuthenticated, login(email, pwd), logout() }
+Permissões:
+  Se user.roles não inclui nenhum dos roles permitidos → 
+    grupo Dashboards fica oculto ou vazio
 ```
-
-## Acceptance Criteria Coverage
-- Google Stitch dark minimalism applied to login screen
-- All 7 users authenticate with password "123"
-- Auth persists across page refresh via localStorage
-- Wrong credentials trigger error toast
-- Mock Google button shows notification
-- User role exposed globally for future RBAC
 
