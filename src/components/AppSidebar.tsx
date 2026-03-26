@@ -119,7 +119,7 @@ export function AppSidebar() {
                                   <TooltipTrigger asChild>
                                     <SidebarMenuSubButton
                                       className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 pl-8",
+                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
                                         isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                       )}
                                       onClick={() => navigate("/metricas/gerencial")}
@@ -138,7 +138,7 @@ export function AppSidebar() {
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/leads"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                             className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center"
                                             activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
                                             <span className="truncate font-bold">Métricas de Leads</span>
@@ -154,7 +154,7 @@ export function AppSidebar() {
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/custos"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                             className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center"
                                             activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
                                             <span className="truncate font-bold">Métricas de Custos</span>
@@ -170,7 +170,7 @@ export function AppSidebar() {
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/atendimento"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center"
                                             activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
                                             <span className="truncate font-bold">Métricas de Atendimento</span>
