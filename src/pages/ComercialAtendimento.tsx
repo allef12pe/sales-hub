@@ -9,7 +9,6 @@ import EfetividadeContatoChart from "@/components/atendimento/EfetividadeContato
 import TaxaNoShowCard from "@/components/atendimento/TaxaNoShowCard";
 import TaxaRrCard from "@/components/atendimento/TaxaRrCard";
 import TempoPrimeiroContatoChart from "@/components/atendimento/TempoPrimeiroContatoChart";
-import QuantidadeFlagsList from "@/components/atendimento/QuantidadeFlagsList";
 
 const Placeholder = () => (
   <Card>
@@ -45,8 +44,6 @@ const ComercialAtendimento = () => {
         <TempoPrimeiroContatoChart />
       </div>
 
-      {/* Row 4: Flags */}
-      <QuantidadeFlagsList />
     </>
   );
 
