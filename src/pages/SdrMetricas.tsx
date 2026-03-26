@@ -44,22 +44,18 @@ const SdrMetricas = () => {
         <h1 className="text-lg font-semibold text-foreground tracking-tight">
           Métricas dos SDRs
         </h1>
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Período</span>
-            <Badge variant="outline" className="text-xs font-medium">Últimos 30 dias</Badge>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">SDR</span>
-            <Badge variant="outline" className="text-xs font-medium">Todos os SDRs</Badge>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Time</span>
-            <Badge variant="outline" className="text-xs font-medium">Enterprise North</Badge>
-          </div>
-          <Button size="sm" className="gap-2 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" className="gap-2 text-xs rounded-full px-4 border-border/50 bg-card hover:bg-muted">
+            <CalendarDays className="h-3.5 w-3.5" />
+            Período
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2 text-xs rounded-full px-4 border-border/50 bg-card hover:bg-muted">
             <Filter className="h-3.5 w-3.5" />
-            Aplicar
+            SDR
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2 text-xs rounded-full px-4 border-border/50 bg-card hover:bg-muted">
+            <Filter className="h-3.5 w-3.5" />
+            Time
           </Button>
         </div>
       </div>
