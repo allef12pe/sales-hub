@@ -1,45 +1,35 @@
 
 
-# Analytics Tab — Tabelas Colapsáveis com Dados de Leads
+# Reestruturação das Tabelas Analytics
 
 ## Resumo
-Criar um componente `AnalyticsLeads.tsx` que substitui o placeholder "Analytics — Em breve" na aba Analytics do `ComercialDashboard`. O componente terá 4 seções sanfona (accordion), cada uma com tabelas de dados seguindo o design da imagem de referência (fundo escuro, texto claro, coluna de destaque em amarelo).
+Substituir as 4 seções accordion atuais por 3 seções com tabelas únicas e simplificadas, removendo a seção "Receita Média".
 
-## Componente: `src/components/comercial/AnalyticsLeads.tsx`
+## Alterações em `src/components/comercial/AnalyticsLeads.tsx`
 
-### 4 Seções Accordion (Shadcn `Accordion`):
+### Seção 1: "Novos Leads" (substituir conteúdo atual)
+Tabela única com colunas:
+- Período | MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado
+- Linhas: Jan, Fev, Mar, Abr, Mai, Jun (dados mock numéricos)
 
-**1. Novos Leads**
-- Tabela "Por Período": colunas Source Channel, Jan, Fev, Mar, Abr, Mai, Jun
-- Tabela "Por MQL": colunas Source Channel, MQL1, MQL2, MQL3
-- Tabela "Por Disneylead e Desqualificado": colunas Source Channel, Disneylead, Desqualificado, Taxa
+### Seção 2: "Leads Por Campanha" (renomear "BANTs Qualificados...")
+Tabela única com colunas:
+- Campanha | MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado
+- Linhas: Inbound LinkedIn, Outbound Email, Paid Search (Google), Partner Referrals
 
-**2. Taxa de BANTs Qualificados e Desqualificados**
-- Tabela "Por Período": colunas Source Channel, Q1, Q2, Q3, Q4
-- Tabela "Por MQL": colunas Source Channel, MQL1 Conv., MQL2 Conv., MQL3 Conv.
-- Tabela "Por Data": colunas Source Channel, Jan, Fev, Mar, Abr
+### Seção 3: "Leads agrupados por faturamento - por período" (substituir "Taxas de Sucesso...")
+Tabela única com colunas:
+- Faturamento | NÃO TEM | - 30 MIL | 30 A 50 MIL | 50 A 100MIL | 100 A 250 MIL | 250 A 500 MIL | 500 MIL A 1 MILHÃO | 1 A 5 MILHÕES | 5 A 25 MILHÕES | 25 A 50 MILHÕES | +50 MILHÕES
+- Linhas: Jan, Fev, Mar, Abr, Mai, Jun (dados mock)
+- Tabela com scroll horizontal dado o número de colunas
 
-**3. Taxas de Sucesso, SQL, Descarte**
-- Tabela "Por Período": colunas Source Channel, MQL1 Conv., MQL2 Conv., MQL3 Conv., Disqualification Rate, Success (XP/Black) — igual à imagem
+### Seção 4: Receita Média → **REMOVIDA**
 
-**4. Receita Média**
-- Tabela "Por Período": colunas Source Channel, Q1, Q2, Q3, Q4, Média
+### Manter
+- Estrutura accordion colapsável
+- Design visual (header com ícone, badge, estilos de tabela)
+- Componente `DataTable` reutilizável (ajustar dados/colunas)
 
-### Design (baseado na imagem):
-- Header de cada accordion: ícone `⇄` em amarelo + título bold + badge "Data Breakdown by Source" à direita
-- Tabela com fundo `bg-card`, header uppercase `text-muted-foreground text-[10px] tracking-widest`
-- Linhas com `border-b border-border/30`, hover sutil
-- Última coluna (ex: "Success") em `text-primary font-bold` (amarelo destaque)
-- Rows: Inbound LinkedIn, Outbound Email, Paid Search (Google), Partner Referrals
-
-### Integração: `src/pages/ComercialDashboard.tsx`
-- Substituir o placeholder da `TabsContent value="analytics"` pelo novo componente `<AnalyticsLeads />`
-- Manter `ComercialFilters` no topo da aba Analytics também
-
-## Dados Mock
-Dados fictícios em arrays constantes dentro do componente, cobrindo os 4 canais (Inbound LinkedIn, Outbound Email, Paid Search, Partner Referrals).
-
-## Arquivos
-- **Criar**: `src/components/comercial/AnalyticsLeads.tsx`
-- **Editar**: `src/pages/ComercialDashboard.tsx` (importar e usar na aba Analytics)
+## Arquivo modificado
+- `src/components/comercial/AnalyticsLeads.tsx` — refazer dados mock e estrutura das 3 seções
 
