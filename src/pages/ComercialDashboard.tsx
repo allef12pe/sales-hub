@@ -77,27 +77,32 @@ const ComercialDashboard = () => {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Funil de Vendas</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-                  Gráfico em breve
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Classificação por Time</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-                  Matriz em breve
-                </div>
-              </CardContent>
-            </Card>
+          {/* Performance & Classification */}
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-sm bg-primary" />
+              <h2 className="text-sm font-semibold text-foreground">Performance & Classification</h2>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+              <div className="lg:col-span-3">
+                <FunnelChart />
+              </div>
+              <div className="lg:col-span-2">
+                <ClassificationMatrix />
+              </div>
+            </div>
+          </div>
+
+          {/* Volume & Seasonality */}
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-sm bg-primary" />
+              <h2 className="text-sm font-semibold text-foreground">Volume & Seasonality</h2>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VolumeChart />
+              <SeasonalityHeatmap />
+            </div>
           </div>
         </TabsContent>
 
