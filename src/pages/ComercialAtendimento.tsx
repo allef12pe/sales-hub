@@ -9,6 +9,7 @@ import EfetividadeContatoChart from "@/components/atendimento/EfetividadeContato
 import TaxaNoShowCard from "@/components/atendimento/TaxaNoShowCard";
 import TaxaRrCard from "@/components/atendimento/TaxaRrCard";
 import TempoPrimeiroContatoChart from "@/components/atendimento/TempoPrimeiroContatoChart";
+import AnalyticsAtendimento from "@/components/atendimento/AnalyticsAtendimento";
 
 const Placeholder = () => (
   <Card>
