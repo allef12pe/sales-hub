@@ -47,8 +47,8 @@ export function AppSidebar() {
     navigate("/login", { replace: true });
   };
 
-  const isDashboardActive = location.pathname.startsWith("/dashboards");
-  const isComercialActive = location.pathname.startsWith("/dashboards/comercial");
+  const isDashboardActive = location.pathname.startsWith("/metricas");
+  const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
 
   return (
     <Sidebar collapsible="icon">
@@ -81,7 +81,7 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
-              {/* Dashboards */}
+              {/* Métricas */}
               {showDashboards && (
                 <Collapsible
                   defaultOpen={isDashboardActive}
@@ -96,7 +96,7 @@ export function AppSidebar() {
                         )}
                       >
                         <BarChart3 className="h-4 w-4" />
-                        {!collapsed && <span className="flex-1">Dashboards</span>}
+                        {!collapsed && <span className="flex-1">Métricas</span>}
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
@@ -113,7 +113,7 @@ export function AppSidebar() {
                                   isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                 )}
                               >
-                                <span className="flex-1">Comercial</span>
+                                <span className="flex-1">Gerencial</span>
                               </SidebarMenuSubButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
@@ -121,7 +121,7 @@ export function AppSidebar() {
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
                                     <NavLink
-                                      to="/dashboards/comercial/leads"
+                                      to="/metricas/gerencial/leads"
                                       className="hover:bg-sidebar-accent/50"
                                       activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
@@ -132,7 +132,7 @@ export function AppSidebar() {
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
                                     <NavLink
-                                      to="/dashboards/comercial/custos"
+                                      to="/metricas/gerencial/custos"
                                       className="hover:bg-sidebar-accent/50"
                                       activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
@@ -143,7 +143,7 @@ export function AppSidebar() {
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
                                     <NavLink
-                                      to="/dashboards/comercial/atendimento"
+                                      to="/metricas/gerencial/atendimento"
                                       className="hover:bg-sidebar-accent/50"
                                       activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                     >
