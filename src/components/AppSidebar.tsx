@@ -92,7 +92,7 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         className={cn(
                           "hover:bg-sidebar-accent/50 rounded-none",
-                          isDashboardActive && "bg-gradient-to-r from-primary/25 to-transparent text-sidebar-foreground border-l-2 border-primary"
+                          isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                         )}
                       >
                         <BarChart3 className="h-4 w-4" />
