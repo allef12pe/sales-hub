@@ -96,7 +96,7 @@ export function AppSidebar() {
                         )}
                       >
                         <BarChart3 className="h-4 w-4" />
-                        {!collapsed && <span className="flex-1">Dashboards</span>}
+                        {!collapsed && <span className="flex-1">Métricas</span>}
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
