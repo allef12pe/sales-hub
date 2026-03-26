@@ -1,8 +1,9 @@
-import { Home, BarChart3, LogOut, User, ChevronDown } from "lucide-react";
+import { Home, BarChart3, LogOut } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import logo12p from "@/assets/logo-12p.png";
+import logoFull from "@/assets/logo-full.png";
+import logoIcon from "@/assets/logo-icon.png";
 
 import {
   Sidebar,
@@ -10,7 +11,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -49,8 +49,12 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2">
-          <img src={logo12p} alt="12P" className="h-7" />
+        <div className="flex items-center justify-center">
+          {collapsed ? (
+            <img src={logoIcon} alt="12P" className="h-7 w-7 object-contain" />
+          ) : (
+            <img src={logoFull} alt="12P" className="h-8 object-contain" />
+          )}
         </div>
       </SidebarHeader>
 
@@ -83,12 +87,7 @@ export function AppSidebar() {
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton className="hover:bg-sidebar-accent/50">
                         <BarChart3 className="h-4 w-4" />
-                        {!collapsed && (
-                          <>
-                            <span className="flex-1">Dashboards</span>
-                            <ChevronDown className="h-3 w-3 transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                          </>
-                        )}
+                        {!collapsed && <span className="flex-1">Dashboards</span>}
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent>
@@ -101,7 +100,6 @@ export function AppSidebar() {
                             <CollapsibleTrigger asChild>
                               <SidebarMenuSubButton className="hover:bg-sidebar-accent/50 cursor-pointer">
                                 <span className="flex-1">Comercial</span>
-                                <ChevronDown className="h-3 w-3 transition-transform group-data-[state=open]/comercial:rotate-180" />
                               </SidebarMenuSubButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent>
