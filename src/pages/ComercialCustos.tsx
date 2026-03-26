@@ -45,7 +45,7 @@ const ComercialCustos = () => {
     <ComercialPageLayout
       title="Métricas de Custos"
       dashboardContent={dashboardContent}
-      analyticsContent={<Placeholder />}
+      analyticsContent={<AnalyticsCustos />}
       comparacaoContent={<Placeholder />}
     />
   );
