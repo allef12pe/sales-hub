@@ -108,7 +108,7 @@ export function AppSidebar() {
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                        <SidebarMenuSub>
+                        <SidebarMenuSub className="ml-0 pl-0 border-l-0">
                           <Collapsible
                             open={isComercialActive}
                             className="group/comercial"
@@ -119,29 +119,29 @@ export function AppSidebar() {
                                   <TooltipTrigger asChild>
                                     <SidebarMenuSubButton
                                       className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none pl-3 min-w-0",
-                                        isComercialActive && "bg-primary/15 text-sidebar-foreground font-bold border-l-2 border-primary"
+                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 pl-8",
+                                        isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
                                       )}
                                       onClick={() => navigate("/metricas/gerencial")}
                                     >
-                                      <span className="flex-1 truncate font-semibold">Gerencial</span>
+                                      <span className="flex-1 truncate font-bold">Gerencial</span>
                                     </SidebarMenuSubButton>
                                   </TooltipTrigger>
                                   <TooltipContent side="right">Gerencial</TooltipContent>
                                 </Tooltip>
                               </CollapsibleTrigger>
                               <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                                <SidebarMenuSub>
+                                <SidebarMenuSub className="ml-0 pl-0 border-l-0">
                                   <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild>
+                                    <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/leads"
-                                            className="hover:bg-sidebar-accent/50 pl-5 min-w-0"
-                                            activeClassName="bg-primary/10 text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
-                                            <span className="truncate font-medium">Métricas de Leads</span>
+                                            <span className="truncate font-bold">Métricas de Leads</span>
                                           </NavLink>
                                         </TooltipTrigger>
                                         <TooltipContent side="right">Métricas de Leads</TooltipContent>
@@ -149,15 +149,15 @@ export function AppSidebar() {
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
                                   <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild>
+                                    <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/custos"
-                                            className="hover:bg-sidebar-accent/50 pl-5 min-w-0"
-                                            activeClassName="bg-primary/10 text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
-                                            <span className="truncate font-medium">Métricas de Custos</span>
+                                            <span className="truncate font-bold">Métricas de Custos</span>
                                           </NavLink>
                                         </TooltipTrigger>
                                         <TooltipContent side="right">Métricas de Custos</TooltipContent>
@@ -165,15 +165,15 @@ export function AppSidebar() {
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
                                   <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild>
+                                    <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/atendimento"
-                                            className="hover:bg-sidebar-accent/50 pl-5 min-w-0"
-                                            activeClassName="bg-primary/10 text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 pl-12 flex items-center"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
-                                            <span className="truncate font-medium">Métricas de Atendimento</span>
+                                            <span className="truncate font-bold">Métricas de Atendimento</span>
                                           </NavLink>
                                         </TooltipTrigger>
                                         <TooltipContent side="right">Métricas de Atendimento</TooltipContent>
