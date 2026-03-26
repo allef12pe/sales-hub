@@ -145,7 +145,7 @@ export function AppSidebar() {
                                     <NavLink
                                       to="/dashboards/comercial/atendimento"
                                       className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-primary font-medium"
+                                      activeClassName="bg-gradient-to-r from-primary/35 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                                     >
                                       Métricas de Atendimento
                                     </NavLink>
