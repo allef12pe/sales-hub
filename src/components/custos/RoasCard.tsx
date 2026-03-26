@@ -19,7 +19,7 @@ const RoasCard = () => (
           +12.4%
         </div>
       </div>
-      <p className="text-xs text-muted-foreground mb-2">ROAS Global</p>
+      <p className="text-xs text-muted-foreground mb-2">ROAS</p>
       <div className="flex items-end gap-4">
         <span className="text-4xl font-black text-foreground tracking-tight">2.15<span className="text-lg">x</span></span>
         <div className="flex-1 h-12">
