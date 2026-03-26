@@ -64,13 +64,7 @@ const ComercialLeads = () => {
       title="Métricas de Leads"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
-      comparacaoContent={
-        <Card>
-          <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
-            Comparação — Em breve
-          </CardContent>
-        </Card>
-      }
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };

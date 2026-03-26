@@ -46,7 +46,7 @@ const ComercialAtendimento = () => {
       title="Métricas de Atendimento"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsAtendimento />}
-      comparacaoContent={<Placeholder />}
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };

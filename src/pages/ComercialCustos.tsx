@@ -39,7 +39,7 @@ const ComercialCustos = () => {
       title="Métricas de Custos"
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
-      comparacaoContent={<Placeholder />}
+      comparacaoContent={<ComparacaoPaineis />}
     />
   );
 };
