@@ -84,7 +84,7 @@ export function AppSidebar() {
               {/* Métricas */}
               {showDashboards && (
                 <Collapsible
-                  defaultOpen={isDashboardActive}
+                  open={isDashboardActive}
                   className="group/collapsible"
                 >
                   <SidebarMenuItem>
