@@ -73,7 +73,7 @@ export function AppSidebar() {
                     to="/"
                     end
                     className="hover:bg-sidebar-accent/50"
-                    activeClassName="bg-gradient-to-r from-primary/30 to-transparent text-primary font-medium"
+                    activeClassName="bg-gradient-to-r from-primary/30 to-transparent text-sidebar-foreground font-medium border-l-2 border-primary rounded-none"
                   >
                     <Home className="h-4 w-4" />
                     {!collapsed && <span>Home</span>}
