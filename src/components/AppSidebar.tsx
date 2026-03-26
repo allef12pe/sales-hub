@@ -138,10 +138,10 @@ export function AppSidebar() {
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/metricas/gerencial/leads"
-                                            className="hover:bg-sidebar-accent/50 pl-5 text-[11px] min-w-0"
-                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            className="hover:bg-sidebar-accent/50 pl-5 min-w-0"
+                                            activeClassName="bg-primary/10 text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
-                                            <span className="truncate">Métricas de Leads</span>
+                                            <span className="truncate font-medium">Métricas de Leads</span>
                                           </NavLink>
                                         </TooltipTrigger>
                                         <TooltipContent side="right">Métricas de Leads</TooltipContent>
