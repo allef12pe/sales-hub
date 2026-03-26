@@ -44,8 +44,6 @@ const ComercialAtendimento = () => {
         <TempoPrimeiroContatoChart />
       </div>
 
-      {/* Row 4: Flags */}
-      <QuantidadeFlagsList />
     </>
   );
 
