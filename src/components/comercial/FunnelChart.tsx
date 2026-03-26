@@ -2,59 +2,68 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const FUNNEL_STAGES = [
-  { label: "LEADS", value: "12,482", width: "100%", color: "hsl(45, 100%, 50%)" },
-  { label: "MQL", value: "8,540", sub: "68%", width: "85%", color: "hsl(45, 90%, 42%)" },
-  { label: "SQL", value: "4,120", sub: "48%", width: "68%", color: "hsl(45, 80%, 34%)" },
-  { label: "SA", value: "2,210", sub: "54%", width: "52%", color: "hsl(45, 70%, 28%)" },
-  { label: "SO", value: "1,450", sub: "66%", width: "38%", color: "hsl(45, 60%, 22%)" },
-  { label: "WON", value: "1,024", sub: "70%", width: "28%", color: "hsl(45, 50%, 18%)" },
+  { label: "LEADS", value: "12,482", flex: "flex-1", bg: "bg-primary/10" },
+  { label: "MQL", value: "8,540", pct: "68%", flex: "flex-[0.85]", bg: "bg-primary/30" },
+  { label: "SQL", value: "4,120", pct: "48%", flex: "flex-[0.6]", bg: "bg-primary/50" },
+  { label: "RA", value: "2,210", pct: "53%", flex: "flex-[0.4]", bg: "bg-primary/70" },
+  { label: "RR", value: "1,450", pct: "65%", flex: "flex-[0.3]", bg: "bg-primary" },
+  { label: "WON", value: "1,024", pct: "70%", flex: "flex-[0.2]", bg: "bg-green-500" },
 ];
 
 const FunnelChart = () => {
   return (
     <Card className="border-border">
-      <CardContent className="p-5 space-y-5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <CardContent className="p-6 space-y-0">
+        <div className="flex justify-between items-center mb-6">
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">
             Funil de Vendas (Conversion Flow)
-          </h3>
-          <Badge variant="outline" className="text-[10px] border-green-500 text-green-400">
-            Overall CV 8.2%
+          </h4>
+          <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-400 bg-green-500/10">
+            Overall CV: 8.2%
           </Badge>
         </div>
 
-        <div className="flex items-end gap-1 h-28">
-          {FUNNEL_STAGES.map((stage, i) => (
-            <div key={stage.label} className="flex-1 flex flex-col items-center gap-1">
-              <span className="text-[9px] text-primary font-medium">{stage.label}</span>
-              <div
-                className="w-full rounded-sm flex items-center justify-center min-h-[2.5rem] relative"
-                style={{
-                  backgroundColor: stage.color,
-                  height: `${100 - i * 12}%`,
-                  clipPath: i < FUNNEL_STAGES.length - 1
-                    ? "polygon(0 0, 100% 0, 95% 100%, 5% 100%)"
-                    : "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
-                }}
-              >
-                <span className="text-foreground font-bold text-sm drop-shadow-md">
-                  {stage.value}
-                </span>
-              </div>
-              {stage.sub && (
-                <span className="text-[9px] text-muted-foreground">{stage.sub}</span>
-              )}
-            </div>
-          ))}
+        <div className="relative flex items-center h-32">
+          <div className="flex w-full h-full gap-1 items-stretch">
+            {FUNNEL_STAGES.map((stage, i) => {
+              const isLast = i === FUNNEL_STAGES.length - 1;
+              const isDark = i >= 2; // darker bg → lighter text
+              return (
+                <div
+                  key={stage.label}
+                  className={`${stage.flex} ${stage.bg} flex flex-col justify-center items-center text-center p-2 ${!isLast ? "border-r border-background/50" : ""}`}
+                  style={{
+                    clipPath: i > 0 && !isLast
+                      ? "polygon(8% 0, 100% 0, 92% 50%, 100% 100%, 8% 100%, 0% 50%)"
+                      : i === 0
+                        ? "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%)"
+                        : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
+                  }}
+                >
+                  <span className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}>
+                    {stage.label}
+                  </span>
+                  <span className={`text-lg font-black ${isDark ? "text-foreground" : "text-foreground"}`}>
+                    {stage.value}
+                  </span>
+                  {stage.pct && (
+                    <span className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}>
+                      {stage.pct}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-border">
-          <span className="text-xs text-muted-foreground">
-            Average cycle: <span className="text-foreground font-medium">14 days</span>
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Best Stage: <span className="text-primary font-medium">SA → Won</span>
-          </span>
+        <div className="flex justify-between mt-4 px-2">
+          <p className="text-[10px] text-muted-foreground">
+            Average cycle: <span className="text-foreground font-bold">14 days</span>
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            Best Stage: <span className="text-primary font-bold">RR → Won</span>
+          </p>
         </div>
       </CardContent>
     </Card>
