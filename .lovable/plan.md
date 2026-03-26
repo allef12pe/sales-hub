@@ -1,35 +1,60 @@
 
 
-# Reestruturação das Tabelas Analytics
+# Separar Páginas Comerciais em Componentes Independentes
 
-## Resumo
-Substituir as 4 seções accordion atuais por 3 seções com tabelas únicas e simplificadas, removendo a seção "Receita Média".
+## Problema
+Hoje existe um único `ComercialDashboard.tsx` que serve as 3 rotas (leads, custos, atendimento) e diferencia o conteúdo via `location.pathname`. Isso mistura dados e lógica de páginas distintas num só arquivo, dificultando a manutenção e a evolução independente de cada página.
 
-## Alterações em `src/components/comercial/AnalyticsLeads.tsx`
+## Solução
+Criar 3 páginas separadas + 1 componente de layout compartilhado (apenas header com título e abas).
 
-### Seção 1: "Novos Leads" (substituir conteúdo atual)
-Tabela única com colunas:
-- Período | MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado
-- Linhas: Jan, Fev, Mar, Abr, Mai, Jun (dados mock numéricos)
+## Estrutura
 
-### Seção 2: "Leads Por Campanha" (renomear "BANTs Qualificados...")
-Tabela única com colunas:
-- Campanha | MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado
-- Linhas: Inbound LinkedIn, Outbound Email, Paid Search (Google), Partner Referrals
+```text
+src/
+  components/comercial/
+    ComercialPageLayout.tsx    ← NOVO (header + tabs compartilhados)
+  pages/
+    ComercialLeads.tsx         ← NOVO (gráficos e analytics de Leads)
+    ComercialCustos.tsx        ← NOVO (placeholder, pronto para gráficos próprios)
+    ComercialAtendimento.tsx   ← NOVO (placeholder, pronto para gráficos próprios)
+    ComercialDashboard.tsx     ← REMOVIDO
+```
 
-### Seção 3: "Leads agrupados por faturamento - por período" (substituir "Taxas de Sucesso...")
-Tabela única com colunas:
-- Faturamento | NÃO TEM | - 30 MIL | 30 A 50 MIL | 50 A 100MIL | 100 A 250 MIL | 250 A 500 MIL | 500 MIL A 1 MILHÃO | 1 A 5 MILHÕES | 5 A 25 MILHÕES | 25 A 50 MILHÕES | +50 MILHÕES
-- Linhas: Jan, Fev, Mar, Abr, Mai, Jun (dados mock)
-- Tabela com scroll horizontal dado o número de colunas
+## Detalhes
 
-### Seção 4: Receita Média → **REMOVIDA**
+### 1. `ComercialPageLayout.tsx` — Layout compartilhado
+- Recebe `title` (string) e `children` por aba (`dashboardContent`, `analyticsContent`, `comparacaoContent`)
+- Renderiza o header (título à esquerda, abas à direita) e a barra de filtros
+- Padrão visual idêntico ao atual
 
-### Manter
-- Estrutura accordion colapsável
-- Design visual (header com ícone, badge, estilos de tabela)
-- Componente `DataTable` reutilizável (ajustar dados/colunas)
+### 2. `ComercialLeads.tsx`
+- Usa `ComercialPageLayout` com título "Métricas de Leads"
+- Aba Dashboards: KPIs de leads + FunnelChart + ClassificationMatrix + VolumeChart + SeasonalityHeatmap + TopCampaigns + RevenueDonut
+- Aba Analytics: `<AnalyticsLeads />`
+- Aba Comparação: placeholder
 
-## Arquivo modificado
-- `src/components/comercial/AnalyticsLeads.tsx` — refazer dados mock e estrutura das 3 seções
+### 3. `ComercialCustos.tsx`
+- Usa `ComercialPageLayout` com título "Métricas de Custos"
+- Aba Dashboards: KPIs de custos + placeholder "Em breve"
+- Aba Analytics: placeholder
+- Aba Comparação: placeholder
+
+### 4. `ComercialAtendimento.tsx`
+- Usa `ComercialPageLayout` com título "Métricas de Atendimento"
+- Aba Dashboards: KPIs de atendimento + placeholder "Em breve"
+- Aba Analytics: placeholder
+- Aba Comparação: placeholder
+
+### 5. `App.tsx` — Atualizar rotas
+```text
+/dashboards/comercial/leads       → <ComercialLeads />
+/dashboards/comercial/custos      → <ComercialCustos />
+/dashboards/comercial/atendimento → <ComercialAtendimento />
+```
+
+## Arquivos
+- **Criar**: `ComercialPageLayout.tsx`, `ComercialLeads.tsx`, `ComercialCustos.tsx`, `ComercialAtendimento.tsx`
+- **Editar**: `App.tsx` (rotas)
+- **Remover**: `ComercialDashboard.tsx`
 
