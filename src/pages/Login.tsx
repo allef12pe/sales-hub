@@ -26,7 +26,7 @@ const Login = () => {
     const success = login(email, password);
     setLoading(false);
     if (success) {
-      navigate("/dashboard", { replace: true });
+      navigate("/home", { replace: true });
     } else {
       toast.error("Credenciais inválidas", {
         description: "Verifique seu email e senha.",
