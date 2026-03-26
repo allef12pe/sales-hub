@@ -116,7 +116,7 @@ export function AppSidebar() {
                                 <span className="flex-1">Comercial</span>
                               </SidebarMenuSubButton>
                             </CollapsibleTrigger>
-                            <CollapsibleContent className="data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up overflow-hidden">
+                            <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                               <SidebarMenuSub>
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton asChild>
