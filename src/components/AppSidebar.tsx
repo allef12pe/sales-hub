@@ -47,8 +47,8 @@ export function AppSidebar() {
     navigate("/login", { replace: true });
   };
 
-  const isDashboardActive = location.pathname.startsWith("/dashboards");
-  const isComercialActive = location.pathname.startsWith("/dashboards/comercial");
+  const isDashboardActive = location.pathname.startsWith("/metricas");
+  const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
 
   return (
     <Sidebar collapsible="icon">
