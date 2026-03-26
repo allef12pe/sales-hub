@@ -5,6 +5,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import logoFull from "@/assets/logo-full.png";
 import logoIcon from "@/assets/logo-icon.png";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
 
 import {
   Sidebar,
@@ -51,138 +57,160 @@ export function AppSidebar() {
   const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="p-4">
-        <div className="flex items-center justify-center">
-          {collapsed ? (
-            <img src={logoIcon} alt="12P" className="h-7 w-7 object-contain" />
-          ) : (
-            <img src={logoFull} alt="12P" className="h-8 object-contain" />
-          )}
-        </div>
-      </SidebarHeader>
+    <TooltipProvider delayDuration={300}>
+      <Sidebar collapsible="icon">
+        <SidebarHeader className="p-4">
+          <div className="flex items-center justify-center">
+            {collapsed ? (
+              <img src={logoIcon} alt="12P" className="h-7 w-7 object-contain" />
+            ) : (
+              <img src={logoFull} alt="12P" className="h-8 object-contain" />
+            )}
+          </div>
+        </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {/* Home */}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <NavLink
-                    to="/home"
-                    end
-                    className="hover:bg-sidebar-accent/50"
-                    activeClassName="bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {/* Home */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to="/home"
+                      end
+                      className="hover:bg-sidebar-accent/50"
+                      activeClassName="bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                    >
+                      <Home className="h-4 w-4" />
+                      {!collapsed && <span className="truncate">Home</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                {/* Métricas */}
+                {showDashboards && (
+                  <Collapsible
+                    open={isDashboardActive}
+                    className="group/collapsible"
                   >
-                    <Home className="h-4 w-4" />
-                    {!collapsed && <span>Home</span>}
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              {/* Métricas */}
-              {showDashboards && (
-                <Collapsible
-                  open={isDashboardActive}
-                  className="group/collapsible"
-                >
-                  <SidebarMenuItem>
-                    <CollapsibleTrigger asChild>
-                      <SidebarMenuButton
-                        className={cn(
-                          "hover:bg-sidebar-accent/50 rounded-none",
-                          isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
-                        )}
-                        onClick={() => navigate("/metricas")}
-                      >
-                        <BarChart3 className="h-4 w-4" />
-                        {!collapsed && <span className="flex-1">Métricas</span>}
-                      </SidebarMenuButton>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                      <SidebarMenuSub>
-                        <Collapsible
-                          open={isComercialActive}
-                          className="group/comercial"
+                    <SidebarMenuItem>
+                      <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                          className={cn(
+                            "hover:bg-sidebar-accent/50 rounded-none",
+                            isDashboardActive && "bg-gradient-to-r from-primary/40 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
+                          )}
+                          onClick={() => navigate("/metricas")}
                         >
-                          <SidebarMenuSubItem>
-                            <CollapsibleTrigger asChild>
-                              <SidebarMenuSubButton
-                                className={cn(
-                                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none",
-                                  isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
-                                )}
-                                onClick={() => navigate("/metricas/gerencial")}
-                              >
-                                <span className="flex-1">Gerencial</span>
-                              </SidebarMenuSubButton>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                              <SidebarMenuSub>
-                                <SidebarMenuSubItem>
-                                  <SidebarMenuSubButton asChild>
-                                    <NavLink
-                                      to="/metricas/gerencial/leads"
-                                      className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                          <BarChart3 className="h-4 w-4" />
+                          {!collapsed && <span className="flex-1 truncate">Métricas</span>}
+                        </SidebarMenuButton>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
+                        <SidebarMenuSub>
+                          <Collapsible
+                            open={isComercialActive}
+                            className="group/comercial"
+                          >
+                            <SidebarMenuSubItem>
+                              <CollapsibleTrigger asChild>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <SidebarMenuSubButton
+                                      className={cn(
+                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none pl-3 text-xs min-w-0",
+                                        isComercialActive && "bg-gradient-to-r from-primary/50 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary"
+                                      )}
+                                      onClick={() => navigate("/metricas/gerencial")}
                                     >
-                                      Métricas de Leads
-                                    </NavLink>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                                <SidebarMenuSubItem>
-                                  <SidebarMenuSubButton asChild>
-                                    <NavLink
-                                      to="/metricas/gerencial/custos"
-                                      className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                    >
-                                      Métricas de Custos
-                                    </NavLink>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                                <SidebarMenuSubItem>
-                                  <SidebarMenuSubButton asChild>
-                                    <NavLink
-                                      to="/metricas/gerencial/atendimento"
-                                      className="hover:bg-sidebar-accent/50"
-                                      activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                    >
-                                      Métricas de Atendimento
-                                    </NavLink>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              </SidebarMenuSub>
-                            </CollapsibleContent>
-                          </SidebarMenuSubItem>
-                        </Collapsible>
-                      </SidebarMenuSub>
-                    </CollapsibleContent>
-                  </SidebarMenuItem>
-                </Collapsible>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+                                      <span className="flex-1 truncate">Gerencial</span>
+                                    </SidebarMenuSubButton>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">Gerencial</TooltipContent>
+                                </Tooltip>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
+                                <SidebarMenuSub>
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton asChild>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <NavLink
+                                            to="/metricas/gerencial/leads"
+                                            className="hover:bg-sidebar-accent/50 pl-5 text-[11px] min-w-0"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                          >
+                                            <span className="truncate">Métricas de Leads</span>
+                                          </NavLink>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="right">Métricas de Leads</TooltipContent>
+                                      </Tooltip>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton asChild>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <NavLink
+                                            to="/metricas/gerencial/custos"
+                                            className="hover:bg-sidebar-accent/50 pl-5 text-[11px] min-w-0"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                          >
+                                            <span className="truncate">Métricas de Custos</span>
+                                          </NavLink>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="right">Métricas de Custos</TooltipContent>
+                                      </Tooltip>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton asChild>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <NavLink
+                                            to="/metricas/gerencial/atendimento"
+                                            className="hover:bg-sidebar-accent/50 pl-5 text-[11px] min-w-0"
+                                            activeClassName="bg-gradient-to-r from-primary/60 to-transparent text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                          >
+                                            <span className="truncate">Métricas de Atendimento</span>
+                                          </NavLink>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="right">Métricas de Atendimento</TooltipContent>
+                                      </Tooltip>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                </SidebarMenuSub>
+                              </CollapsibleContent>
+                            </SidebarMenuSubItem>
+                          </Collapsible>
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </SidebarMenuItem>
+                  </Collapsible>
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
 
-      <SidebarFooter className="p-2 space-y-1">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="hover:bg-sidebar-accent/50 text-muted-foreground"
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4" />
-              {!collapsed && <span>Sair</span>}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <div className="flex justify-center pt-1">
-          <SidebarTrigger />
-        </div>
-      </SidebarFooter>
-    </Sidebar>
+        <SidebarFooter className="p-2 space-y-1">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className="hover:bg-sidebar-accent/50 text-muted-foreground"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4" />
+                {!collapsed && <span className="truncate">Sair</span>}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          <div className="flex justify-center pt-1">
+            <SidebarTrigger />
+          </div>
+        </SidebarFooter>
+      </Sidebar>
+    </TooltipProvider>
   );
 }
