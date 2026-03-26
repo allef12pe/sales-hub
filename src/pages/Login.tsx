@@ -4,9 +4,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
-import { LayoutDashboard } from "lucide-react";
+import logo12p from "@/assets/logo-12p.png";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -43,13 +43,9 @@ const Login = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-background px-4">
       <Card className="w-full max-w-sm border-border bg-card">
-        <CardHeader className="text-center space-y-3">
-          <div className="flex items-center justify-center gap-2">
-            <LayoutDashboard className="h-6 w-6 text-primary" />
-            <CardTitle className="text-2xl font-bold text-primary tracking-wide">
-              SALES HUB
-            </CardTitle>
-            <LayoutDashboard className="h-6 w-6 text-primary" />
+        <CardHeader className="text-center space-y-4">
+          <div className="flex items-center justify-center">
+            <img src={logo12p} alt="12P Logo" className="h-12" />
           </div>
           <p className="text-sm text-muted-foreground">
             Acesse o painel unificado de vendas
@@ -85,7 +81,6 @@ const Login = () => {
               {loading ? "Entrando..." : "Entrar"}
             </Button>
 
-            {/* Divider */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-border" />
@@ -95,7 +90,6 @@ const Login = () => {
               </div>
             </div>
 
-            {/* Google mock button */}
             <button
               type="button"
               onClick={handleGoogleMock}

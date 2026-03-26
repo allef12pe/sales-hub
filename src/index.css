@@ -90,5 +90,5 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(0, 0%, 28%);
-  box-shadow: 0 0 6px hsla(25, 100%, 50%, 0.15);
+  box-shadow: 0 0 6px hsla(45, 100%, 50%, 0.15);
 }
