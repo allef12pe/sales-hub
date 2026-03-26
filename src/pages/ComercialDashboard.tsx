@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import ComercialFilters from "@/components/comercial/ComercialFilters";
 import KpiCard from "@/components/comercial/KpiCard";
 import FunnelChart from "@/components/comercial/FunnelChart";
