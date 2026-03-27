@@ -1,31 +1,51 @@
 
 
-# Gráfico "Taxa de BANTs por Qualificação"
+# Reorganização da Página de Atendimento
 
-## O que será feito
-Criar um novo componente de gráfico de barras com toggle entre "Qualificados" e "Desqualificados", mostrando a taxa de BANTs. Será adicionado como uma nova row na página de Atendimento.
+## Resumo
+Reorganizar os cards em duas seções separadas por um divisor visual: **Indicadores Gerais** e **Tempo Médio**. Transformar "Tempo até o Primeiro Contato" de gráfico para card simples. Criar novo card "Tempo Médio para Fechamento" com toggle.
 
-## Componente: `src/components/atendimento/TaxaBantsChart.tsx`
+## 1. Transformar `TempoPrimeiroContatoChart` em Card simples
 
-- Toggle com 2 opções: **Qualificados** (verde) e **Desqualificados** (vermelho)
-- Gráfico de barras (BarChart do Recharts) com dados mock por dia da semana
-- Mesmo padrão visual do `TaxasConversaoChart`: Card com título, subtítulo, botões toggle no canto superior direito, barra de legenda com bolinha colorida
+**Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
 
-### Dados mock
+Remover o gráfico de barras. Substituir pelo formato de card KPI (igual ao `TempoMedioAgendamentoCard`):
+- Título: "Tempo até o Primeiro Contato"
+- Ícone: `Timer` (lucide)
+- Valor principal: `18m` (mock)
+- Delta: `~3m`
+- Descrição: "Média geral de primeiro contato"
+
+## 2. Criar `TempoMedioFechamentoCard`
+
+**Criar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
+
+Card com toggle (mesmo padrão do `TaxaRaCard`):
+- Título: "Tempo Médio para Fechamento"
+- Toggle: **POR NEW LEAD** | **POR CRIAÇÃO**
+- Dados mock: New Lead → `12.3d` / `~1.5d`; Criação → `8.7d` / `~0.8d`
+- Ícone: `Clock` (lucide)
+
+## 3. Reorganizar layout com seções
+
+**Editar**: `src/pages/ComercialAtendimento.tsx`
+
+Estrutura:
+
 ```
-SEG-DOM com valores para qualificados e desqualificados
+── Seção "Indicadores Gerais" (label + separador)
+   └─ Grid 3 colunas: ReunioesAgendadasCard, TaxaRaCard, TaxaContatoCard
+
+── Seção "Tempo Médio" (label + separador)
+   └─ Grid 3 colunas: TempoMedioAgendamentoCard, TempoMedioFechamentoCard, TempoPrimeiroContatoCard
+
+── (restante: gráficos de conversão, efetividade, no-show, RR, BANTs)
 ```
 
-## Alteração: `src/pages/ComercialAtendimento.tsx`
-
-Adicionar o novo gráfico em uma nova row (Row 4) após os cards de No-Show/RR/Tempo:
-
-```tsx
-{/* Row 4: Taxa de BANTs */}
-<TaxaBantsChart />
-```
+O divisor será um `<div>` com texto uppercase `text-[10px] text-muted-foreground tracking-widest` + `<Separator>` abaixo, criando uma separação visual leve entre as seções.
 
 ## Arquivos
-- **Criar**: `src/components/atendimento/TaxaBantsChart.tsx`
+- **Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
+- **Criar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
 - **Editar**: `src/pages/ComercialAtendimento.tsx`
 
