@@ -53,6 +53,7 @@ const FunnelChart = ({ data, isLoading }: FunnelChartProps) => {
   const { stages, conversions } = data ? buildStages(data) : { stages: [], conversions: [] };
   const bestStage = conversions.length > 0 ? conversions.reduce((a, b) => (b.rate > a.rate ? b : a)) : null;
   const worstStage = conversions.length > 0 ? conversions.reduce((a, b) => (b.rate < a.rate ? b : a)) : null;
+  const overallCv = data && data.leads > 0 ? ((data.won / data.leads) * 100).toFixed(1) : "0";
 
   if (isLoading) {
     return (
