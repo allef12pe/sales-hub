@@ -3,20 +3,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const DATA = [
-  { dia: "SEG", qualificados: 32, desqualificados: 18 },
-  { dia: "TER", qualificados: 45, desqualificados: 22 },
-  { dia: "QUA", qualificados: 38, desqualificados: 28 },
-  { dia: "QUI", qualificados: 52, desqualificados: 15 },
-  { dia: "SEX", qualificados: 60, desqualificados: 20 },
-  { dia: "SAB", qualificados: 20, desqualificados: 10 },
-  { dia: "DOM", qualificados: 12, desqualificados: 8 },
+  { dia: "SEG", qualificados: 32, desqualificados: 18, repescagem: 8 },
+  { dia: "TER", qualificados: 45, desqualificados: 22, repescagem: 12 },
+  { dia: "QUA", qualificados: 38, desqualificados: 28, repescagem: 10 },
+  { dia: "QUI", qualificados: 52, desqualificados: 15, repescagem: 14 },
+  { dia: "SEX", qualificados: 60, desqualificados: 20, repescagem: 16 },
+  { dia: "SAB", qualificados: 20, desqualificados: 10, repescagem: 5 },
+  { dia: "DOM", qualificados: 12, desqualificados: 8, repescagem: 3 },
 ];
 
-type Tab = "qualificados" | "desqualificados";
+type Tab = "qualificados" | "desqualificados" | "repescagem";
 
 const TABS: { key: Tab; label: string; color: string }[] = [
   { key: "qualificados", label: "QUALIFICADOS", color: "#22c55e" },
   { key: "desqualificados", label: "DESQUALIFICADOS", color: "#ef4444" },
+  { key: "repescagem", label: "REPESCAGEM", color: "#f59e0b" },
 ];
 
 const TaxaBantsChart = () => {
