@@ -63,33 +63,35 @@ const FunnelChart = () => {
           </div>
         </div>
 
-        {/* Vertical funnel layout (< md) */}
-        <div className="md:hidden flex flex-col gap-2">
+        {/* Vertical funnel layout (< md) - true funnel shape */}
+        <div className="md:hidden flex flex-col items-center gap-1">
           {FUNNEL_STAGES.map((stage, i) => {
             const isLast = i === FUNNEL_STAGES.length - 1;
-            const useWhiteText = i >= 2; // SQL, RA, RR, WON have dark backgrounds
+            const useWhiteText = i >= 2;
             return (
-              <div key={stage.label} className="flex items-center gap-3">
-                <span className="text-[10px] font-bold text-foreground w-[44px] text-right shrink-0">
+              <div key={stage.label} className="flex items-center w-full gap-0">
+                <span className="text-[10px] font-bold text-foreground w-[42px] text-right shrink-0 pr-2">
                   {stage.label}
                 </span>
-                <div
-                  className={`${stage.bg} flex items-center justify-center gap-2 py-2.5 px-3 rounded-sm`}
-                  style={{
-                    width: VERTICAL_WIDTHS[i],
-                    clipPath: isLast
-                      ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
-                      : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
-                  }}
-                >
-                  <span className={`text-sm font-black ${useWhiteText ? "text-white" : "text-foreground"}`}>
-                    {stage.value}
-                  </span>
-                  {stage.pct && (
-                    <span className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}>
-                      {stage.pct}
+                <div className="flex-1 flex justify-center">
+                  <div
+                    className={`${stage.bg} flex items-center justify-center gap-1.5 py-2.5 rounded-sm`}
+                    style={{
+                      width: VERTICAL_WIDTHS[i],
+                      clipPath: isLast
+                        ? "polygon(4% 0, 96% 0, 100% 100%, 0 100%)"
+                        : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
+                    }}
+                  >
+                    <span className={`text-sm font-black ${useWhiteText ? "text-white" : "text-foreground"}`}>
+                      {stage.value}
                     </span>
-                  )}
+                    {stage.pct && (
+                      <span className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}>
+                        {stage.pct}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             );
