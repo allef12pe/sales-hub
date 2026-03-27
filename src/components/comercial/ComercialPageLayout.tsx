@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ComercialPageLayoutProps {
@@ -16,9 +16,11 @@ const ComercialPageLayout = ({
   comparacaoContent,
   filtersContent,
 }: ComercialPageLayoutProps) => {
+  const [activeTab, setActiveTab] = useState("metricas");
+
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="metricas" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-0">
           <h1 className="text-lg font-semibold text-foreground tracking-tight pb-3">
             {title}
@@ -40,7 +42,7 @@ const ComercialPageLayout = ({
           </TabsList>
         </div>
 
-        {filtersContent && (
+        {filtersContent && activeTab !== "comparacao" && (
           <div>{filtersContent}</div>
         )}
 
