@@ -97,6 +97,7 @@ const ComercialAtendimento = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Atendimento"
+      filtersContent={<AtendimentoFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsAtendimento />}
       comparacaoContent={<ComparacaoPaineis />}

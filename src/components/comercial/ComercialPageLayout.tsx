@@ -1,12 +1,12 @@
 import { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import ComercialFilters from "@/components/comercial/ComercialFilters";
 
 interface ComercialPageLayoutProps {
   title: string;
   dashboardContent: ReactNode;
   analyticsContent: ReactNode;
   comparacaoContent: ReactNode;
+  filtersContent?: ReactNode;
 }
 
 const ComercialPageLayout = ({
@@ -14,6 +14,7 @@ const ComercialPageLayout = ({
   dashboardContent,
   analyticsContent,
   comparacaoContent,
+  filtersContent,
 }: ComercialPageLayoutProps) => {
   return (
     <div className="space-y-6">
@@ -39,13 +40,15 @@ const ComercialPageLayout = ({
           </TabsList>
         </div>
 
+        {filtersContent && (
+          <div>{filtersContent}</div>
+        )}
+
         <TabsContent value="metricas" className="space-y-6">
-          <ComercialFilters />
           {dashboardContent}
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          <ComercialFilters />
           {analyticsContent}
         </TabsContent>
 

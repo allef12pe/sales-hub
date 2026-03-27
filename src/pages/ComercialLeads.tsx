@@ -63,6 +63,7 @@ const ComercialLeads = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Leads"
+      filtersContent={<LeadsFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
       comparacaoContent={<ComparacaoPaineis />}

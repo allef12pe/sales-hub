@@ -38,6 +38,7 @@ const ComercialCustos = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Custos"
+      filtersContent={<CustosFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
       comparacaoContent={<ComparacaoPaineis />}
