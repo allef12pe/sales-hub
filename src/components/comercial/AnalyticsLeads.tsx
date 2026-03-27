@@ -56,9 +56,6 @@ const SectionHeader = ({ title }: { title: string }) => (
       <ArrowLeftRight className="h-4 w-4 text-primary" />
       <span className="text-sm font-bold text-foreground">{title}</span>
     </div>
-    <Badge variant="outline" className="text-[10px] text-muted-foreground border-border/50 mr-2">
-      Data Breakdown
-    </Badge>
   </div>
 );
 
