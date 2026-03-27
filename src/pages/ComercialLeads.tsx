@@ -83,12 +83,13 @@ const ComercialLeads = () => {
   const mql2 = summary?.mql2 ?? 0;
   const mql3 = summary?.mql3 ?? 0;
   const descarteRate = total > 0 ? ((descarte / total) * 100).toFixed(1) : "0";
+  const won = funnel?.won ?? 0;
+  const taxaSucesso = total > 0 ? ((won / total) * 100).toFixed(1) : "0";
 
   const KPIS = [
     { title: "Leads no Período", value: isLoading ? "..." : total.toLocaleString("pt-BR"), subtitle: "", change: undefined, changeType: "positive" as const, borderColor: "border-t-primary" },
-    { title: "Taxa de Sucesso", value: "18,4%", subtitle: "Meta: 20%", change: "+2,1pp", changeType: "positive" as const, borderColor: "border-t-green-500" },
+    { title: "Taxa de Sucesso", value: isLoading ? "..." : `${taxaSucesso}%`, subtitle: `${won.toLocaleString("pt-BR")} won`, change: undefined, changeType: "positive" as const, borderColor: "border-t-green-500" },
     { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive" as const, borderColor: "border-t-blue-500" },
-    { title: "Receita Média", value: "R$ 45k", subtitle: "Por lead convertido", change: "-3%", changeType: "negative" as const, borderColor: "border-t-purple-500" },
     { title: "Taxa de Descarte", value: isLoading ? "..." : `${descarteRate}%`, subtitle: `${descarte.toLocaleString("pt-BR")} leads`, change: undefined, changeType: "positive" as const, borderColor: "border-t-accent" },
   ];
 
