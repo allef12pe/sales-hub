@@ -1,4 +1,5 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
+import CustosFilters from "@/components/comercial/CustosFilters";
 import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
