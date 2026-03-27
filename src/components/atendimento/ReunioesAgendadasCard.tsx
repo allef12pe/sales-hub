@@ -1,7 +1,13 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarCheck } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const ReunioesAgendadasCard = () => (
+interface Props {
+  value?: number;
+  isLoading?: boolean;
+}
+
+const ReunioesAgendadasCard = ({ value = 0, isLoading }: Props) => (
   <Card className="bg-card border-border/30">
     <CardContent className="p-5">
       <div className="flex items-center justify-between mb-3">
@@ -10,13 +16,13 @@ const ReunioesAgendadasCard = () => (
         </p>
         <CalendarCheck className="h-4 w-4 text-primary" />
       </div>
-      <div className="flex items-baseline gap-3 mb-1">
-        <span className="text-3xl font-black text-foreground">142</span>
-        <span className="text-xs text-primary font-semibold">~12%</span>
-      </div>
-      <p className="text-[10px] text-muted-foreground">
-        Meta: 150 (94.6%)
-      </p>
+      {isLoading ? (
+        <Skeleton className="h-9 w-24" />
+      ) : (
+        <span className="text-3xl font-black text-foreground">
+          {value.toLocaleString("pt-BR")}
+        </span>
+      )}
     </CardContent>
   </Card>
 );
