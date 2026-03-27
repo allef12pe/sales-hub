@@ -33,10 +33,14 @@ interface VolumeChartProps {
 function getFilteredValue(d: LeadsByDate, filters: string[]): number {
   if (filters.length === 0) return Number(d.total);
   let sum = 0;
-  if (filters.includes("MQL1")) sum += Number(d.mql1);
-  if (filters.includes("MQL2")) sum += Number(d.mql2);
-  if (filters.includes("MQL3")) sum += Number(d.mql3);
-  if (filters.includes("Qualificado")) sum += Number(d.mql1) + Number(d.mql2) + Number(d.mql3);
+  const hasQualificado = filters.includes("Qualificado");
+  if (hasQualificado) {
+    sum += Number(d.mql1) + Number(d.mql2) + Number(d.mql3);
+  } else {
+    if (filters.includes("MQL1")) sum += Number(d.mql1);
+    if (filters.includes("MQL2")) sum += Number(d.mql2);
+    if (filters.includes("MQL3")) sum += Number(d.mql3);
+  }
   if (filters.includes("Desqualificado")) sum += Number(d.descarte);
   return sum;
 }
