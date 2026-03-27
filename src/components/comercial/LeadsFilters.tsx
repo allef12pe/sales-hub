@@ -1,4 +1,5 @@
 import PeriodFilter from "./PeriodFilter";
+import { DateRange } from "react-day-picker";
 import {
   Select,
   SelectContent,
@@ -7,10 +8,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const LeadsFilters = () => {
+interface LeadsFiltersProps {
+  dateRange?: DateRange;
+  onDateRangeChange?: (range: DateRange | undefined) => void;
+}
+
+const LeadsFilters = ({ dateRange, onDateRangeChange }: LeadsFiltersProps) => {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PeriodFilter />
+      <PeriodFilter value={dateRange} onChange={onDateRangeChange} />
 
       <Select defaultValue="all">
         <SelectTrigger className="w-[160px] h-9 text-xs">
