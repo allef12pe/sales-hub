@@ -41,7 +41,7 @@ const ComercialCustos = () => {
       filtersContent={<CustosFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
-      comparacaoContent={<ComparacaoPaineis />}
+      comparacaoContent={<ComparacaoPaineis panelFilters={<CustosFilters />} />}
     />
   );
 };

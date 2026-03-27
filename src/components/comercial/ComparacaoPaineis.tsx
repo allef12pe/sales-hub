@@ -133,8 +133,8 @@ const ComparacaoPaineis = ({ panelFilters }: { panelFilters?: ReactNode }) => {
     <div className="space-y-6">
       {/* Two panels side by side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DonutPanel title="Painel A" data={PAINEL_A_DATA} colors={COLORS_A} />
-        <DonutPanel title="Painel B" data={PAINEL_B_DATA} colors={COLORS_B} />
+        <DonutPanel title="Painel A" data={PAINEL_A_DATA} colors={COLORS_A} filters={panelFilters} />
+        <DonutPanel title="Painel B" data={PAINEL_B_DATA} colors={COLORS_B} filters={panelFilters} />
       </div>
 
       {/* Difference chart */}
