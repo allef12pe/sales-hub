@@ -412,6 +412,17 @@ export type Database = {
           valor: number
         }[]
       }
+      get_funnel_data: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          leads: number
+          mql: number
+          ra: number
+          rr: number
+          sql_count: number
+          won: number
+        }[]
+      }
       get_leads_by_date: {
         Args: { end_date: string; start_date: string }
         Returns: {
