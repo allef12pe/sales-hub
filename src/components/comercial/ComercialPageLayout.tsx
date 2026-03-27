@@ -25,7 +25,7 @@ const ComercialPageLayout = ({
           <h1 className="text-lg font-semibold text-foreground tracking-tight pb-3">
             {title}
           </h1>
-          <TabsList className="bg-transparent h-auto p-0 gap-6">
+          <TabsList className="bg-transparent h-auto p-0 gap-2 md:gap-6">
             {[
               { value: "metricas", label: "Métricas" },
               { value: "analytics", label: "Analytics" },
