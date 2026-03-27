@@ -1,5 +1,8 @@
+import { useState, useMemo } from "react";
+import { format, subDays } from "date-fns";
+import { DateRange } from "react-day-picker";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
-import CustosFilters from "@/components/comercial/CustosFilters";
+import CustosFilters, { type CustosFilterValues } from "@/components/comercial/CustosFilters";
 import ComparacaoPaineis, { type ComparableMetric } from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
@@ -9,6 +12,7 @@ import CustoLeadsQualChart from "@/components/custos/CustoLeadsQualChart";
 import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
+import { useMetaAds, type MetaAdRow } from "@/hooks/useMetaAds";
 
 const CUSTOS_METRICS: ComparableMetric[] = [
   {
@@ -49,6 +53,52 @@ const CUSTOS_METRICS: ComparableMetric[] = [
 ];
 
 const ComercialCustos = () => {
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: subDays(new Date(), 30),
+    to: new Date(),
+  });
+
+  const [filters, setFilters] = useState<CustosFilterValues>({
+    campanha: "all",
+    conjunto: "all",
+    anuncio: "all",
+    closer: "all",
+  });
+
+  const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
+  const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : undefined;
+
+  const { data: metaAds, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
+
+  // Apply filters to meta ads
+  const filteredAds = useMemo(() => {
+    if (!metaAds) return [];
+    let result = metaAds;
+    if (filters.campanha !== "all")
+      result = result.filter((a) => a.campaign_name === filters.campanha);
+    if (filters.conjunto !== "all")
+      result = result.filter((a) => a.adset_name === filters.conjunto);
+    if (filters.anuncio !== "all")
+      result = result.filter((a) => a.ad_name === filters.anuncio);
+    return result;
+  }, [metaAds, filters]);
+
+  const totalSpend = useMemo(
+    () => filteredAds.reduce((sum, a) => sum + a.spend, 0),
+    [filteredAds]
+  );
+
+  const filtersContent = (
+    <CustosFilters
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
+      metaAds={metaAds}
+      isLoadingMeta={isLoadingMeta}
+      filters={filters}
+      onFiltersChange={setFilters}
+    />
+  );
+
   const dashboardContent = (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -72,10 +122,15 @@ const ComercialCustos = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Custos"
-      filtersContent={<CustosFilters />}
+      filtersContent={filtersContent}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
-      comparacaoContent={<ComparacaoPaineis panelFilters={<CustosFilters />} availableMetrics={CUSTOS_METRICS} />}
+      comparacaoContent={
+        <ComparacaoPaineis
+          panelFilters={filtersContent}
+          availableMetrics={CUSTOS_METRICS}
+        />
+      }
     />
   );
 };
