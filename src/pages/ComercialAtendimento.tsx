@@ -48,7 +48,7 @@ const ComercialAtendimento = () => {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-            Tempo Médio
+            TEMPO MÉDIO PARA
           </p>
           <div className="flex gap-0.5">
             {TEMPO_TABS.map((tab) => (
