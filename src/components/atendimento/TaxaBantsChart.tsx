@@ -28,14 +28,14 @@ const TaxaBantsChart = () => {
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
         <div className="flex flex-col gap-2 mb-2">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
             <h4 className="text-sm font-bold text-foreground">Taxa de BANTs por Qualificação</h4>
-            <div className="flex flex-wrap justify-end gap-0.5 shrink-0">
+            <div className="grid grid-cols-2 gap-0.5 self-start sm:self-auto sm:flex sm:flex-wrap sm:justify-end">
               {TABS.map((tab) => (
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`text-[8px] font-bold px-2 py-0.5 rounded transition-colors whitespace-nowrap ${
+                  className={`w-full sm:w-auto text-[8px] font-bold px-2 py-0.5 rounded transition-colors whitespace-nowrap ${
                     activeTab === tab.key
                       ? "bg-foreground text-background"
                       : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
