@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Home, BarChart3, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
@@ -11,6 +12,11 @@ import {
   TooltipContent,
   TooltipProvider,
 } from "@/components/ui/tooltip";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
 
 import {
   Sidebar,
@@ -103,6 +109,105 @@ function CollapsibleSection({
   );
 }
 
+function PopoverLink({
+  to,
+  label,
+  currentPath,
+  onNavigate,
+  indent = 0,
+}: {
+  to: string;
+  label: string;
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  indent?: number;
+}) {
+  const isActive = currentPath === to || currentPath.startsWith(to + "/");
+  return (
+    <button
+      onClick={() => onNavigate(to)}
+      className={cn(
+        "w-full text-left text-sm py-1.5 px-2 rounded-sm hover:bg-sidebar-accent/50 transition-colors",
+        isActive ? "text-sidebar-foreground font-semibold" : "text-muted-foreground",
+      )}
+      style={{ paddingLeft: `${8 + indent * 12}px` }}
+    >
+      {label}
+    </button>
+  );
+}
+
+function PopoverSectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="text-[10px] uppercase tracking-widest text-muted-foreground px-2 pt-2 pb-1 block">
+      {children}
+    </span>
+  );
+}
+
+function CollapsedComercialPopover({
+  navigate,
+  isComercialActive,
+  showClosers,
+  currentPath,
+}: {
+  navigate: (path: string) => void;
+  isComercialActive: boolean;
+  showClosers: boolean;
+  currentPath: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const handleNavigate = (path: string) => {
+    navigate(path);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <SidebarMenuButton
+          className={cn(
+            menuBtnBase,
+            isComercialActive ? activeStyle : inactiveStyle
+          )}
+        >
+          <BarChart3 className="h-4 w-4" />
+        </SidebarMenuButton>
+      </PopoverTrigger>
+      <PopoverContent
+        side="right"
+        align="start"
+        sideOffset={8}
+        className="w-56 p-2 bg-sidebar border-sidebar-border text-sidebar-foreground"
+      >
+        <PopoverSectionLabel>Comercial</PopoverSectionLabel>
+
+        {/* Pré-Vendas */}
+        <PopoverSectionLabel>Pré-Vendas</PopoverSectionLabel>
+        <PopoverLink to="/comercial/prevendas/gerencial" label="Gerencial" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
+        <PopoverLink to="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+        <PopoverLink to="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+        <PopoverLink to="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+        <PopoverLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+        <PopoverLink to="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
+
+        {/* Closers */}
+        {showClosers && (
+          <>
+            <PopoverSectionLabel>Closers</PopoverSectionLabel>
+            <PopoverLink to="/comercial/closer/gerencial" label="Gerencial" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
+            <PopoverLink to="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+            <PopoverLink to="/comercial/closer/gerencial/follow" label="Métricas de Follow" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+            <PopoverLink to="/comercial/closer/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+            <PopoverLink to="/comercial/closer/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
+            <PopoverLink to="/comercial/closer/individual" label="Individual" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
@@ -162,7 +267,17 @@ export function AppSidebar() {
                 </SidebarMenuItem>
 
                 {/* Comercial */}
-                {showDashboards && (
+                {showDashboards && collapsed && (
+                  <SidebarMenuItem>
+                    <CollapsedComercialPopover
+                      navigate={navigate}
+                      isComercialActive={isComercialActive}
+                      showClosers={hasRole(CLOSER_ROLES)}
+                      currentPath={p}
+                    />
+                  </SidebarMenuItem>
+                )}
+                {showDashboards && !collapsed && (
                   <Collapsible open={isComercialActive} className="group/collapsible">
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
@@ -174,7 +289,7 @@ export function AppSidebar() {
                           onClick={() => navigate("/comercial")}
                         >
                           <BarChart3 className="h-4 w-4" />
-                          {!collapsed && <span className="flex-1 truncate">Comercial</span>}
+                          <span className="flex-1 truncate">Comercial</span>
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
@@ -200,7 +315,6 @@ export function AppSidebar() {
                               </CollapsibleTrigger>
                               <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                 <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                  {/* Gerencial */}
                                   <CollapsibleSection
                                     label="Gerencial"
                                     isActive={isPreVendasGerencialActive}
@@ -212,7 +326,6 @@ export function AppSidebar() {
                                     <SubNavLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" />
                                   </CollapsibleSection>
 
-                                  {/* Individual */}
                                   <SidebarMenuSubItem>
                                     <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
@@ -256,7 +369,6 @@ export function AppSidebar() {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                   <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                    {/* Gerencial */}
                                     <CollapsibleSection
                                       label="Gerencial"
                                       isActive={isCloserGerencialActive}
@@ -268,7 +380,6 @@ export function AppSidebar() {
                                       <SubNavLink to="/comercial/closer/gerencial/weekly" label="Weekly" />
                                     </CollapsibleSection>
 
-                                    {/* Individual */}
                                     <SidebarMenuSubItem>
                                       <SidebarMenuSubButton asChild className="p-0">
                                         <Tooltip>
