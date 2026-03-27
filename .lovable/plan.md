@@ -1,30 +1,19 @@
 
-# Melhorar Spinners dos Inputs Numéricos no Modal de Metas
 
-## Problema
-Os inputs `type="number"` exibem as setas nativas do browser (spinners) que ficam visualmente feias no tema dark.
+# Melhorias no Gráfico "Análise de Latência"
 
-## Solução
-Esconder os spinners nativos via CSS global e adicionar botões customizados de incremento/decremento não vale a complexidade. A abordagem mais limpa: **esconder os spinners nativos via CSS** em `src/index.css`. Os usuários ainda podem digitar valores e usar scroll/teclado.
+## Alterações em `src/pages/SdrMetricas.tsx`
 
-## Alterações
+### 1. Exibir valor absoluto no eixo X
+Alterar `LATENCY_DATA` para incluir o valor no label do eixo, ex: `"SEG\n(22m)"`, ou usar um `tick` customizado no `XAxis` que renderize o dia na primeira linha e `(Xm)` abaixo.
 
-### `src/index.css`
-Adicionar regra CSS para esconder spinners nativos de inputs numéricos:
+Abordagem: usar `tick` customizado (componente React) no `XAxis` que renderiza duas linhas de texto via `<text>` SVG — o nome do dia e abaixo `(Xm)`.
 
-```css
-/* Hide number input spinners */
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-input[type="number"] {
-  -moz-appearance: textfield;
-}
-```
+### 2. Tooltip com bolinha (dot) ao passar o mouse
+- Adicionar `<Tooltip>` com `contentStyle` estilizado (fundo escuro, borda, rounded)
+- Adicionar `activeDot={{ r: 5, stroke: "hsl(var(--primary))", strokeWidth: 2, fill: "hsl(var(--primary))" }}` no componente `<Area>` para exibir a bolinha no hover
+- O tooltip mostrará o valor em minutos
 
-Isso remove as setas em Chrome, Safari, Edge e Firefox, mantendo toda a funcionalidade de digitação.
+## Arquivo
+- **Editar**: `src/pages/SdrMetricas.tsx`
 
-## Arquivos
-- **Editar**: `src/index.css`
