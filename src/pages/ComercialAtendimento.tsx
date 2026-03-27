@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
@@ -14,6 +15,13 @@ import AnalyticsAtendimento from "@/components/atendimento/AnalyticsAtendimento"
 import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
 import { Separator } from "@/components/ui/separator";
 
+type TempoTab = "new_lead" | "criacao";
+
+const TEMPO_TABS: { key: TempoTab; label: string }[] = [
+  { key: "new_lead", label: "POR NEW LEAD" },
+  { key: "criacao", label: "POR CRIAÇÃO" },
+];
+
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <div className="space-y-2">
     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
@@ -24,6 +32,8 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
 );
 
 const ComercialAtendimento = () => {
+  const [tempoTab, setTempoTab] = useState<TempoTab>("new_lead");
+
   const dashboardContent = (
     <>
       {/* Seção: Indicadores Gerais */}
@@ -35,11 +45,33 @@ const ComercialAtendimento = () => {
       </div>
 
       {/* Seção: Tempo Médio */}
-      <SectionLabel>Tempo Médio</SectionLabel>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+            Tempo Médio
+          </p>
+          <div className="flex gap-0.5">
+            {TEMPO_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setTempoTab(tab.key)}
+                className={`text-[8px] font-bold px-2 py-0.5 rounded transition-colors whitespace-nowrap ${
+                  tempoTab === tab.key
+                    ? "bg-foreground text-background"
+                    : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <Separator className="bg-border/30" />
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <TempoMedioAgendamentoCard />
-        <TempoMedioFechamentoCard />
-        <TempoPrimeiroContatoChart />
+        <TempoMedioAgendamentoCard activeTab={tempoTab} />
+        <TempoMedioFechamentoCard activeTab={tempoTab} />
+        <TempoPrimeiroContatoChart activeTab={tempoTab} />
       </div>
 
       {/* Row: Taxas de Conversão + Efetividade de Contato */}
