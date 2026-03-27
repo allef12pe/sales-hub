@@ -35,8 +35,73 @@ import {
 } from "@/components/ui/collapsible";
 
 const DASHBOARD_ROLES = ["ADMIN", "SDR_LEADER", "CLOSER_LEADER", "GROWTH_LEADER"];
-const SDR_ROLES = ["ADMIN", "SDR_LEADER"];
 const CLOSER_ROLES = ["ADMIN", "CLOSER_LEADER"];
+
+const menuBtnBase = "hover:bg-sidebar-accent/50 rounded-none";
+const activeStyle = "text-sidebar-foreground font-bold border-l-2 border-primary";
+const inactiveStyle = "text-muted-foreground font-normal";
+
+function SubNavLink({ to, label }: { to: string; label: string }) {
+  return (
+    <SidebarMenuSubItem>
+      <SidebarMenuSubButton asChild className="p-0">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <NavLink
+              to={to}
+              className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
+              activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+            >
+              <span className="truncate">{label}</span>
+            </NavLink>
+          </TooltipTrigger>
+          <TooltipContent side="right">{label}</TooltipContent>
+        </Tooltip>
+      </SidebarMenuSubButton>
+    </SidebarMenuSubItem>
+  );
+}
+
+function CollapsibleSection({
+  label,
+  isActive,
+  navigateTo,
+  children,
+}: {
+  label: string;
+  isActive: boolean;
+  navigateTo: string;
+  children: React.ReactNode;
+}) {
+  const navigate = useNavigate();
+  return (
+    <Collapsible open={isActive}>
+      <SidebarMenuSubItem>
+        <CollapsibleTrigger asChild>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <SidebarMenuSubButton
+                className={cn(
+                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
+                  isActive ? activeStyle : inactiveStyle
+                )}
+                onClick={() => navigate(navigateTo)}
+              >
+                <span className="flex-1 truncate">{label}</span>
+              </SidebarMenuSubButton>
+            </TooltipTrigger>
+            <TooltipContent side="right">{label}</TooltipContent>
+          </Tooltip>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
+          <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+            {children}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuSubItem>
+    </Collapsible>
+  );
+}
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -55,10 +120,14 @@ export function AppSidebar() {
     navigate("/login", { replace: true });
   };
 
-  const isDashboardActive = location.pathname.startsWith("/metricas");
-  const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
-  const isSdrActive = location.pathname.startsWith("/metricas/sdr");
-  const isCloserActive = location.pathname.startsWith("/metricas/closer");
+  const p = location.pathname;
+  const isComercialActive = p.startsWith("/comercial");
+  const isPreVendasActive = p.startsWith("/comercial/prevendas");
+  const isPreVendasGerencialActive = p.startsWith("/comercial/prevendas/gerencial");
+  const isPreVendasIndividualActive = p.startsWith("/comercial/prevendas/individual");
+  const isCloserActive = p.startsWith("/comercial/closer");
+  const isCloserGerencialActive = p.startsWith("/comercial/closer/gerencial");
+  const isCloserIndividualActive = p.startsWith("/comercial/closer/individual");
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -92,33 +161,26 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
 
-                {/* Métricas */}
+                {/* Comercial */}
                 {showDashboards && (
-                  <Collapsible
-                    open={isDashboardActive}
-                    className="group/collapsible"
-                  >
+                  <Collapsible open={isComercialActive} className="group/collapsible">
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                           className={cn(
-                            "hover:bg-sidebar-accent/50 rounded-none",
-                            isDashboardActive
-                              ? "text-sidebar-foreground font-bold border-l-2 border-primary"
-                              : "text-muted-foreground font-normal"
+                            menuBtnBase,
+                            isComercialActive ? activeStyle : inactiveStyle
                           )}
-                          onClick={() => navigate("/metricas")}
+                          onClick={() => navigate("/comercial")}
                         >
                           <BarChart3 className="h-4 w-4" />
-                          {!collapsed && <span className="flex-1 truncate">Métricas</span>}
+                          {!collapsed && <span className="flex-1 truncate">Comercial</span>}
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                         <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                          <Collapsible
-                            open={isComercialActive}
-                            className="group/comercial"
-                          >
+                          {/* Pré-Vendas */}
+                          <Collapsible open={isPreVendasActive}>
                             <SidebarMenuSubItem>
                               <CollapsibleTrigger asChild>
                                 <Tooltip>
@@ -126,65 +188,44 @@ export function AppSidebar() {
                                     <SidebarMenuSubButton
                                       className={cn(
                                         "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
-                                        isComercialActive
-                                          ? "text-sidebar-foreground font-bold border-l-2 border-primary"
-                                          : "text-muted-foreground font-normal"
+                                        isPreVendasActive ? activeStyle : inactiveStyle
                                       )}
-                                      onClick={() => navigate("/metricas/gerencial")}
+                                      onClick={() => navigate("/comercial/prevendas")}
                                     >
-                                      <span className="flex-1 truncate">Gerencial</span>
+                                      <span className="flex-1 truncate">Pré-Vendas</span>
                                     </SidebarMenuSubButton>
                                   </TooltipTrigger>
-                                  <TooltipContent side="right">Gerencial</TooltipContent>
+                                  <TooltipContent side="right">Pré-Vendas</TooltipContent>
                                 </Tooltip>
                               </CollapsibleTrigger>
                               <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                 <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+                                  {/* Gerencial */}
+                                  <CollapsibleSection
+                                    label="Gerencial"
+                                    isActive={isPreVendasGerencialActive}
+                                    navigateTo="/comercial/prevendas/gerencial"
+                                  >
+                                    <SubNavLink to="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" />
+                                    <SubNavLink to="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" />
+                                    <SubNavLink to="/comercial/prevendas/gerencial/custos" label="Custos" />
+                                    <SubNavLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" />
+                                  </CollapsibleSection>
+
+                                  {/* Individual */}
                                   <SidebarMenuSubItem>
                                     <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <NavLink
-                                            to="/metricas/gerencial/leads"
-                                             className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Métricas de Leads</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Métricas de Leads</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/gerencial/custos"
-                                             className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Métricas de Custos</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Métricas de Custos</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/gerencial/atendimento"
+                                            to="/comercial/prevendas/individual"
                                             className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
                                             activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
                                           >
-                                            <span className="truncate">Métricas de Atendimento</span>
+                                            <span className="truncate">Individual</span>
                                           </NavLink>
                                         </TooltipTrigger>
-                                        <TooltipContent side="right">Métricas de Atendimento</TooltipContent>
+                                        <TooltipContent side="right">Individual</TooltipContent>
                                       </Tooltip>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
@@ -192,131 +233,62 @@ export function AppSidebar() {
                               </CollapsibleContent>
                             </SidebarMenuSubItem>
                           </Collapsible>
-                          {hasRole(SDR_ROLES) && (
-                          <Collapsible
-                            open={isSdrActive}
-                            className="group/sdr"
-                          >
-                            <SidebarMenuSubItem>
-                              <CollapsibleTrigger asChild>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <SidebarMenuSubButton
-                                      className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
-                                        isSdrActive
-                                          ? "text-sidebar-foreground font-bold border-l-2 border-primary"
-                                          : "text-muted-foreground font-normal"
-                                      )}
-                                      onClick={() => navigate("/metricas/sdr/metricas")}
-                                    >
-                                      <span className="flex-1 truncate">SDR</span>
-                                    </SidebarMenuSubButton>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="right">SDR</TooltipContent>
-                                </Tooltip>
-                              </CollapsibleTrigger>
-                              <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                                <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/sdr/metricas"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Métricas dos SDRs</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Métricas dos SDRs</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/sdr/daily"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Daily</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Daily</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                </SidebarMenuSub>
-                              </CollapsibleContent>
-                            </SidebarMenuSubItem>
-                          </Collapsible>
-                          )}
+
+                          {/* Closers */}
                           {hasRole(CLOSER_ROLES) && (
-                          <Collapsible
-                            open={isCloserActive}
-                            className="group/closer"
-                          >
-                            <SidebarMenuSubItem>
-                              <CollapsibleTrigger asChild>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <SidebarMenuSubButton
-                                      className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
-                                        isCloserActive
-                                          ? "text-sidebar-foreground font-bold border-l-2 border-primary"
-                                          : "text-muted-foreground font-normal"
-                                      )}
-                                      onClick={() => navigate("/metricas/closer/metricas")}
+                            <Collapsible open={isCloserActive}>
+                              <SidebarMenuSubItem>
+                                <CollapsibleTrigger asChild>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <SidebarMenuSubButton
+                                        className={cn(
+                                          "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
+                                          isCloserActive ? activeStyle : inactiveStyle
+                                        )}
+                                        onClick={() => navigate("/comercial/closer")}
+                                      >
+                                        <span className="flex-1 truncate">Closers</span>
+                                      </SidebarMenuSubButton>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right">Closers</TooltipContent>
+                                  </Tooltip>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
+                                  <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+                                    {/* Gerencial */}
+                                    <CollapsibleSection
+                                      label="Gerencial"
+                                      isActive={isCloserGerencialActive}
+                                      navigateTo="/comercial/closer/gerencial"
                                     >
-                                      <span className="flex-1 truncate">Closer</span>
-                                    </SidebarMenuSubButton>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="right">Closer</TooltipContent>
-                                </Tooltip>
-                              </CollapsibleTrigger>
-                              <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
-                                <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/closer/metricas"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Métricas dos Closers</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Métricas dos Closers</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton asChild className="p-0">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <NavLink
-                                            to="/metricas/closer/daily"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
-                                          >
-                                            <span className="truncate">Daily</span>
-                                          </NavLink>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">Daily</TooltipContent>
-                                      </Tooltip>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                </SidebarMenuSub>
-                              </CollapsibleContent>
-                            </SidebarMenuSubItem>
-                          </Collapsible>
+                                      <SubNavLink to="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" />
+                                      <SubNavLink to="/comercial/closer/gerencial/follow" label="Métricas de Follow" />
+                                      <SubNavLink to="/comercial/closer/gerencial/custos" label="Custos" />
+                                      <SubNavLink to="/comercial/closer/gerencial/weekly" label="Weekly" />
+                                    </CollapsibleSection>
+
+                                    {/* Individual */}
+                                    <SidebarMenuSubItem>
+                                      <SidebarMenuSubButton asChild className="p-0">
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <NavLink
+                                              to="/comercial/closer/individual"
+                                              className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
+                                              activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            >
+                                              <span className="truncate">Individual</span>
+                                            </NavLink>
+                                          </TooltipTrigger>
+                                          <TooltipContent side="right">Individual</TooltipContent>
+                                        </Tooltip>
+                                      </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                  </SidebarMenuSub>
+                                </CollapsibleContent>
+                              </SidebarMenuSubItem>
+                            </Collapsible>
                           )}
                         </SidebarMenuSub>
                       </CollapsibleContent>
