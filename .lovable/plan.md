@@ -1,78 +1,51 @@
 
 
-# Conectar Funil de Vendas a Dados Reais
+# Integrar Página de Atendimento — Uma RPC é Suficiente
 
-## Contexto
-O `FunnelChart` usa dados mock hardcoded. Precisamos trazer dados reais de 3 tabelas do schema `analytics`:
-- **Leads/MQL**: já disponível via `get_leads_summary` (total e mql1+mql2+mql3)
-- **RA**: `analytics.reuniao_agendada` — coluna `agendada_para` (2.196 registros, Fev-Mar 2026)
-- **RR**: `analytics.reuniao` — coluna `data_realizada` (1.610 registros)
-- **Won**: `analytics.wons` — coluna `data_won` (50 registros)
-- **SQL**: = valor de RA (por enquanto)
+## Análise: Uma RPC vs Múltiplas
 
-## Alterações
+Na página de Leads, usamos 5 RPCs porque cada uma retornava **formatos diferentes**: uma retornava resumo (1 linha), outra séries temporais (N linhas por dia), outra por hora, outra por faturamento, outra top campanhas. Shapes de dados distintos justificam RPCs separadas.
 
-### 1. Migration: criar RPC `get_funnel_data(start_date, end_date)`
+Na página de Atendimento, **todos os dados são contagens e médias simples** — tudo cabe numa única linha de retorno. Fazer 5+ RPCs separadas geraria 5+ roundtrips de rede para buscar dados que o banco resolve numa única query. Uma RPC única é o caminho correto aqui.
 
-Retorna uma linha com as contagens de cada etapa do funil:
+**Se no futuro** precisarmos de séries temporais (ex: taxa de RA por dia, breakdown diário de no-show), aí sim criaremos RPCs adicionais.
 
-```sql
-CREATE OR REPLACE FUNCTION public.get_funnel_data(start_date text, end_date text)
-RETURNS TABLE(leads bigint, mql bigint, sql_count bigint, ra bigint, rr bigint, won bigint)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
-AS $$
-  SELECT
-    -- Leads total
-    (SELECT count(*) FROM analytics.leads_formulario
-     WHERE created_at >= start_date::timestamptz
-       AND created_at <= (end_date || 'T23:59:59')::timestamptz),
-    -- MQL (mql1 + mql2 + mql3)
-    (SELECT count(*) FROM analytics.leads_formulario
-     WHERE created_at >= start_date::timestamptz
-       AND created_at <= (end_date || 'T23:59:59')::timestamptz
-       AND (
-         faturamento IN ('50 A 100MIL','100 A 250 MIL','250 A 500 MIL',
-           '500 MIL A 1 MILHAO','1 A 5 MILHOES','5 A 25 MILHOES',
-           '25 A 50 MILHOES','+50 MILHOES')
-         OR (possui100k = true AND step_submitted IN (2, 3))
-       )),
-    -- SQL = RA (por enquanto)
-    (SELECT count(*) FROM analytics.reuniao_agendada
-     WHERE agendada_para >= start_date::timestamptz
-       AND agendada_para <= (end_date || 'T23:59:59')::timestamptz),
-    -- RA
-    (SELECT count(*) FROM analytics.reuniao_agendada
-     WHERE agendada_para >= start_date::timestamptz
-       AND agendada_para <= (end_date || 'T23:59:59')::timestamptz),
-    -- RR
-    (SELECT count(*) FROM analytics.reuniao
-     WHERE data_realizada >= start_date::timestamptz
-       AND data_realizada <= (end_date || 'T23:59:59')::timestamptz),
-    -- Won
-    (SELECT count(*) FROM analytics.wons
-     WHERE data_won >= start_date::timestamptz
-       AND data_won <= (end_date || 'T23:59:59')::timestamptz)
-$$;
-```
+## Plano (mantido do anterior)
 
-### 2. Expandir `useLeadsDashboard.ts`
-- Adicionar query para `get_funnel_data` com o mesmo `dateRange`
-- Exportar tipo `FunnelData` e retornar `funnel` no hook
+### 1. Migration: RPC `get_atendimento_data(start_date, end_date)`
+Retorna 1 linha com: `leads_total`, `bant_total`, `ra_total`, `rr_total`, `noshow_total`, `won_total`, `bant_com_ra`, `bant_sem_ra`, `avg_lead_to_ra_hours`, `avg_lead_to_won_days`, `avg_lead_to_bant_hours`.
 
-### 3. Atualizar `FunnelChart.tsx`
-- Aceitar props: `data?: FunnelData`, `isLoading?: boolean`
-- Construir `FUNNEL_STAGES` dinamicamente a partir dos dados
-- Calcular percentuais de conversão entre etapas (MQL/Leads, SQL/MQL, etc.)
-- Calcular Overall CV (Won/Leads)
-- Exibir `<Skeleton />` quando `isLoading`
-- Formatar números com `toLocaleString("pt-BR")`
+Joins via `leads_formulario.nutshell_lead_id = *.lead_id` e `wons.lead_number`.
 
-### 4. Atualizar `ComercialLeads.tsx`
-- Passar `funnel` e `isLoading` ao `FunnelChart`
+### 2. Criar `src/hooks/useAtendimentoDashboard.ts`
+Hook com React Query chamando a RPC, retorna `{ data, isLoading }`.
+
+### 3. Atualizar `ComercialAtendimento.tsx`
+- Adicionar state `dateRange`, chamar hook, distribuir dados aos componentes.
+
+### 4. Atualizar `AtendimentoFilters.tsx`
+- Receber `value`/`onChange` para propagar dateRange.
+
+### 5. Atualizar Cards e Gráficos (todos recebem props + isLoading)
+
+| Componente | Dado |
+|---|---|
+| ReunioesAgendadasCard | `ra_total` |
+| TaxaRaCard | `leads/ra` ou `bant/ra` |
+| TaxaContatoCard | `leads/bant` |
+| TempoMedioAgendamentoCard | `avg_lead_to_ra_hours` |
+| TempoMedioFechamentoCard | `avg_lead_to_won_days` |
+| TempoPrimeiroContatoChart | `avg_lead_to_bant_hours` |
+| TaxaNoShowCard | `noshow/ra` |
+| TaxaRrCard | `rr/ra` |
+| TaxasConversaoChart | RA: `ra/leads`, NO-SHOW: `noshow/leads`, RR: `rr/leads` |
+| EfetividadeContatoChart | Com: `bant_total`, Sem: `leads - bant` |
+| TaxaBantsChart | Qualif: `bant_com_ra`, Desqualif: `bant_sem_ra` |
 
 ## Arquivos
-- **Migration**: criar RPC `get_funnel_data`
-- **Editar**: `src/hooks/useLeadsDashboard.ts` (adicionar query funnel)
-- **Editar**: `src/components/comercial/FunnelChart.tsx` (aceitar props dinâmicas)
-- **Editar**: `src/pages/ComercialLeads.tsx` (passar dados ao FunnelChart)
+- **Migration**: criar RPC `get_atendimento_data`
+- **Criar**: `src/hooks/useAtendimentoDashboard.ts`
+- **Editar**: `src/pages/ComercialAtendimento.tsx`
+- **Editar**: `src/components/comercial/AtendimentoFilters.tsx`
+- **Editar**: 10 componentes em `src/components/atendimento/`
 
