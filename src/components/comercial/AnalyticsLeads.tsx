@@ -135,7 +135,7 @@ const AnalyticsLeads = () => {
         {/* 3. Leads agrupados por faturamento */}
         <AccordionItem value="faturamento" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
-            <SectionHeader title="Leads agrupados por faturamento - por período" />
+            <SectionHeader title="Leads faturamento" />
           </AccordionTrigger>
           <AccordionContent className="px-6 pb-6">
             <div className="rounded-md border border-border/30 overflow-x-auto">
