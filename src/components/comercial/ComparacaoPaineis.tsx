@@ -1,193 +1,248 @@
 import { useState, ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { ChevronDown, BarChart3 } from "lucide-react";
 
-/* ── Mock Data ── */
+/* ── Types ── */
 
-const PAINEL_A_DATA = [
-  { name: "Qualificadas", value: 8575 },
-  { name: "Desqualificadas", value: 12121 },
-];
+export type ComparableMetric = {
+  key: string;
+  label: string;
+  type: "number" | "percentage" | "currency";
+  panelAData: { name: string; value: number }[];
+  panelBData: { name: string; value: number }[];
+};
 
-const PAINEL_B_DATA = [
-  { name: "Qualificadas", value: 8575 },
-  { name: "Desqualificadas", value: 12121 },
-];
+/* ── Format helper ── */
 
-/* ── Donut Panel ── */
+const formatValue = (value: number, type: ComparableMetric["type"]) => {
+  if (type === "currency") return `R$ ${value.toLocaleString("pt-BR")}`;
+  if (type === "percentage") return `${value.toFixed(1)}%`;
+  return value.toLocaleString("pt-BR");
+};
 
-interface DonutPanelProps {
-  title: string;
-  data: { name: string; value: number }[];
-  colors: [string, string];
-  filters?: ReactNode;
+/* ── Metric Comparison Card ── */
+
+interface MetricComparisonProps {
+  metric: ComparableMetric;
+  panelFilters?: ReactNode;
 }
 
-const DonutPanel = ({ title, data, colors, filters }: DonutPanelProps) => {
-  const total = data.reduce((s, d) => s + d.value, 0);
+const MetricComparison = ({ metric, panelFilters }: MetricComparisonProps) => {
+  const totalA = metric.panelAData.reduce((s, d) => s + d.value, 0);
+  const totalB = metric.panelBData.reduce((s, d) => s + d.value, 0);
+  const diff = totalA - totalB;
+  const diffPercent = totalB > 0 ? ((diff / totalB) * 100).toFixed(1) : "0";
+
+  const diffBarData = [
+    { name: "Painel A", value: totalA, fill: "hsl(var(--primary))" },
+    { name: "Painel B", value: totalB, fill: "hsl(210, 100%, 60%)" },
+  ];
 
   return (
-    <div className="flex-1 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold" style={{ color: colors[0] }}>{title}</h3>
-        <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground">
-          <Download className="h-3 w-3" />
-          CSV
-        </Button>
-      </div>
+    <Card className="border-border/30 bg-card">
+      <CardContent className="p-5 space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <h4 className="text-sm font-semibold text-foreground">{metric.label}</h4>
+          <Badge variant="outline" className="text-[10px]">
+            {diff >= 0 ? "+" : ""}{diffPercent}%
+          </Badge>
+        </div>
 
-      {filters}
-
-      <Card className="border-border/30 bg-card">
-        <CardContent className="p-6">
-          <p className="text-center text-xs text-muted-foreground mb-4">Qualificadas vs Desqualificadas</p>
-
-          <div className="flex items-center justify-center gap-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-
-            <div className="w-[180px] h-[180px]">
+        {/* Panels side by side */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Panel A */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-sm bg-primary" />
+              <span className="text-xs font-bold text-primary">Painel A</span>
+              <span className="text-xs text-muted-foreground ml-auto">
+                Total: {formatValue(totalA, metric.type)}
+              </span>
+            </div>
+            {panelFilters}
+            <div className="h-[160px]">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={data}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={75}
-                    dataKey="value"
-                    strokeWidth={0}
-                  >
-                    {data.map((_, i) => (
-                      <Cell key={i} fill={colors[i]} />
-                    ))}
-                  </Pie>
+                <BarChart data={metric.panelAData} margin={{ left: 0, right: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
+                  <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       border: "1px solid hsl(var(--border))",
                       borderRadius: "8px",
-                      fontSize: "12px",
+                      fontSize: "11px",
                     }}
-                    formatter={(value: number) => [value.toLocaleString("pt-BR"), ""]}
+                    formatter={(value: number) => [formatValue(value, metric.type), ""]}
                   />
-                </PieChart>
+                  <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
               </ResponsiveContainer>
             </div>
-
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-              <ChevronRight className="h-4 w-4" />
-            </Button>
           </div>
 
-          {/* Labels above/below chart */}
-          <div className="flex justify-around text-xs mt-2">
-            {data.map((d, i) => (
-              <span key={d.name} className="font-bold" style={{ color: colors[i] }}>
-                {d.value.toLocaleString("pt-BR")}
+          {/* Panel B */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(210, 100%, 60%)" }} />
+              <span className="text-xs font-bold" style={{ color: "hsl(210, 100%, 60%)" }}>Painel B</span>
+              <span className="text-xs text-muted-foreground ml-auto">
+                Total: {formatValue(totalB, metric.type)}
               </span>
-            ))}
+            </div>
+            {panelFilters}
+            <div className="h-[160px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={metric.panelBData} margin={{ left: 0, right: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
+                  <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      fontSize: "11px",
+                    }}
+                    formatter={(value: number) => [formatValue(value, metric.type), ""]}
+                  />
+                  <Bar dataKey="value" fill="hsl(210, 100%, 60%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
+        </div>
 
-          {/* Legend */}
-          <div className="flex items-center justify-center gap-6 mt-4">
-            {data.map((d, i) => (
-              <div key={d.name} className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: colors[i] }} />
-                <span className="text-[11px] text-muted-foreground">{d.name}</span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        {/* Difference bar */}
+        <div className="h-[80px]">
+          <p className="text-[10px] text-muted-foreground mb-1">Diferença</p>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={diffBarData} layout="vertical" margin={{ left: 10, right: 30 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" horizontal={false} />
+              <XAxis
+                type="number"
+                tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }}
+                tickFormatter={(v) => formatValue(v, metric.type)}
+              />
+              <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} width={55} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "hsl(var(--card))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "8px",
+                  fontSize: "11px",
+                }}
+                formatter={(value: number) => [formatValue(value, metric.type), ""]}
+              />
+              <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
+                {diffBarData.map((entry, i) => (
+                  <Cell key={i} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
 /* ── Main Component ── */
 
-const ComparacaoPaineis = ({ panelFilters }: { panelFilters?: ReactNode }) => {
-  const [metrica, setMetrica] = useState("qualificadas");
+interface ComparacaoPaineisProps {
+  panelFilters?: ReactNode;
+  availableMetrics?: ComparableMetric[];
+}
 
-  const COLORS_A: [string, string] = ["hsl(var(--primary))", "hsl(var(--muted-foreground) / 0.4)"];
-  const COLORS_B: [string, string] = ["hsl(210, 100%, 60%)", "hsl(var(--muted-foreground) / 0.4)"];
+const ComparacaoPaineis = ({ panelFilters, availableMetrics = [] }: ComparacaoPaineisProps) => {
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [popoverOpen, setPopoverOpen] = useState(false);
 
-  const barData = [
-    {
-      name: "Painel A",
-      value: metrica === "qualificadas" ? PAINEL_A_DATA[0].value : PAINEL_A_DATA[1].value,
-      fill: "hsl(var(--primary))",
-    },
-    {
-      name: "Painel B",
-      value: metrica === "qualificadas" ? PAINEL_B_DATA[0].value : PAINEL_B_DATA[1].value,
-      fill: "hsl(210, 100%, 60%)",
-    },
-  ];
+  const toggleMetric = (key: string) => {
+    setSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const selectedMetrics = availableMetrics.filter((m) => selectedKeys.includes(m.key));
 
   return (
     <div className="space-y-6">
-      {/* Two panels side by side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DonutPanel title="Painel A" data={PAINEL_A_DATA} colors={COLORS_A} filters={panelFilters} />
-        <DonutPanel title="Painel B" data={PAINEL_B_DATA} colors={COLORS_B} filters={panelFilters} />
+      {/* Metric selector */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5" />
+              Selecionar Métricas
+              <ChevronDown className="h-3 w-3 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[280px] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Buscar métrica..." className="text-xs" />
+              <CommandList>
+                <CommandEmpty className="text-xs p-4 text-muted-foreground">Nenhuma métrica encontrada.</CommandEmpty>
+                <CommandGroup>
+                  {availableMetrics.map((metric) => (
+                    <CommandItem
+                      key={metric.key}
+                      onSelect={() => toggleMetric(metric.key)}
+                      className="text-xs cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={selectedKeys.includes(metric.key)}
+                        className="mr-2 h-3.5 w-3.5"
+                      />
+                      {metric.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+
+        {/* Selected badges */}
+        {selectedMetrics.map((m) => (
+          <Badge
+            key={m.key}
+            variant="secondary"
+            className="text-[10px] cursor-pointer hover:bg-destructive/20"
+            onClick={() => toggleMetric(m.key)}
+          >
+            {m.label} ✕
+          </Badge>
+        ))}
+
+        {selectedKeys.length > 0 && (
+          <Button variant="ghost" size="sm" className="h-7 text-[10px] text-muted-foreground" onClick={() => setSelectedKeys([])}>
+            Limpar tudo
+          </Button>
+        )}
       </div>
 
-      {/* Difference chart */}
-      <Card className="border-border/30 bg-card">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h4 className="text-sm font-medium text-muted-foreground">Gráfico de Diferença</h4>
-            <Select value={metrica} onValueChange={setMetrica}>
-              <SelectTrigger className="w-[160px] h-8 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="qualificadas">Qualificadas</SelectItem>
-                <SelectItem value="desqualificadas">Desqualificadas</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+      {/* Empty state */}
+      {selectedMetrics.length === 0 && (
+        <Card className="border-border/30 border-dashed bg-card/50">
+          <CardContent className="p-12 text-center">
+            <BarChart3 className="h-8 w-8 mx-auto mb-3 text-muted-foreground/40" />
+            <p className="text-sm text-muted-foreground">Selecione métricas acima para iniciar a comparação</p>
+          </CardContent>
+        </Card>
+      )}
 
-          <div className="h-[140px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} layout="vertical" margin={{ left: 10, right: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" horizontal={false} />
-                <XAxis
-                  type="number"
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  domain={[0, 10000]}
-                  tickFormatter={(v) => v.toLocaleString("pt-BR")}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                  width={60}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                  formatter={(value: number) => [value.toLocaleString("pt-BR"), ""]}
-                />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={28}>
-                  {barData.map((entry, i) => (
-                    <Cell key={i} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Metric cards */}
+      {selectedMetrics.map((metric) => (
+        <MetricComparison key={metric.key} metric={metric} panelFilters={panelFilters} />
+      ))}
     </div>
   );
 };

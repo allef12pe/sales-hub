@@ -1,6 +1,6 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import CustosFilters from "@/components/comercial/CustosFilters";
-import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
+import ComparacaoPaineis, { type ComparableMetric } from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
 import TicketMedioCard from "@/components/custos/TicketMedioCard";
@@ -10,24 +10,58 @@ import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
 
+const CUSTOS_METRICS: ComparableMetric[] = [
+  {
+    key: "roas", label: "ROAS", type: "number",
+    panelAData: [{ name: "Sem 1", value: 4.2 }, { name: "Sem 2", value: 3.8 }, { name: "Sem 3", value: 4.5 }, { name: "Sem 4", value: 4.1 }],
+    panelBData: [{ name: "Sem 1", value: 3.5 }, { name: "Sem 2", value: 3.2 }, { name: "Sem 3", value: 3.8 }, { name: "Sem 4", value: 3.4 }],
+  },
+  {
+    key: "faturamento", label: "Faturamento", type: "currency",
+    panelAData: [{ name: "Sem 1", value: 120000 }, { name: "Sem 2", value: 115000 }, { name: "Sem 3", value: 135000 }, { name: "Sem 4", value: 125000 }],
+    panelBData: [{ name: "Sem 1", value: 95000 }, { name: "Sem 2", value: 102000 }, { name: "Sem 3", value: 98000 }, { name: "Sem 4", value: 105000 }],
+  },
+  {
+    key: "ticket_medio", label: "Ticket Médio", type: "currency",
+    panelAData: [{ name: "Sem 1", value: 8500 }, { name: "Sem 2", value: 7800 }, { name: "Sem 3", value: 9200 }, { name: "Sem 4", value: 8100 }],
+    panelBData: [{ name: "Sem 1", value: 7200 }, { name: "Sem 2", value: 6900 }, { name: "Sem 3", value: 7800 }, { name: "Sem 4", value: 7100 }],
+  },
+  {
+    key: "custo_campanha", label: "Custo por Campanha", type: "currency",
+    panelAData: [{ name: "Google", value: 15000 }, { name: "Meta", value: 12000 }, { name: "LinkedIn", value: 8000 }, { name: "Outros", value: 5000 }],
+    panelBData: [{ name: "Google", value: 18000 }, { name: "Meta", value: 14000 }, { name: "LinkedIn", value: 9500 }, { name: "Outros", value: 6000 }],
+  },
+  {
+    key: "custo_lead_qual", label: "Custo por Lead Qualificado", type: "currency",
+    panelAData: [{ name: "Sem 1", value: 85 }, { name: "Sem 2", value: 92 }, { name: "Sem 3", value: 78 }, { name: "Sem 4", value: 88 }],
+    panelBData: [{ name: "Sem 1", value: 105 }, { name: "Sem 2", value: 112 }, { name: "Sem 3", value: 98 }, { name: "Sem 4", value: 108 }],
+  },
+  {
+    key: "custo_ra_rr_won", label: "Custo RA/RR/WON", type: "currency",
+    panelAData: [{ name: "RA", value: 250 }, { name: "RR", value: 480 }, { name: "WON", value: 1200 }],
+    panelBData: [{ name: "RA", value: 310 }, { name: "RR", value: 560 }, { name: "WON", value: 1450 }],
+  },
+  {
+    key: "leads_campanha", label: "Leads por Campanha", type: "number",
+    panelAData: [{ name: "Google", value: 3200 }, { name: "Meta", value: 2800 }, { name: "LinkedIn", value: 1500 }, { name: "Outros", value: 980 }],
+    panelBData: [{ name: "Google", value: 2600 }, { name: "Meta", value: 2400 }, { name: "LinkedIn", value: 1200 }, { name: "Outros", value: 850 }],
+  },
+];
 
 const ComercialCustos = () => {
   const dashboardContent = (
     <>
-      {/* Row 1: 3 metric cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <RoasCard />
         <FaturamentoCard />
         <TicketMedioCard />
       </div>
 
-      {/* Row 2: Campaign cost over time + Cost per qualified leads */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CustoCampanhaChart />
         <CustoLeadsQualChart />
       </div>
 
-      {/* Row 3: RA/RR/WON + Leads por Campanha */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CustoRaRrWonChart />
         <LeadsCampanhaChart />
@@ -41,7 +75,7 @@ const ComercialCustos = () => {
       filtersContent={<CustosFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsCustos />}
-      comparacaoContent={<ComparacaoPaineis panelFilters={<CustosFilters />} />}
+      comparacaoContent={<ComparacaoPaineis panelFilters={<CustosFilters />} availableMetrics={CUSTOS_METRICS} />}
     />
   );
 };
