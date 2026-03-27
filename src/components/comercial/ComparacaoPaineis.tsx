@@ -39,7 +39,7 @@ const DonutPanel = ({ title, data, colors, filters }: DonutPanelProps) => {
         </Button>
       </div>
 
-      <FilterBar />
+      {filters}
 
       <Card className="border-border/30 bg-card">
         <CardContent className="p-6">
