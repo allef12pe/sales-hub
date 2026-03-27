@@ -77,7 +77,7 @@ const RevenueDonut = () => {
         </div>
 
         <p className="text-[10px] text-muted-foreground text-center italic pt-2 border-t border-border">
-          Financial distribution is ideal for current XP/Black upselling targets.
+          {"\n"}
         </p>
       </CardContent>
     </Card>
