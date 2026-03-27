@@ -57,7 +57,7 @@ const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
 
     const grouped = new Map<string, number>();
     byDate.forEach((d) => {
-      const dateObj = new Date(d.date);
+      const dateObj = new Date(d.date + "T00:00:00");
       const key =
         granularity === "Semana"
           ? format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")
