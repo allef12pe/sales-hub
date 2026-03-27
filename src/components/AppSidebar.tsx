@@ -82,7 +82,7 @@ function CollapsibleSection({
             <TooltipTrigger asChild>
               <SidebarMenuSubButton
                 className={cn(
-                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
+                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-4",
                   isActive ? activeStyle : inactiveStyle
                 )}
                 onClick={() => navigate(navigateTo)}
