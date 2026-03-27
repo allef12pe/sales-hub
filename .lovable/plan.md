@@ -1,50 +1,32 @@
 
 
-# Aperfeiçoar Seasonality Metrics + Granularidade no Volume Chart
+# Filtros por Painel na Aba Comparação
 
 ## Resumo
-Substituir o heatmap estático do Seasonality por um **BarChart** (Recharts) com toggle Horário/Período e seletor de granularidade (Dia/Semana/Mês). Adicionar o mesmo seletor de granularidade ao VolumeChart. Ambos exibem o total abaixo de cada barra no eixo X.
+Substituir o `FilterBar` genérico (botões estáticos de Período, Categoria, etc.) dentro de cada `DonutPanel` pelos filtros específicos da página. O `ComparacaoPaineis` passará a receber um `ReactNode` com os filtros da página e renderizará uma cópia dentro de cada painel.
 
-## 1. Reescrever `SeasonalityHeatmap.tsx`
+## Alterações
 
-- Remover toda a lógica de heatmap (grid, INTENSITY_CLASSES, MOCK_HEATMAP)
-- Manter toggle **Horário** / **Período**
-- Adicionar seletor de granularidade: **Dia**, **Semana**, **Mês** (botões pequenos ao lado do toggle)
+### 1. `src/components/comercial/ComparacaoPaineis.tsx`
 
-### Modo "Horário"
-- BarChart com eixo X = 24 horas (00h a 23h)
-- Dados mock: quantidade de leads por hora
-- Total exibido abaixo da hora no eixo X (custom tick como no VolumeChart)
+- Adicionar prop `panelFilters?: ReactNode` ao componente
+- Remover o `FilterBar` interno (constantes `FILTERS`, `FILTERS_ROW2` e o componente `FilterBar`)
+- No `DonutPanel`, substituir `<FilterBar />` por `{panelFilters}` recebido via prop
+- `DonutPanel` recebe `filters?: ReactNode` e renderiza no mesmo local
 
-### Modo "Período"
-- BarChart com eixo X variando conforme granularidade:
-  - **Dia**: últimos 30 dias (DAY 01, DAY 02...)
-  - **Semana**: últimas 12 semanas (SEM 01, SEM 02...)
-  - **Mês**: últimos 6 meses (JAN, FEV...)
-- Total abaixo do label no eixo X
+### 2. Páginas que usam `ComparacaoPaineis`
 
-### Estilo
-- Barras com cor `hsl(var(--primary))` e opacidade gradiente
-- Custom XAxis tick com valor numérico abaixo (mesmo padrão do VolumeChart)
-- ChartContainer com `h-48`
+Passar o componente de filtros correspondente:
 
-## 2. Adicionar granularidade ao `VolumeChart.tsx`
+- **`src/pages/ComercialLeads.tsx`**: `<ComparacaoPaineis panelFilters={<LeadsFilters />} />`
+- **`src/pages/ComercialAtendimento.tsx`**: `<ComparacaoPaineis panelFilters={<AtendimentoFilters />} />`
+- **`src/pages/ComercialCustos.tsx`**: `<ComparacaoPaineis panelFilters={<CustosFilters />} />`
 
-- Adicionar toggle de granularidade **Dia / Semana / Mês** ao lado do subtítulo "Last 30 Days"
-- Dados mock diferentes por granularidade:
-  - **Dia**: dados atuais (6 pontos)
-  - **Semana**: 4 pontos (SEM 1-4)
-  - **Mês**: 6 pontos (JAN-JUN)
-- Substituir o texto "Last 30 Days" pelo período correspondente
-
-## Detalhes técnicos
-
-- Ambos usam `BarChart` + `Bar` do Recharts (já disponível)
-- Custom tick no XAxis renderiza `<text>` com label + `<text>` com total abaixo
-- Toggle de granularidade: botões `text-[9px]` com border, mesmo estilo dos toggles existentes
-- Dados mock com `useMemo` para trocar conforme granularidade/modo
+Cada painel (A e B) terá sua própria instância dos filtros, permitindo comparação com filtros independentes.
 
 ## Arquivos
-- **Editar**: `src/components/comercial/SeasonalityHeatmap.tsx` (reescrita completa)
-- **Editar**: `src/components/comercial/VolumeChart.tsx` (adicionar granularidade)
+- **Editar**: `src/components/comercial/ComparacaoPaineis.tsx`
+- **Editar**: `src/pages/ComercialLeads.tsx`
+- **Editar**: `src/pages/ComercialAtendimento.tsx`
+- **Editar**: `src/pages/ComercialCustos.tsx`
 
