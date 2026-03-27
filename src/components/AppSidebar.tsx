@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, User, LogOut } from "lucide-react";
+import { Home, BarChart3, LogOut, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
