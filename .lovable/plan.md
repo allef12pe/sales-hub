@@ -1,74 +1,57 @@
 
 
-# Integrar Meta Ads (Spend + Filtros Dinâmicos) na Página de Custos
+# Conectar Faturamento, Ticket Médio e ROAS com Dados Reais
 
-## Visão Geral
+## Abordagem
 
-Copiar a edge function `meta-campaigns` do projeto Campaign Insight Hub, criar o hook `useMetaAds`, e popular os filtros de Campanha, Conjunto de Anúncios e Anúncios dinamicamente com os dados reais retornados pela Meta API. Os secrets `META_ACCESS_TOKEN` e `META_AD_ACCOUNT_ID` já existem neste projeto.
+Criar uma RPC `get_custos_data` que retorna faturamento total, ticket médio por produto e contagem de WONs, aplicando a regra do SINAL. O ROAS será calculado no frontend dividindo o faturamento pelo `totalSpend` da Meta (já disponível via `useMetaAds`).
+
+### Regra do SINAL (SQL)
+Para cada WON com `sinal = true`, verificar se existe outra linha da mesma `lead_id` com `sinal = false`. Se existir, ignorar a linha do sinal (o valor cheio já está contado). Se não existir, considerar o valor do sinal. Na prática, o SQL filtra com:
+```sql
+WHERE (sinal IS NULL OR sinal = false)
+   OR (sinal = true AND NOT EXISTS (
+        SELECT 1 FROM analytics.wons w2 
+        WHERE w2.lead_id = w.lead_id AND w2.sinal = false
+      ))
+```
 
 ## Etapas
 
-### 1. Criar Edge Function `meta-campaigns`
-Copiar a edge function do outro projeto (praticamente idêntica). Ela recebe `{ date_from, date_to }`, chama a Meta Graph API v21.0 no nível `ad`, pagina automaticamente, e retorna os dados agregados por `campaign_name + adset_name + ad_name` com `spend`, `impressions` e `clicks`.
+### 1. Migration: criar RPC `get_custos_data`
+Recebe `start_date` e `end_date`. Retorna:
+- `faturamento_total` (numeric) — soma de todos os WONs válidos
+- `faturamento_black` (numeric) — soma dos WONs com `produto = 'BLACK'`
+- `faturamento_xp` (numeric) — soma dos WONs com `produto = 'XP'`
+- `won_count` (bigint) — total de WONs válidos
+- `won_count_black` (bigint) — WONs BLACK
+- `won_count_xp` (bigint) — WONs XP
+- `meta_global` (numeric) — valor da meta de `dashboard_campaigns`
 
-- **Arquivo**: `supabase/functions/meta-campaigns/index.ts`
+Ticket médio = faturamento / count (calculado no frontend).
 
-### 2. Criar Hook `useMetaAds`
-Adaptar o hook do outro projeto. Usa `supabase.functions.invoke('meta-campaigns')` com react-query. Retorna `MetaAdRow[]` com `campaign_name`, `adset_name`, `ad_name`, `spend`, `impressions`, `clicks`.
+### 2. Criar hook `useCustosDashboard`
+Chama a RPC com as datas do filtro. Retorna os valores + loading state.
 
-- **Arquivo**: `src/hooks/useMetaAds.ts`
+### 3. Atualizar `FaturamentoCard`
+Recebe `faturamento`, `metaGlobal` como props. Exibe valor real e barra de progresso `faturamento / metaGlobal`.
 
-### 3. Atualizar `CustosFilters` com Filtros Dinâmicos
-O componente passará a receber os dados da Meta e o período do `PeriodFilter`. Os selects de Campanha, Conjunto e Anúncio serão populados dinamicamente a partir dos nomes distintos retornados pela API. A seleção de Conjunto filtra os Anúncios disponíveis (cascata).
+### 4. Atualizar `TicketMedioCard`
+Recebe `faturamentoBlack`, `wonCountBlack`, `faturamentoXp`, `wonCountXp`, `faturamentoTotal`, `wonCountTotal`. Calcula ticket médio por produto.
 
-Estado gerenciado:
-- `dateRange` (do PeriodFilter)
-- `selectedCampanha`
-- `selectedConjunto`
-- `selectedAnuncio`
-- `selectedCloser` (mantém mock por enquanto)
+### 5. Atualizar `RoasCard`
+Recebe `faturamentoTotal` e `totalSpend` (da Meta). ROAS = faturamento / spend. O investimento total exibido = `totalSpend`.
 
-Props de saída via callback `onChange` para o componente pai.
+### 6. Atualizar `ComercialCustos`
+Chama `useCustosDashboard` com as datas do filtro e passa os valores para os 3 cards como props.
 
-- **Arquivo**: `src/components/comercial/CustosFilters.tsx`
-
-### 4. Atualizar `ComercialCustos` (página)
-A página passa a:
-1. Manter o estado dos filtros (período, campanha, conjunto, anúncio)
-2. Chamar `useMetaAds(dateFrom, dateTo)`
-3. Passar os dados filtrados da Meta e o spend total para os componentes filhos como props
-4. Os cards e gráficos ainda exibem dados mock nos valores de leads/wons, mas agora recebem o `totalSpend` real para quando forem integrados
-
-- **Arquivo**: `src/pages/ComercialCustos.tsx`
-
-## Fluxo de Dados
-
-```text
-PeriodFilter (dateRange)
-       │
-       ▼
-useMetaAds(dateFrom, dateTo) → MetaAdRow[]
-       │
-       ├─► CustosFilters: popula selects de Campanha/Conjunto/Anúncio
-       │
-       └─► filteredAds (aplicando filtros selecionados)
-              │
-              ├─► totalSpend = sum(filteredAds.spend)
-              ├─► spendByCampaign = group by campaign_name
-              ├─► spendByAdset = group by adset_name
-              └─► spendByAd = group by ad_name
-```
-
-## Arquivos Modificados/Criados
+## Arquivos
 | Arquivo | Ação |
 |---------|------|
-| `supabase/functions/meta-campaigns/index.ts` | Criar (cópia do outro projeto) |
-| `src/hooks/useMetaAds.ts` | Criar |
-| `src/components/comercial/CustosFilters.tsx` | Editar (filtros dinâmicos) |
-| `src/pages/ComercialCustos.tsx` | Editar (orquestrar estado + hook) |
-
-## Observações
-- Os cards (ROAS, Faturamento, Ticket Médio) e gráficos continuam com dados mock por enquanto — esta etapa foca em trazer o spend e popular os filtros
-- O filtro "Closer" permanece com dados mock (não vem da Meta)
-- Os secrets `META_ACCESS_TOKEN` e `META_AD_ACCOUNT_ID` já estão configurados
+| Migration | Criar RPC `get_custos_data` |
+| `src/hooks/useCustosDashboard.ts` | Criar |
+| `src/components/custos/FaturamentoCard.tsx` | Editar (props reais) |
+| `src/components/custos/TicketMedioCard.tsx` | Editar (props reais) |
+| `src/components/custos/RoasCard.tsx` | Editar (props reais) |
+| `src/pages/ComercialCustos.tsx` | Editar (orquestrar hook + props) |
 
