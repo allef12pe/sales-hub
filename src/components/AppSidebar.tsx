@@ -414,14 +414,15 @@ export function AppSidebar() {
         </SidebarContent>
 
         <SidebarFooter className="p-2 space-y-1">
+          <Separator className="mb-1" />
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 className="hover:bg-sidebar-accent/50 text-muted-foreground"
-                onClick={handleLogout}
+                onClick={() => navigate("/perfil")}
               >
-                <LogOut className="h-4 w-4" />
-                {!collapsed && <span className="truncate">Sair</span>}
+                <User className="h-4 w-4" />
+                {!collapsed && <span className="truncate">Perfil</span>}
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
