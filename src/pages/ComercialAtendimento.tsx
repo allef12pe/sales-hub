@@ -1,6 +1,7 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
+import TempoMedioFechamentoCard from "@/components/atendimento/TempoMedioFechamentoCard";
 import TaxaRaCard from "@/components/atendimento/TaxaRaCard";
 import TaxaContatoCard from "@/components/atendimento/TaxaContatoCard";
 import TaxasConversaoChart from "@/components/atendimento/TaxasConversaoChart";
@@ -11,19 +12,37 @@ import TempoPrimeiroContatoChart from "@/components/atendimento/TempoPrimeiroCon
 import TaxaBantsChart from "@/components/atendimento/TaxaBantsChart";
 import AnalyticsAtendimento from "@/components/atendimento/AnalyticsAtendimento";
 import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
+import { Separator } from "@/components/ui/separator";
+
+const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+  <div className="space-y-2">
+    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+      {children}
+    </p>
+    <Separator className="bg-border/30" />
+  </div>
+);
 
 const ComercialAtendimento = () => {
   const dashboardContent = (
     <>
-      {/* Row 1: 4 KPI cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Seção: Indicadores Gerais */}
+      <SectionLabel>Indicadores Gerais</SectionLabel>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <ReunioesAgendadasCard />
-        <TempoMedioAgendamentoCard />
         <TaxaRaCard />
         <TaxaContatoCard />
       </div>
 
-      {/* Row 2: Taxas de Conversão + Efetividade de Contato */}
+      {/* Seção: Tempo Médio */}
+      <SectionLabel>Tempo Médio</SectionLabel>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <TempoMedioAgendamentoCard />
+        <TempoMedioFechamentoCard />
+        <TempoPrimeiroContatoChart />
+      </div>
+
+      {/* Row: Taxas de Conversão + Efetividade de Contato */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
           <TaxasConversaoChart />
@@ -31,16 +50,14 @@ const ComercialAtendimento = () => {
         <EfetividadeContatoChart />
       </div>
 
-      {/* Row 3: No-Show + RR + Tempo Primeiro Contato */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Row: No-Show + RR */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TaxaNoShowCard />
         <TaxaRrCard />
-        <TempoPrimeiroContatoChart />
       </div>
 
-      {/* Row 4: Taxa de BANTs */}
+      {/* Row: Taxa de BANTs */}
       <TaxaBantsChart />
-
     </>
   );
 
