@@ -1,32 +1,26 @@
 
 
-# Filtros por Painel na Aba Comparação
+# Corrigir Layout Vertical do Funil de Vendas (Mobile)
 
-## Resumo
-Substituir o `FilterBar` genérico (botões estáticos de Período, Categoria, etc.) dentro de cada `DonutPanel` pelos filtros específicos da página. O `ComparacaoPaineis` passará a receber um `ReactNode` com os filtros da página e renderizará uma cópia dentro de cada painel.
+## Problema
+No layout mobile, os labels (LEADS, MQL, etc.) ficam dentro das barras do funil junto com os números, causando texto quebrado e ilegível, especialmente nas barras menores. As cores das fontes também dificultam a leitura em alguns estágios.
 
-## Alterações
+## Solução
+Reestruturar o layout mobile para que cada linha do funil seja composta por **label à esquerda (fora da barra)** e **barra com número dentro (à direita)**. Isso garante que o label nunca seja cortado e os números fiquem centralizados na barra colorida.
 
-### 1. `src/components/comercial/ComparacaoPaineis.tsx`
+## Alterações em `src/components/comercial/FunnelChart.tsx`
 
-- Adicionar prop `panelFilters?: ReactNode` ao componente
-- Remover o `FilterBar` interno (constantes `FILTERS`, `FILTERS_ROW2` e o componente `FilterBar`)
-- No `DonutPanel`, substituir `<FilterBar />` por `{panelFilters}` recebido via prop
-- `DonutPanel` recebe `filters?: ReactNode` e renderiza no mesmo local
+### Layout mobile (substituir bloco `md:hidden`):
+- Cada estágio vira uma linha com `flex` horizontal:
+  - **Coluna esquerda** (largura fixa ~50px): label do estágio em `text-foreground` (sempre legível)
+  - **Coluna direita**: barra colorida com largura proporcional (100%, 85%, 70%...), contendo o valor e a porcentagem em `text-white` ou `text-foreground` com contraste adequado
+- Manter o `clipPath` de trapézio apenas na barra, não na linha toda
+- Cores de fonte: usar `text-white` para estágios escuros (SQL, RA, RR, WON) e `text-foreground` para claros
 
-### 2. Páginas que usam `ComparacaoPaineis`
+### Contraste de fontes:
+- Labels fora da barra: sempre `text-foreground` (visível no fundo do card)
+- Números dentro da barra: `text-white font-black` para barras com `bg-primary/50+` e `bg-green-500`; `text-foreground` para barras claras (`bg-primary/10`, `bg-primary/30`)
 
-Passar o componente de filtros correspondente:
-
-- **`src/pages/ComercialLeads.tsx`**: `<ComparacaoPaineis panelFilters={<LeadsFilters />} />`
-- **`src/pages/ComercialAtendimento.tsx`**: `<ComparacaoPaineis panelFilters={<AtendimentoFilters />} />`
-- **`src/pages/ComercialCustos.tsx`**: `<ComparacaoPaineis panelFilters={<CustosFilters />} />`
-
-Cada painel (A e B) terá sua própria instância dos filtros, permitindo comparação com filtros independentes.
-
-## Arquivos
-- **Editar**: `src/components/comercial/ComparacaoPaineis.tsx`
-- **Editar**: `src/pages/ComercialLeads.tsx`
-- **Editar**: `src/pages/ComercialAtendimento.tsx`
-- **Editar**: `src/pages/ComercialCustos.tsx`
+## Arquivo
+- **Editar**: `src/components/comercial/FunnelChart.tsx` (bloco mobile, linhas 67-98)
 
