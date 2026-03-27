@@ -1,4 +1,5 @@
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
+import LeadsFilters from "@/components/comercial/LeadsFilters";
 import KpiCard from "@/components/comercial/KpiCard";
 import FunnelChart from "@/components/comercial/FunnelChart";
 import ClassificationMatrix from "@/components/comercial/ClassificationMatrix";
@@ -62,6 +63,7 @@ const ComercialLeads = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Leads"
+      filtersContent={<LeadsFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
       comparacaoContent={<ComparacaoPaineis />}

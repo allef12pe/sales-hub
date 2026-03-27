@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { BarChart3, Download, Filter, Target, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
+import { TextColumnFilter, NumericColumnFilter } from "@/components/comercial/ColumnFilters";
 const RESULTADO_GERAL = [
   { sdr: "Alex Thompson", newLeads: 45, tentativas: 120, semResposta: 30, lixeira: 5, repescagem: 8, vaiAgendar: 12, ra: 10, rr: 7, vaiFechar: 4, won: 2 },
   { sdr: "Sarah Miller", newLeads: 38, tentativas: 95, semResposta: 22, lixeira: 3, repescagem: 6, vaiAgendar: 15, ra: 12, rr: 9, vaiFechar: 5, won: 3 },
@@ -78,36 +78,74 @@ const SectionHeader = ({ icon: Icon, title }: { icon: React.ElementType; title: 
   </div>
 );
 
-const FullTable = ({ data }: { data: typeof RESULTADO_GERAL }) => (
-  <Table>
-    <TableHeader>
-      <TableRow className="border-border/30 hover:bg-transparent">
-        {["SDR", "New Leads", "Tentativas", "Sem Resposta", "Lixeira", "Repescagem", "Vai Agendar", "RA", "RR", "Vai Fechar", "WON"].map((h) => (
-          <TableHead key={h} className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">
-            {h}
+const FULL_COLS = ["SDR", "New Leads", "Tentativas", "Sem Resposta", "Lixeira", "Repescagem", "Vai Agendar", "RA", "RR", "Vai Fechar", "WON"] as const;
+const FULL_KEYS: (keyof typeof RESULTADO_GERAL[0])[] = ["sdr", "newLeads", "tentativas", "semResposta", "lixeira", "repescagem", "vaiAgendar", "ra", "rr", "vaiFechar", "won"];
+
+const FullTable = ({ data }: { data: typeof RESULTADO_GERAL }) => {
+  const allSdrs = useMemo(() => [...new Set(data.map((r) => r.sdr))], [data]);
+  const [sdrFilter, setSdrFilter] = useState<string[]>([...allSdrs]);
+  const [numFilters, setNumFilters] = useState<Record<string, { min: string; max: string }>>({});
+
+  const filteredData = useMemo(() => {
+    return data.filter((row) => {
+      if (!sdrFilter.includes(row.sdr)) return false;
+      for (const key of FULL_KEYS.slice(1)) {
+        const f = numFilters[key];
+        if (!f) continue;
+        const val = row[key] as number;
+        if (f.min !== "" && val < Number(f.min)) return false;
+        if (f.max !== "" && val > Number(f.max)) return false;
+      }
+      return true;
+    });
+  }, [data, sdrFilter, numFilters]);
+
+  const updateNum = (key: string, field: "min" | "max", val: string) => {
+    setNumFilters((prev) => ({ ...prev, [key]: { ...prev[key] || { min: "", max: "" }, [field]: val } }));
+  };
+
+  const clearNum = (key: string) => {
+    setNumFilters((prev) => { const n = { ...prev }; delete n[key]; return n; });
+  };
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className="border-border/30 hover:bg-transparent">
+          <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">
+            <TextColumnFilter label="SDR" options={allSdrs} selected={sdrFilter} onSelectionChange={setSdrFilter} />
           </TableHead>
-        ))}
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {data.map((row) => (
-        <TableRow key={row.sdr} className="border-border/20 hover:bg-muted/10">
-          <TableCell className="text-xs font-medium px-3 py-2">{row.sdr}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.newLeads}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.tentativas}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.semResposta}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.lixeira}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.repescagem}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.vaiAgendar}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.ra}</TableCell>
-          <TableCell className="text-xs px-3 py-2 text-primary font-bold">{row.rr}</TableCell>
-          <TableCell className="text-xs px-3 py-2">{row.vaiFechar}</TableCell>
-          <TableCell className="text-xs px-3 py-2 text-primary font-bold">{row.won}</TableCell>
+          {FULL_COLS.slice(1).map((h, i) => {
+            const key = FULL_KEYS[i + 1];
+            const f = numFilters[key] || { min: "", max: "" };
+            return (
+              <TableHead key={h} className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">
+                <NumericColumnFilter label={h} min={f.min} max={f.max} onMinChange={(v) => updateNum(key, "min", v)} onMaxChange={(v) => updateNum(key, "max", v)} onClear={() => clearNum(key)} />
+              </TableHead>
+            );
+          })}
         </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-);
+      </TableHeader>
+      <TableBody>
+        {filteredData.map((row) => (
+          <TableRow key={row.sdr} className="border-border/20 hover:bg-muted/10">
+            <TableCell className="text-xs font-medium px-3 py-2">{row.sdr}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.newLeads}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.tentativas}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.semResposta}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.lixeira}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.repescagem}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.vaiAgendar}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.ra}</TableCell>
+            <TableCell className="text-xs px-3 py-2 text-primary font-bold">{row.rr}</TableCell>
+            <TableCell className="text-xs px-3 py-2">{row.vaiFechar}</TableCell>
+            <TableCell className="text-xs px-3 py-2 text-primary font-bold">{row.won}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+};
 
 const MetasModal = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) => {
   const [selectedSdrs, setSelectedSdrs] = useState<string[]>([]);

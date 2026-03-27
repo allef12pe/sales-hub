@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
+import AtendimentoFilters from "@/components/comercial/AtendimentoFilters";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
 import TempoMedioFechamentoCard from "@/components/atendimento/TempoMedioFechamentoCard";
@@ -96,6 +97,7 @@ const ComercialAtendimento = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Atendimento"
+      filtersContent={<AtendimentoFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsAtendimento />}
       comparacaoContent={<ComparacaoPaineis />}

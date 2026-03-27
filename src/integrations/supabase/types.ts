@@ -413,6 +413,13 @@ export type Database = {
         }[]
       }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
+      get_sdr_daily_wons_count: {
+        Args: { sdr_ids: number[]; target_date: string }
+        Returns: {
+          sdr_id: number
+          won_count: number
+        }[]
+      }
       get_sdr_reunioes: {
         Args: { end_date: string; sdr_ids: number[]; start_date: string }
         Returns: {
