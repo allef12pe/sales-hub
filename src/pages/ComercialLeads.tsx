@@ -73,7 +73,7 @@ const ComercialLeads = () => {
     to: new Date(),
   });
 
-  const { summary, byDate, byHour, byFaturamento, topCampaigns, isLoading } = useLeadsDashboard(
+  const { summary, byDate, byHour, byFaturamento, topCampaigns, funnel, isLoading } = useLeadsDashboard(
     dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined
   );
 
