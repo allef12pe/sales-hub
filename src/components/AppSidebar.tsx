@@ -208,8 +208,7 @@ function CollapsedComercialPopover({
     </Popover>
   );
 }
-
-
+export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
