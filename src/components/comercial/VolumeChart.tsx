@@ -50,14 +50,14 @@ const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
 
     if (granularity === "Dia") {
       return byDate.map((d) => ({
-        label: format(new Date(d.date), "dd/MM"),
+        label: format(new Date(d.date + "T00:00:00"), "dd/MM"),
         value: getFilteredValue(d, activeFilters),
       }));
     }
 
     const grouped = new Map<string, number>();
     byDate.forEach((d) => {
-      const dateObj = new Date(d.date);
+      const dateObj = new Date(d.date + "T00:00:00");
       const key =
         granularity === "Semana"
           ? format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")

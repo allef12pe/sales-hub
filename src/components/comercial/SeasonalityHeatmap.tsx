@@ -46,14 +46,14 @@ const SeasonalityHeatmap = ({ byDate, byHour, isLoading }: SeasonalityHeatmapPro
 
     if (granularity === "Dia") {
       return byDate.map((d) => ({
-        label: format(new Date(d.date), "dd/MM"),
+        label: format(new Date(d.date + "T00:00:00"), "dd/MM"),
         value: Number(d.total),
       }));
     }
 
     const grouped = new Map<string, number>();
     byDate.forEach((d) => {
-      const dateObj = new Date(d.date);
+      const dateObj = new Date(d.date + "T00:00:00");
       const key =
         granularity === "Semana"
           ? `SEM ${format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")}`
