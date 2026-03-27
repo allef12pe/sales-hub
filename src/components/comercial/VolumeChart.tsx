@@ -112,48 +112,52 @@ const VolumeChart = () => {
           </div>
         </div>
 
-        <ChartContainer config={chartConfig} className="h-48 w-full aspect-auto">
-          <AreaChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(45, 100%, 50%)" stopOpacity={0.4} />
-                <stop offset="100%" stopColor="hsl(45, 100%, 50%)" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="label"
-              axisLine={false}
-              tickLine={false}
-              tick={({ x, y, payload }: any) => {
-                const entry = data.find((d) => d.label === payload.value);
-                return (
-                  <g transform={`translate(${x},${y})`}>
-                    <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="hsl(0, 0%, 45%)">
-                      {payload.value}
-                    </text>
-                    <text x={0} y={0} dy={24} textAnchor="middle" fontSize={9} fill="hsl(45, 100%, 50%)" fontWeight={600}>
-                      ({entry?.value ?? 0})
-                    </text>
-                  </g>
-                );
-              }}
-              height={40}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fill: "hsl(0, 0%, 45%)" }}
-            />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Area
-              type="monotone"
-              dataKey="value"
-              stroke="hsl(45, 100%, 50%)"
-              strokeWidth={2}
-              fill="url(#volumeGradient)"
-            />
-          </AreaChart>
-        </ChartContainer>
+        <div className="overflow-x-auto -mx-1 px-1">
+          <div style={{ minWidth: data.length > 8 ? `${data.length * 64}px` : "100%" }}>
+            <ChartContainer config={chartConfig} className="h-48 w-full aspect-auto">
+              <AreaChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="hsl(45, 100%, 50%)" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="hsl(45, 100%, 50%)" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="label"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={({ x, y, payload }: any) => {
+                    const entry = data.find((d) => d.label === payload.value);
+                    return (
+                      <g transform={`translate(${x},${y})`}>
+                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="hsl(0, 0%, 45%)">
+                          {payload.value}
+                        </text>
+                        <text x={0} y={0} dy={24} textAnchor="middle" fontSize={9} fill="hsl(45, 100%, 50%)" fontWeight={600}>
+                          ({entry?.value ?? 0})
+                        </text>
+                      </g>
+                    );
+                  }}
+                  height={40}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 10, fill: "hsl(0, 0%, 45%)" }}
+                />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="hsl(45, 100%, 50%)"
+                  strokeWidth={2}
+                  fill="url(#volumeGradient)"
+                />
+              </AreaChart>
+            </ChartContainer>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
