@@ -23,9 +23,10 @@ interface DonutPanelProps {
   title: string;
   data: { name: string; value: number }[];
   colors: [string, string];
+  filters?: ReactNode;
 }
 
-const DonutPanel = ({ title, data, colors }: DonutPanelProps) => {
+const DonutPanel = ({ title, data, colors, filters }: DonutPanelProps) => {
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
