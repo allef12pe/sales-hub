@@ -58,6 +58,7 @@ export function AppSidebar() {
   const isDashboardActive = location.pathname.startsWith("/metricas");
   const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
   const isSdrActive = location.pathname.startsWith("/metricas/sdr");
+  const isCloserActive = location.pathname.startsWith("/metricas/closer");
 
   return (
     <TooltipProvider delayDuration={300}>
