@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/collapsible";
 
 const DASHBOARD_ROLES = ["ADMIN", "SDR_LEADER", "CLOSER_LEADER", "GROWTH_LEADER"];
+const SDR_ROLES = ["ADMIN", "SDR_LEADER"];
+const CLOSER_ROLES = ["ADMIN", "CLOSER_LEADER"];
 
 export function AppSidebar() {
   const { state } = useSidebar();

@@ -52,6 +52,8 @@ const App = () => (
               <Route path="/metricas/gerencial/atendimento" element={<ComercialAtendimento />} />
               <Route path="/metricas/sdr/metricas" element={<SdrMetricas />} />
               <Route path="/metricas/sdr/daily" element={<SdrDaily />} />
+              <Route path="/metricas/closer/metricas" element={<CloserMetricas />} />
+              <Route path="/metricas/closer/daily" element={<CloserDaily />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
