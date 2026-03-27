@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut } from "lucide-react";
+import { Home, BarChart3, User } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -245,6 +246,7 @@ export function AppSidebar() {
               <img src={logoFull} alt="12P" className="h-8 object-contain" />
             )}
           </div>
+          <Separator className="mt-2" />
         </SidebarHeader>
 
         <SidebarContent>
@@ -412,14 +414,15 @@ export function AppSidebar() {
         </SidebarContent>
 
         <SidebarFooter className="p-2 space-y-1">
+          <Separator className="mb-1" />
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 className="hover:bg-sidebar-accent/50 text-muted-foreground"
-                onClick={handleLogout}
+                onClick={() => navigate("/perfil")}
               >
-                <LogOut className="h-4 w-4" />
-                {!collapsed && <span className="truncate">Sair</span>}
+                <User className="h-4 w-4" />
+                {!collapsed && <span className="truncate">Perfil</span>}
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
