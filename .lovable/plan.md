@@ -1,26 +1,59 @@
 
 
-# Corrigir Layout Vertical do Funil de Vendas (Mobile)
+# Comparação Dinâmica com Seleção de Métricas
 
-## Problema
-No layout mobile, os labels (LEADS, MQL, etc.) ficam dentro das barras do funil junto com os números, causando texto quebrado e ilegível, especialmente nas barras menores. As cores das fontes também dificultam a leitura em alguns estágios.
+## Resumo
+Refatorar o `ComparacaoPaineis` para que o usuário selecione via multiselect quais métricas quer comparar. Cada página passa sua lista de métricas disponíveis (com dados mock). Para cada métrica selecionada, renderiza-se um par de gráficos (Painel A vs Painel B) + gráfico de diferença.
 
-## Solução
-Reestruturar o layout mobile para que cada linha do funil seja composta por **label à esquerda (fora da barra)** e **barra com número dentro (à direita)**. Isso garante que o label nunca seja cortado e os números fiquem centralizados na barra colorida.
+## Estrutura
 
-## Alterações em `src/components/comercial/FunnelChart.tsx`
+### 1. Definir config de métricas por página
 
-### Layout mobile (substituir bloco `md:hidden`):
-- Cada estágio vira uma linha com `flex` horizontal:
-  - **Coluna esquerda** (largura fixa ~50px): label do estágio em `text-foreground` (sempre legível)
-  - **Coluna direita**: barra colorida com largura proporcional (100%, 85%, 70%...), contendo o valor e a porcentagem em `text-white` ou `text-foreground` com contraste adequado
-- Manter o `clipPath` de trapézio apenas na barra, não na linha toda
-- Cores de fonte: usar `text-white` para estágios escuros (SQL, RA, RR, WON) e `text-foreground` para claros
+Cada página passa um array `availableMetrics` ao `ComparacaoPaineis`:
 
-### Contraste de fontes:
-- Labels fora da barra: sempre `text-foreground` (visível no fundo do card)
-- Números dentro da barra: `text-white font-black` para barras com `bg-primary/50+` e `bg-green-500`; `text-foreground` para barras claras (`bg-primary/10`, `bg-primary/30`)
+```text
+type ComparableMetric = {
+  key: string;           // ex: "leads_periodo"
+  label: string;         // ex: "Leads no Período"
+  type: "number" | "percentage" | "currency";
+  panelAData: { name: string; value: number }[];
+  panelBData: { name: string; value: number }[];
+}
+```
 
-## Arquivo
-- **Editar**: `src/components/comercial/FunnelChart.tsx` (bloco mobile, linhas 67-98)
+**Leads** (~10 métricas): Leads no Período, Taxa de Sucesso, Taxa SQL, Receita Média, Taxa de Descarte, MQL1, MQL2, MQL3, Classificados, Desclassificados.
+
+**Atendimento** (~8 métricas): Reuniões Agendadas, Taxa RA, Taxa de Contato, Tempo Médio Agendamento, Tempo Médio Fechamento, Taxa No-Show, Taxa RR, Taxa BANTs.
+
+**Custos** (~7 métricas): ROAS, Faturamento, Ticket Médio, Custo por Campanha, Custo por Lead Qualificado, Custo RA/RR/WON, Leads por Campanha.
+
+### 2. Refatorar `ComparacaoPaineis`
+
+- **Props**: `panelFilters: ReactNode`, `availableMetrics: ComparableMetric[]`
+- **Topo**: Multiselect (checkboxes em Popover) para escolher métricas a comparar
+- **Corpo**: Para cada métrica selecionada, renderiza:
+  - Título da métrica
+  - Grid 2 colunas com gráfico Painel A e Painel B (BarChart vertical simples com os valores)
+  - Gráfico de diferença (BarChart horizontal mostrando A vs B)
+- Se nenhuma métrica selecionada, exibe mensagem "Selecione métricas para comparar"
+
+### 3. Multiselect component
+
+Usar `Popover` + `Command` (shadcn) com checkboxes para selecionar múltiplas métricas. Exibir badges das métricas selecionadas no trigger.
+
+### 4. Atualizar as 3 páginas
+
+Cada página define seu array de `availableMetrics` com dados mock e passa ao `ComparacaoPaineis`:
+```
+<ComparacaoPaineis 
+  panelFilters={<LeadsFilters />} 
+  availableMetrics={LEADS_METRICS} 
+/>
+```
+
+## Arquivos
+- **Editar**: `src/components/comercial/ComparacaoPaineis.tsx` (refatorar para receber e renderizar métricas dinâmicas)
+- **Editar**: `src/pages/ComercialLeads.tsx` (definir LEADS_METRICS)
+- **Editar**: `src/pages/ComercialAtendimento.tsx` (definir ATENDIMENTO_METRICS)
+- **Editar**: `src/pages/ComercialCustos.tsx` (definir CUSTOS_METRICS)
 
