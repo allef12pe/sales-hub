@@ -34,6 +34,15 @@ export interface LeadsTopCampaign {
   count: number;
 }
 
+export interface FunnelData {
+  leads: number;
+  mql: number;
+  sql_count: number;
+  ra: number;
+  rr: number;
+  won: number;
+}
+
 interface DateRange {
   from: Date;
   to: Date;
