@@ -1,28 +1,50 @@
 
 
-# Filtro de Período com Date Range Picker
+# Aperfeiçoar Seasonality Metrics + Granularidade no Volume Chart
 
-## Contexto
-O plano aprovado anteriormente define filtros de período como Select com opções fixas (7d, 15d, 30d, 90d). O usuário quer um seletor de datas mais flexível.
+## Resumo
+Substituir o heatmap estático do Seasonality por um **BarChart** (Recharts) com toggle Horário/Período e seletor de granularidade (Dia/Semana/Mês). Adicionar o mesmo seletor de granularidade ao VolumeChart. Ambos exibem o total abaixo de cada barra no eixo X.
 
-## Alteração no plano
+## 1. Reescrever `SeasonalityHeatmap.tsx`
 
-Substituir o Select de período em **todos os 3 componentes de filtro** (`LeadsFilters`, `AtendimentoFilters`, `CustosFilters`) por um **Date Range Picker** usando `Popover` + `Calendar` (modo `range`) do Shadcn.
+- Remover toda a lógica de heatmap (grid, INTENSITY_CLASSES, MOCK_HEATMAP)
+- Manter toggle **Horário** / **Período**
+- Adicionar seletor de granularidade: **Dia**, **Semana**, **Mês** (botões pequenos ao lado do toggle)
 
-### Componente de período (reutilizável)
+### Modo "Horário"
+- BarChart com eixo X = 24 horas (00h a 23h)
+- Dados mock: quantidade de leads por hora
+- Total exibido abaixo da hora no eixo X (custom tick como no VolumeChart)
 
-Criar `src/components/comercial/PeriodFilter.tsx`:
-- Um `Popover` com botão que exibe o range selecionado (ex: "01 Mar - 27 Mar 2026")
-- Dentro, um `Calendar` com `mode="range"` para selecionar data inicial e final
-- Atalhos rápidos como botões secundários: "7d", "15d", "30d", "90d" que preenchem o range automaticamente
-- Estado: `DateRange | undefined` com `from` e `to`
-- Usa `date-fns` `format` para exibir as datas
-- Classe `pointer-events-auto` no Calendar conforme padrão Shadcn
+### Modo "Período"
+- BarChart com eixo X variando conforme granularidade:
+  - **Dia**: últimos 30 dias (DAY 01, DAY 02...)
+  - **Semana**: últimas 12 semanas (SEM 01, SEM 02...)
+  - **Mês**: últimos 6 meses (JAN, FEV...)
+- Total abaixo do label no eixo X
 
-### Integração
-Os 3 filtros (`LeadsFilters`, `AtendimentoFilters`, `CustosFilters`) importam `PeriodFilter` no lugar do Select de período.
+### Estilo
+- Barras com cor `hsl(var(--primary))` e opacidade gradiente
+- Custom XAxis tick com valor numérico abaixo (mesmo padrão do VolumeChart)
+- ChartContainer com `h-48`
+
+## 2. Adicionar granularidade ao `VolumeChart.tsx`
+
+- Adicionar toggle de granularidade **Dia / Semana / Mês** ao lado do subtítulo "Last 30 Days"
+- Dados mock diferentes por granularidade:
+  - **Dia**: dados atuais (6 pontos)
+  - **Semana**: 4 pontos (SEM 1-4)
+  - **Mês**: 6 pontos (JAN-JUN)
+- Substituir o texto "Last 30 Days" pelo período correspondente
+
+## Detalhes técnicos
+
+- Ambos usam `BarChart` + `Bar` do Recharts (já disponível)
+- Custom tick no XAxis renderiza `<text>` com label + `<text>` com total abaixo
+- Toggle de granularidade: botões `text-[9px]` com border, mesmo estilo dos toggles existentes
+- Dados mock com `useMemo` para trocar conforme granularidade/modo
 
 ## Arquivos
-- **Criar**: `src/components/comercial/PeriodFilter.tsx`
-- **Ajustar**: os 3 filtros (ainda não criados) para usar `PeriodFilter` em vez de Select
+- **Editar**: `src/components/comercial/SeasonalityHeatmap.tsx` (reescrita completa)
+- **Editar**: `src/components/comercial/VolumeChart.tsx` (adicionar granularidade)
 
