@@ -16,7 +16,7 @@ const TempoMedioAgendamentoCard = ({ activeTab = "new_lead" as Tab }: { activeTa
       <CardContent className="p-5">
         <div className="flex items-center justify-between mb-3">
           <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
-            Tempo Médio p/ Agendamento
+            AGENDAMENTO
           </p>
           <Clock className="h-4 w-4 text-primary" />
         </div>
