@@ -100,7 +100,7 @@ const ComercialAtendimento = () => {
       filtersContent={<AtendimentoFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsAtendimento />}
-      comparacaoContent={<ComparacaoPaineis />}
+      comparacaoContent={<ComparacaoPaineis panelFilters={<AtendimentoFilters />} />}
     />
   );
 };

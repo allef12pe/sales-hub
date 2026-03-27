@@ -66,7 +66,7 @@ const ComercialLeads = () => {
       filtersContent={<LeadsFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
-      comparacaoContent={<ComparacaoPaineis />}
+      comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} />}
     />
   );
 };

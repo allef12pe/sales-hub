@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Calendar, Filter, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 
 /* ── Mock Data ── */
 
@@ -17,51 +17,16 @@ const PAINEL_B_DATA = [
   { name: "Desqualificadas", value: 12121 },
 ];
 
-const FILTERS = [
-  { label: "Período", icon: Calendar },
-  { label: "Categoria", icon: Filter },
-  { label: "Faturamento", icon: Filter },
-  { label: "Possui 100k", icon: Filter },
-  { label: "Campanha", icon: Filter },
-];
-
-const FILTERS_ROW2 = [
-  { label: "Conjunto de Anúncios", icon: Filter },
-  { label: "Anúncio", icon: Filter },
-];
-
-/* ── Filter Bar ── */
-
-const FilterBar = () => (
-  <div className="space-y-2">
-    <div className="flex flex-wrap gap-2">
-      {FILTERS.map((f) => (
-        <Button key={f.label} variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-border/50 bg-transparent text-muted-foreground hover:text-foreground">
-          <f.icon className="h-3 w-3" />
-          {f.label}
-        </Button>
-      ))}
-    </div>
-    <div className="flex flex-wrap gap-2">
-      {FILTERS_ROW2.map((f) => (
-        <Button key={f.label} variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-border/50 bg-transparent text-muted-foreground hover:text-foreground">
-          <f.icon className="h-3 w-3" />
-          {f.label}
-        </Button>
-      ))}
-    </div>
-  </div>
-);
-
 /* ── Donut Panel ── */
 
 interface DonutPanelProps {
   title: string;
   data: { name: string; value: number }[];
   colors: [string, string];
+  filters?: ReactNode;
 }
 
-const DonutPanel = ({ title, data, colors }: DonutPanelProps) => {
+const DonutPanel = ({ title, data, colors, filters }: DonutPanelProps) => {
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
@@ -74,7 +39,7 @@ const DonutPanel = ({ title, data, colors }: DonutPanelProps) => {
         </Button>
       </div>
 
-      <FilterBar />
+      {filters}
 
       <Card className="border-border/30 bg-card">
         <CardContent className="p-6">
@@ -145,7 +110,7 @@ const DonutPanel = ({ title, data, colors }: DonutPanelProps) => {
 
 /* ── Main Component ── */
 
-const ComparacaoPaineis = () => {
+const ComparacaoPaineis = ({ panelFilters }: { panelFilters?: ReactNode }) => {
   const [metrica, setMetrica] = useState("qualificadas");
 
   const COLORS_A: [string, string] = ["hsl(var(--primary))", "hsl(var(--muted-foreground) / 0.4)"];
@@ -168,8 +133,8 @@ const ComparacaoPaineis = () => {
     <div className="space-y-6">
       {/* Two panels side by side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <DonutPanel title="Painel A" data={PAINEL_A_DATA} colors={COLORS_A} />
-        <DonutPanel title="Painel B" data={PAINEL_B_DATA} colors={COLORS_B} />
+        <DonutPanel title="Painel A" data={PAINEL_A_DATA} colors={COLORS_A} filters={panelFilters} />
+        <DonutPanel title="Painel B" data={PAINEL_B_DATA} colors={COLORS_B} filters={panelFilters} />
       </div>
 
       {/* Difference chart */}
