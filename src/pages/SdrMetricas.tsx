@@ -217,9 +217,43 @@ const SdrMetricas = () => {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.2} vertical={false} />
-                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <XAxis
+                    dataKey="day"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={(props: any) => {
+                      const { x, y, payload } = props;
+                      const item = LATENCY_DATA.find((d) => d.day === payload.value);
+                      return (
+                        <g transform={`translate(${x},${y})`}>
+                          <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="hsl(var(--muted-foreground))">
+                            {payload.value}
+                          </text>
+                          <text x={0} y={0} dy={24} textAnchor="middle" fontSize={9} fill="hsl(var(--muted-foreground))" opacity={0.7}>
+                            ({item?.value}m)
+                          </text>
+                        </g>
+                      );
+                    }}
+                  />
                   <YAxis hide />
-                  <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" fill="url(#latencyGrad)" strokeWidth={2} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: 8,
+                      fontSize: 11,
+                    }}
+                    formatter={(value: number) => [`${value}m`, "Latência"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="hsl(var(--primary))"
+                    fill="url(#latencyGrad)"
+                    strokeWidth={2}
+                    activeDot={{ r: 5, stroke: "hsl(var(--primary))", strokeWidth: 2, fill: "hsl(var(--primary))" }}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
