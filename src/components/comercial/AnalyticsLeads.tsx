@@ -76,7 +76,7 @@ const AnalyticsLeads = () => {
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"].map((col, i) => (
+                    {["Período", "Total de Leads", "MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"].map((col, i) => (
                       <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i === 0 ? "w-[140px]" : ""}`}>
                         {col}
                       </TableHead>
