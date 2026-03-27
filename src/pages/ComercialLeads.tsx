@@ -73,7 +73,7 @@ const ComercialLeads = () => {
     to: new Date(),
   });
 
-  const { summary, byDate, byHour, byFaturamento, topCampaigns, isLoading } = useLeadsDashboard(
+  const { summary, byDate, byHour, byFaturamento, topCampaigns, funnel, isLoading } = useLeadsDashboard(
     dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined
   );
 
@@ -107,7 +107,7 @@ const ComercialLeads = () => {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <div className="lg:col-span-3">
-            <FunnelChart />
+            <FunnelChart data={funnel} isLoading={isLoading} />
           </div>
           <div className="lg:col-span-2">
             <ClassificationMatrix

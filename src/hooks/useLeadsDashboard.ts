@@ -34,6 +34,15 @@ export interface LeadsTopCampaign {
   count: number;
 }
 
+export interface FunnelData {
+  leads: number;
+  mql: number;
+  sql_count: number;
+  ra: number;
+  rr: number;
+  won: number;
+}
+
 interface DateRange {
   from: Date;
   to: Date;
@@ -113,17 +122,32 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
     enabled,
   });
 
+  const funnel = useQuery({
+    queryKey: ["funnel-data", startDate, endDate],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_funnel_data", {
+        start_date: startDate,
+        end_date: endDate,
+      });
+      if (error) throw error;
+      return (data as unknown as FunnelData[])?.[0] ?? { leads: 0, mql: 0, sql_count: 0, ra: 0, rr: 0, won: 0 };
+    },
+    enabled,
+  });
+
   return {
     summary: summary.data,
     byDate: byDate.data,
     byHour: byHour.data,
     byFaturamento: byFaturamento.data,
     topCampaigns: topCampaigns.data,
+    funnel: funnel.data,
     isLoading:
       summary.isLoading ||
       byDate.isLoading ||
       byHour.isLoading ||
       byFaturamento.isLoading ||
-      topCampaigns.isLoading,
+      topCampaigns.isLoading ||
+      funnel.isLoading,
   };
 }

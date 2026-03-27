@@ -1,19 +1,56 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { FunnelData } from "@/hooks/useLeadsDashboard";
 
-const FUNNEL_STAGES = [
-  { label: "LEADS", value: "12,482", flex: "flex-1", bg: "bg-primary/10" },
-  { label: "MQL", value: "8,540", pct: "68%", flex: "flex-[0.85]", bg: "bg-primary/30" },
-  { label: "SQL", value: "4,120", pct: "48%", flex: "flex-[0.6]", bg: "bg-primary/50" },
-  { label: "RA", value: "2,210", pct: "53%", flex: "flex-[0.4]", bg: "bg-primary/70" },
-  { label: "RR", value: "1,450", pct: "65%", flex: "flex-[0.3]", bg: "bg-primary" },
-  { label: "WON", value: "1,024", pct: "70%", flex: "flex-[0.2]", bg: "bg-green-500" },
-];
+interface FunnelStage {
+  label: string;
+  value: number;
+  pct?: string;
+  flex: string;
+  bg: string;
+}
 
-// Width percentages for vertical funnel (trapezoid effect)
+function buildStages(data: FunnelData): FunnelStage[] {
+  const { leads, mql, sql_count, ra, rr, won } = data;
+  const pct = (a: number, b: number) => (b > 0 ? `${((a / b) * 100).toFixed(0)}%` : "—");
+
+  return [
+    { label: "LEADS", value: leads, flex: "flex-1", bg: "bg-primary/10" },
+    { label: "MQL", value: mql, pct: pct(mql, leads), flex: "flex-[0.85]", bg: "bg-primary/30" },
+    { label: "SQL", value: sql_count, pct: pct(sql_count, mql), flex: "flex-[0.6]", bg: "bg-primary/50" },
+    { label: "RA", value: ra, pct: pct(ra, sql_count), flex: "flex-[0.4]", bg: "bg-primary/70" },
+    { label: "RR", value: rr, pct: pct(rr, ra), flex: "flex-[0.3]", bg: "bg-primary" },
+    { label: "WON", value: won, pct: pct(won, rr), flex: "flex-[0.2]", bg: "bg-green-500" },
+  ];
+}
+
 const VERTICAL_WIDTHS = ["100%", "85%", "70%", "55%", "40%", "28%"];
 
-const FunnelChart = () => {
+interface FunnelChartProps {
+  data?: FunnelData;
+  isLoading?: boolean;
+}
+
+const FunnelChart = ({ data, isLoading }: FunnelChartProps) => {
+  const stages = data ? buildStages(data) : [];
+  const overallCv = data && data.leads > 0 ? ((data.won / data.leads) * 100).toFixed(1) : "0";
+
+  if (isLoading) {
+    return (
+      <Card className="border-border">
+        <CardContent className="p-6 space-y-4">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-32 w-full" />
+          <div className="flex justify-between">
+            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="border-border">
       <CardContent className="p-6 space-y-0">
@@ -22,7 +59,7 @@ const FunnelChart = () => {
             Funil de Vendas (Conversion Flow)
           </h4>
           <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-400 bg-green-500/10">
-            Overall CV: 8.2%
+            Overall CV: {overallCv}%
           </Badge>
         </div>
 
@@ -30,8 +67,8 @@ const FunnelChart = () => {
         <div className="hidden md:block">
           <div className="relative flex items-center h-32">
             <div className="flex w-full h-full gap-1 items-stretch">
-              {FUNNEL_STAGES.map((stage, i) => {
-                const isLast = i === FUNNEL_STAGES.length - 1;
+              {stages.map((stage, i) => {
+                const isLast = i === stages.length - 1;
                 const isDark = i >= 2;
                 return (
                   <div
@@ -46,16 +83,14 @@ const FunnelChart = () => {
                             : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
                     }}
                   >
-                    <span
-                      className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}
-                    >
+                    <span className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}>
                       {stage.label}
                     </span>
-                    <span className={`text-lg font-black text-foreground`}>{stage.value}</span>
+                    <span className="text-lg font-black text-foreground">
+                      {stage.value.toLocaleString("pt-BR")}
+                    </span>
                     {stage.pct && (
-                      <span
-                        className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}
-                      >
+                      <span className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}>
                         {stage.pct}
                       </span>
                     )}
@@ -66,10 +101,9 @@ const FunnelChart = () => {
           </div>
         </div>
 
-        {/* Vertical funnel layout (< md) - true funnel shape */}
+        {/* Vertical funnel layout (< md) */}
         <div className="md:hidden flex flex-col items-center gap-1">
-          {FUNNEL_STAGES.map((stage, i) => {
-            const isLast = i === FUNNEL_STAGES.length - 1;
+          {stages.map((stage, i) => {
             const useWhiteText = i >= 2;
             return (
               <div key={stage.label} className="flex items-center w-full gap-0">
@@ -85,12 +119,10 @@ const FunnelChart = () => {
                     }}
                   >
                     <span className={`text-sm font-black ${useWhiteText ? "text-white" : "text-foreground"}`}>
-                      {stage.value}
+                      {stage.value.toLocaleString("pt-BR")}
                     </span>
                     {stage.pct && (
-                      <span
-                        className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}
-                      >
+                      <span className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}>
                         {stage.pct}
                       </span>
                     )}
@@ -103,10 +135,10 @@ const FunnelChart = () => {
 
         <div className="flex justify-between mt-4 px-2">
           <p className="text-[10px] text-muted-foreground">
-            Average cycle: <span className="text-foreground font-bold">14 days</span>
+            Ciclo médio: <span className="text-foreground font-bold">—</span>
           </p>
           <p className="text-[10px] text-muted-foreground">
-            Best Stage: <span className="text-primary font-bold">RR → Won</span>
+            Melhor etapa: <span className="text-primary font-bold">—</span>
           </p>
         </div>
       </CardContent>
