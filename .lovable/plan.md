@@ -1,51 +1,40 @@
+# Toggle na Seção "Tempo Médio"
 
+## Problema
 
-# Reorganização da Página de Atendimento
+O toggle dentro do card "Tempo Médio p/ Fechamento" quebra o layout em tablet. 
 
-## Resumo
-Reorganizar os cards em duas seções separadas por um divisor visual: **Indicadores Gerais** e **Tempo Médio**. Transformar "Tempo até o Primeiro Contato" de gráfico para card simples. Criar novo card "Tempo Médio para Fechamento" com toggle.
+## Solução
 
-## 1. Transformar `TempoPrimeiroContatoChart` em Card simples
+Mover o toggle para o nível da seção (ao lado do título "Tempo Médio") e fazer com que ele controle os dados dos 3 cards simultaneamente.
 
-**Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
+## Alterações
 
-Remover o gráfico de barras. Substituir pelo formato de card KPI (igual ao `TempoMedioAgendamentoCard`):
-- Título: "Tempo até o Primeiro Contato"
-- Ícone: `Timer` (lucide)
-- Valor principal: `18m` (mock)
-- Delta: `~3m`
-- Descrição: "Média geral de primeiro contato"
+### 1. `src/pages/ComercialAtendimento.tsx`
 
-## 2. Criar `TempoMedioFechamentoCard`
+- Adicionar `useState<"new_lead" | "criacao">` no componente principal
+- Substituir o `SectionLabel` da seção "Tempo Médio" por um header customizado com o toggle ao lado do título (mesmo estilo minimalista: `text-[8px]`, `px-2 py-0.5`)
+- Passar `activeTab` como prop para os 3 cards de tempo
 
-**Criar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
+### 2. `src/components/atendimento/TempoMedioFechamentoCard.tsx`
 
-Card com toggle (mesmo padrão do `TaxaRaCard`):
-- Título: "Tempo Médio para Fechamento"
-- Toggle: **POR NEW LEAD** | **POR CRIAÇÃO**
-- Dados mock: New Lead → `12.3d` / `~1.5d`; Criação → `8.7d` / `~0.8d`
-- Ícone: `Clock` (lucide)
+- Remover o estado interno e o toggle
+- Aceitar prop `activeTab: "new_lead" | "criacao"` para selecionar os dados
+- Manter o ícone `Clock` no canto superior direito
 
-## 3. Reorganizar layout com seções
+### 3. `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
 
-**Editar**: `src/pages/ComercialAtendimento.tsx`
+- Aceitar prop `activeTab: "new_lead" | "criacao"`
+- Dados mock: New Lead → `1.4d` / `~0.2d`; Criação → `1.1d` / `~0.1d`
 
-Estrutura:
+### 4. `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
 
-```
-── Seção "Indicadores Gerais" (label + separador)
-   └─ Grid 3 colunas: ReunioesAgendadasCard, TaxaRaCard, TaxaContatoCard
-
-── Seção "Tempo Médio" (label + separador)
-   └─ Grid 3 colunas: TempoMedioAgendamentoCard, TempoMedioFechamentoCard, TempoPrimeiroContatoCard
-
-── (restante: gráficos de conversão, efetividade, no-show, RR, BANTs)
-```
-
-O divisor será um `<div>` com texto uppercase `text-[10px] text-muted-foreground tracking-widest` + `<Separator>` abaixo, criando uma separação visual leve entre as seções.
+- Aceitar prop `activeTab: "new_lead" | "criacao"`
+- Dados mock: New Lead → `18m` / `~3m`; Criação → `14m` / `~2m`
 
 ## Arquivos
-- **Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
-- **Criar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
-- **Editar**: `src/pages/ComercialAtendimento.tsx`
 
+- **Editar**: `src/pages/ComercialAtendimento.tsx`
+- **Editar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
+- **Editar**: `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
+- **Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
