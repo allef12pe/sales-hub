@@ -64,30 +64,29 @@ const FunnelChart = () => {
         </div>
 
         {/* Vertical funnel layout (< md) */}
-        <div className="md:hidden flex flex-col items-center gap-1">
+        <div className="md:hidden flex flex-col gap-2">
           {FUNNEL_STAGES.map((stage, i) => {
             const isLast = i === FUNNEL_STAGES.length - 1;
-            const isDark = i >= 2;
+            const useWhiteText = i >= 2; // SQL, RA, RR, WON have dark backgrounds
             return (
-              <div
-                key={stage.label}
-                className={`${stage.bg} flex items-center justify-between px-4 py-3 rounded-sm transition-all`}
-                style={{
-                  width: VERTICAL_WIDTHS[i],
-                  clipPath: isLast
-                    ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
-                    : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
-                }}
-              >
-                <span className={`text-[10px] font-bold ${isDark ? "text-primary-foreground" : "text-primary"}`}>
+              <div key={stage.label} className="flex items-center gap-3">
+                <span className="text-[10px] font-bold text-foreground w-[44px] text-right shrink-0">
                   {stage.label}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-black text-foreground">
+                <div
+                  className={`${stage.bg} flex items-center justify-center gap-2 py-2.5 px-3 rounded-sm`}
+                  style={{
+                    width: VERTICAL_WIDTHS[i],
+                    clipPath: isLast
+                      ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
+                      : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
+                  }}
+                >
+                  <span className={`text-sm font-black ${useWhiteText ? "text-white" : "text-foreground"}`}>
                     {stage.value}
                   </span>
                   {stage.pct && (
-                    <span className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}>
+                    <span className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}>
                       {stage.pct}
                     </span>
                   )}
