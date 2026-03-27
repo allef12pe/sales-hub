@@ -168,7 +168,17 @@ export function AppSidebar() {
                 </SidebarMenuItem>
 
                 {/* Comercial */}
-                {showDashboards && (
+                {showDashboards && collapsed && (
+                  <SidebarMenuItem>
+                    <CollapsedComercialPopover
+                      navigate={navigate}
+                      isComercialActive={isComercialActive}
+                      showClosers={hasRole(CLOSER_ROLES)}
+                      currentPath={p}
+                    />
+                  </SidebarMenuItem>
+                )}
+                {showDashboards && !collapsed && (
                   <Collapsible open={isComercialActive} className="group/collapsible">
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
@@ -180,7 +190,7 @@ export function AppSidebar() {
                           onClick={() => navigate("/comercial")}
                         >
                           <BarChart3 className="h-4 w-4" />
-                          {!collapsed && <span className="flex-1 truncate">Comercial</span>}
+                          <span className="flex-1 truncate">Comercial</span>
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
@@ -206,7 +216,6 @@ export function AppSidebar() {
                               </CollapsibleTrigger>
                               <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                 <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                  {/* Gerencial */}
                                   <CollapsibleSection
                                     label="Gerencial"
                                     isActive={isPreVendasGerencialActive}
@@ -218,7 +227,6 @@ export function AppSidebar() {
                                     <SubNavLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" />
                                   </CollapsibleSection>
 
-                                  {/* Individual */}
                                   <SidebarMenuSubItem>
                                     <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
@@ -262,7 +270,6 @@ export function AppSidebar() {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                   <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                                    {/* Gerencial */}
                                     <CollapsibleSection
                                       label="Gerencial"
                                       isActive={isCloserGerencialActive}
@@ -274,7 +281,6 @@ export function AppSidebar() {
                                       <SubNavLink to="/comercial/closer/gerencial/weekly" label="Weekly" />
                                     </CollapsibleSection>
 
-                                    {/* Individual */}
                                     <SidebarMenuSubItem>
                                       <SidebarMenuSubButton asChild className="p-0">
                                         <Tooltip>
