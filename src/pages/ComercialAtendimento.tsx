@@ -38,6 +38,9 @@ const ComercialAtendimento = () => {
         <TempoPrimeiroContatoChart />
       </div>
 
+      {/* Row 4: Taxa de BANTs */}
+      <TaxaBantsChart />
+
     </>
   );
 
