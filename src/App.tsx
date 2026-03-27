@@ -11,10 +11,15 @@ import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
-import SdrMetricas from "./pages/SdrMetricas";
 import SdrDaily from "./pages/SdrDaily";
-import CloserMetricas from "./pages/CloserMetricas";
 import CloserDaily from "./pages/CloserDaily";
+import PreVendasGerencial from "./pages/PreVendasGerencial";
+import PreVendasIndividual from "./pages/PreVendasIndividual";
+import CloserGerencial from "./pages/CloserGerencial";
+import CloserOportunidades from "./pages/CloserOportunidades";
+import CloserFollow from "./pages/CloserFollow";
+import CloserCustos from "./pages/CloserCustos";
+import CloserIndividual from "./pages/CloserIndividual";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -45,15 +50,21 @@ const App = () => (
               }
             >
               <Route path="/home" element={<Home />} />
-              <Route path="/metricas" element={<Metricas />} />
-              <Route path="/metricas/gerencial" element={<Gerencial />} />
-              <Route path="/metricas/gerencial/leads" element={<ComercialLeads />} />
-              <Route path="/metricas/gerencial/custos" element={<ComercialCustos />} />
-              <Route path="/metricas/gerencial/atendimento" element={<ComercialAtendimento />} />
-              <Route path="/metricas/sdr/metricas" element={<SdrMetricas />} />
-              <Route path="/metricas/sdr/daily" element={<SdrDaily />} />
-              <Route path="/metricas/closer/metricas" element={<CloserMetricas />} />
-              <Route path="/metricas/closer/daily" element={<CloserDaily />} />
+              <Route path="/comercial" element={<Metricas />} />
+              <Route path="/comercial/prevendas" element={<Gerencial />} />
+              <Route path="/comercial/prevendas/gerencial" element={<PreVendasGerencial />} />
+              <Route path="/comercial/prevendas/gerencial/leads" element={<ComercialLeads />} />
+              <Route path="/comercial/prevendas/gerencial/custos" element={<ComercialCustos />} />
+              <Route path="/comercial/prevendas/gerencial/atendimento" element={<ComercialAtendimento />} />
+              <Route path="/comercial/prevendas/gerencial/weekly" element={<SdrDaily />} />
+              <Route path="/comercial/prevendas/individual" element={<PreVendasIndividual />} />
+              <Route path="/comercial/closer" element={<CloserGerencial />} />
+              <Route path="/comercial/closer/gerencial" element={<CloserGerencial />} />
+              <Route path="/comercial/closer/gerencial/oportunidades" element={<CloserOportunidades />} />
+              <Route path="/comercial/closer/gerencial/follow" element={<CloserFollow />} />
+              <Route path="/comercial/closer/gerencial/custos" element={<CloserCustos />} />
+              <Route path="/comercial/closer/gerencial/weekly" element={<CloserDaily />} />
+              <Route path="/comercial/closer/individual" element={<CloserIndividual />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
