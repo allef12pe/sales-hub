@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
+import AtendimentoFilters from "@/components/comercial/AtendimentoFilters";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
 import TempoMedioFechamentoCard from "@/components/atendimento/TempoMedioFechamentoCard";
