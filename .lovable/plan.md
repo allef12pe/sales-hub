@@ -1,87 +1,38 @@
 
 
-# Reestruturação de Rotas e Sidebar
+# Popover Menu ao Clicar no Ícone (Sidebar Collapsed)
 
-## Resumo
-Migrar toda a estrutura de `/metricas` para `/comercial`, reorganizar a sidebar com a nova hierarquia (Pré-Vendas > Gerencial/Individual, Closers > Gerencial/Individual) e criar páginas placeholder para novas rotas.
+## Problema
+Quando a sidebar está minimizada (modo `icon`), os subitens do menu ficam ocultos dentro de `CollapsibleContent` e não há como acessá-los.
 
-## 1. Rotas (`src/App.tsx`)
+## Solução
+Quando `collapsed === true`, substituir o `Collapsible` por um **Popover** (ou `DropdownMenu`) que abre ao clicar no ícone. O popover exibe a árvore completa de subitens no estilo da imagem de referência: fundo escuro, texto claro, com a hierarquia visível.
 
-**Remover**:
-- `/metricas/closer/metricas` (e import de `CloserMetricas`)
-- `/metricas/sdr/metricas` (e import de `SdrMetricas`)
+## Alterações em `src/components/AppSidebar.tsx`
 
-**Alterar path** (manter componente):
-| Rota antiga | Rota nova |
-|---|---|
-| `/metricas` | `/comercial` |
-| `/metricas/gerencial` | `/comercial/prevendas` |
-| `/metricas/gerencial/leads` | `/comercial/prevendas/gerencial/leads` |
-| `/metricas/gerencial/atendimento` | `/comercial/prevendas/gerencial/atendimento` |
-| `/metricas/gerencial/custos` | `/comercial/prevendas/gerencial/custos` |
-| `/metricas/sdr/daily` | `/comercial/prevendas/gerencial/weekly` |
-| `/metricas/closer/daily` | `/comercial/closer/gerencial/weekly` |
+### Para o item "Comercial" (quando collapsed):
+- Envolver o `SidebarMenuButton` com ícone `BarChart3` em um `Popover` (de `@/components/ui/popover`)
+- O `PopoverContent` renderiza a árvore de navegação completa:
+  - Título "DASHBOARDS" (ou "COMERCIAL") em uppercase como label
+  - Links: Pré-Vendas > Gerencial (Métricas de Leads, Atendimento, Custos, Weekly) + Individual
+  - Links: Closers > Gerencial (Oportunidades, Follow, Custos, Weekly) + Individual
+- Ao clicar em qualquer link, o popover fecha e navega para a rota
 
-**Criar** (placeholder "em desenvolvimento"):
-| Rota | Componente novo |
-|---|---|
-| `/comercial/prevendas/gerencial` | `PreVendasGerencial.tsx` |
-| `/comercial/prevendas/individual` | `PreVendasIndividual.tsx` |
-| `/comercial/closer/gerencial` | `CloserGerencial.tsx` |
-| `/comercial/closer/gerencial/oportunidades` | `CloserOportunidades.tsx` |
-| `/comercial/closer/gerencial/follow` | `CloserFollow.tsx` |
-| `/comercial/closer/gerencial/custos` | `CloserCustos.tsx` |
-| `/comercial/closer/individual` | `CloserIndividual.tsx` |
+### Para o item "Home" (quando collapsed):
+- Já funciona via tooltip, sem mudança necessária
 
-**Excluir arquivos**: `src/pages/CloserMetricas.tsx`, `src/pages/SdrMetricas.tsx`
-
-## 2. Sidebar (`src/components/AppSidebar.tsx`)
-
-Nova hierarquia (substituindo a atual):
-
-```text
-Home
-Comercial (icon: BarChart3)
-  ├── Pré-Vendas
-  │   ├── Gerencial
-  │   │   ├── Métricas de Leads
-  │   │   ├── Métricas de Atendimento
-  │   │   ├── Custos
-  │   │   └── Weekly
-  │   └── Individual
-  └── Closers (CLOSER_ROLES)
-      ├── Gerencial
-      │   ├── Métricas de Oportunidades
-      │   ├── Métricas de Follow
-      │   ├── Custos
-      │   └── Weekly
-      └── Individual
+### Lógica condicional:
+```
+if (collapsed) → renderiza Popover com menu completo
+else → renderiza Collapsible (comportamento atual)
 ```
 
-Atualizar variáveis de detecção de rota ativa:
-- `isDashboardActive` → `pathname.startsWith("/comercial")`
-- `isPreVendasActive` → `pathname.startsWith("/comercial/prevendas")`
-- `isPreVendasGerencialActive` → `pathname.startsWith("/comercial/prevendas/gerencial")`
-- `isCloserActive` → `pathname.startsWith("/comercial/closer")`
-- `isCloserGerencialActive` → `pathname.startsWith("/comercial/closer/gerencial")`
-
-Renomear label "Métricas" → "Comercial", "Gerencial" → "Pré-Vendas", "SDR" → removido (absorvido por Pré-Vendas).
-
-Pré-Vendas visível para `DASHBOARD_ROLES` (ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER). Closers visível para `CLOSER_ROLES` (ADMIN, CLOSER_LEADER).
-
-## 3. Novas páginas placeholder
-
-Criar 7 arquivos em `src/pages/` seguindo o padrão existente (ícone + título + "Em desenvolvimento"):
-- `PreVendasGerencial.tsx`
-- `PreVendasIndividual.tsx`
-- `CloserGerencial.tsx` (substituindo o antigo `CloserMetricas.tsx`)
-- `CloserOportunidades.tsx`
-- `CloserFollow.tsx`
-- `CloserCustos.tsx`
-- `CloserIndividual.tsx`
+### Estilo do Popover:
+- `side="right"`, `align="start"`, `sideOffset={8}`
+- Background escuro (`bg-sidebar`), texto `text-sidebar-foreground`
+- Itens com hover, padding e indentação para refletir hierarquia
+- Labels de seção em `text-[10px] uppercase tracking-widest text-muted-foreground`
 
 ## Arquivos
-- **Editar**: `src/App.tsx`, `src/components/AppSidebar.tsx`
-- **Criar**: 7 páginas placeholder listadas acima
-- **Excluir**: `src/pages/CloserMetricas.tsx`, `src/pages/SdrMetricas.tsx`
+- **Editar**: `src/components/AppSidebar.tsx`
 
