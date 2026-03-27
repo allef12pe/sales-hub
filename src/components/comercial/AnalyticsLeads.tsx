@@ -87,6 +87,7 @@ const AnalyticsLeads = () => {
                   {NOVOS_LEADS.map((row) => (
                     <TableRow key={row.periodo} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
+                      <TableCell className="text-xs py-3 font-bold text-foreground">{row.mql1 + row.mql2 + row.mql3 + row.qualificado + row.desqualificado}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql1}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql2}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql3}</TableCell>
