@@ -8,7 +8,7 @@ import SeasonalityHeatmap from "@/components/comercial/SeasonalityHeatmap";
 import TopCampaigns from "@/components/comercial/TopCampaigns";
 import RevenueDonut from "@/components/comercial/RevenueDonut";
 import AnalyticsLeads from "@/components/comercial/AnalyticsLeads";
-import ComparacaoPaineis from "@/components/comercial/ComparacaoPaineis";
+import ComparacaoPaineis, { type ComparableMetric } from "@/components/comercial/ComparacaoPaineis";
 
 const KPIS = [
   { title: "Leads no Período", value: "12.482", subtitle: "vs. 10.230 anterior", change: "+22%", changeType: "positive" as const, borderColor: "border-t-primary" },
@@ -16,6 +16,59 @@ const KPIS = [
   { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive" as const, borderColor: "border-t-blue-500" },
   { title: "Receita Média", value: "R$ 45k", subtitle: "Por lead convertido", change: "-3%", changeType: "negative" as const, borderColor: "border-t-purple-500" },
   { title: "Taxa de Descarte", value: "24,8%", subtitle: "Leads descartados", change: "-1,2pp", changeType: "positive" as const, borderColor: "border-t-accent" },
+];
+
+const LEADS_METRICS: ComparableMetric[] = [
+  {
+    key: "leads_periodo", label: "Leads no Período", type: "number",
+    panelAData: [{ name: "Sem 1", value: 3200 }, { name: "Sem 2", value: 2800 }, { name: "Sem 3", value: 3500 }, { name: "Sem 4", value: 2982 }],
+    panelBData: [{ name: "Sem 1", value: 2600 }, { name: "Sem 2", value: 2900 }, { name: "Sem 3", value: 2400 }, { name: "Sem 4", value: 2330 }],
+  },
+  {
+    key: "taxa_sucesso", label: "Taxa de Sucesso", type: "percentage",
+    panelAData: [{ name: "Sem 1", value: 18.2 }, { name: "Sem 2", value: 19.1 }, { name: "Sem 3", value: 17.8 }, { name: "Sem 4", value: 18.9 }],
+    panelBData: [{ name: "Sem 1", value: 15.4 }, { name: "Sem 2", value: 16.2 }, { name: "Sem 3", value: 14.9 }, { name: "Sem 4", value: 16.8 }],
+  },
+  {
+    key: "taxa_sql", label: "Taxa SQL", type: "percentage",
+    panelAData: [{ name: "Sem 1", value: 32.5 }, { name: "Sem 2", value: 31.8 }, { name: "Sem 3", value: 33.2 }, { name: "Sem 4", value: 30.9 }],
+    panelBData: [{ name: "Sem 1", value: 28.1 }, { name: "Sem 2", value: 29.4 }, { name: "Sem 3", value: 27.6 }, { name: "Sem 4", value: 30.1 }],
+  },
+  {
+    key: "receita_media", label: "Receita Média", type: "currency",
+    panelAData: [{ name: "Sem 1", value: 45000 }, { name: "Sem 2", value: 42000 }, { name: "Sem 3", value: 48000 }, { name: "Sem 4", value: 44000 }],
+    panelBData: [{ name: "Sem 1", value: 38000 }, { name: "Sem 2", value: 41000 }, { name: "Sem 3", value: 39000 }, { name: "Sem 4", value: 40000 }],
+  },
+  {
+    key: "taxa_descarte", label: "Taxa de Descarte", type: "percentage",
+    panelAData: [{ name: "Sem 1", value: 24.1 }, { name: "Sem 2", value: 25.3 }, { name: "Sem 3", value: 23.8 }, { name: "Sem 4", value: 25.0 }],
+    panelBData: [{ name: "Sem 1", value: 28.5 }, { name: "Sem 2", value: 27.1 }, { name: "Sem 3", value: 29.4 }, { name: "Sem 4", value: 26.8 }],
+  },
+  {
+    key: "mql1", label: "MQL1", type: "number",
+    panelAData: [{ name: "Sem 1", value: 1800 }, { name: "Sem 2", value: 1650 }, { name: "Sem 3", value: 1920 }, { name: "Sem 4", value: 1780 }],
+    panelBData: [{ name: "Sem 1", value: 1500 }, { name: "Sem 2", value: 1400 }, { name: "Sem 3", value: 1620 }, { name: "Sem 4", value: 1550 }],
+  },
+  {
+    key: "mql2", label: "MQL2", type: "number",
+    panelAData: [{ name: "Sem 1", value: 950 }, { name: "Sem 2", value: 880 }, { name: "Sem 3", value: 1020 }, { name: "Sem 4", value: 910 }],
+    panelBData: [{ name: "Sem 1", value: 780 }, { name: "Sem 2", value: 820 }, { name: "Sem 3", value: 750 }, { name: "Sem 4", value: 800 }],
+  },
+  {
+    key: "mql3", label: "MQL3", type: "number",
+    panelAData: [{ name: "Sem 1", value: 420 }, { name: "Sem 2", value: 380 }, { name: "Sem 3", value: 460 }, { name: "Sem 4", value: 400 }],
+    panelBData: [{ name: "Sem 1", value: 350 }, { name: "Sem 2", value: 320 }, { name: "Sem 3", value: 390 }, { name: "Sem 4", value: 360 }],
+  },
+  {
+    key: "classificados", label: "Classificados", type: "number",
+    panelAData: [{ name: "Sem 1", value: 8575 }, { name: "Sem 2", value: 7900 }, { name: "Sem 3", value: 9100 }, { name: "Sem 4", value: 8200 }],
+    panelBData: [{ name: "Sem 1", value: 7200 }, { name: "Sem 2", value: 6800 }, { name: "Sem 3", value: 7500 }, { name: "Sem 4", value: 7100 }],
+  },
+  {
+    key: "desclassificados", label: "Desclassificados", type: "number",
+    panelAData: [{ name: "Sem 1", value: 3200 }, { name: "Sem 2", value: 3500 }, { name: "Sem 3", value: 2900 }, { name: "Sem 4", value: 3100 }],
+    panelBData: [{ name: "Sem 1", value: 3800 }, { name: "Sem 2", value: 4100 }, { name: "Sem 3", value: 3600 }, { name: "Sem 4", value: 3900 }],
+  },
 ];
 
 const ComercialLeads = () => {
@@ -66,7 +119,7 @@ const ComercialLeads = () => {
       filtersContent={<LeadsFilters />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
-      comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} />}
+      comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} availableMetrics={LEADS_METRICS} />}
     />
   );
 };
