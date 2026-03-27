@@ -30,8 +30,19 @@ interface VolumeChartProps {
   isLoading?: boolean;
 }
 
+function getFilteredValue(d: LeadsByDate, filters: string[]): number {
+  if (filters.length === 0) return Number(d.total);
+  let sum = 0;
+  if (filters.includes("MQL1")) sum += Number(d.mql1);
+  if (filters.includes("MQL2")) sum += Number(d.mql2);
+  if (filters.includes("MQL3")) sum += Number(d.mql3);
+  if (filters.includes("Qualificado")) sum += Number(d.mql1) + Number(d.mql2) + Number(d.mql3);
+  if (filters.includes("Desqualificado")) sum += Number(d.descarte);
+  return sum;
+}
+
 const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
-  const [activeFilters, setActiveFilters] = useState<string[]>(["Qualificado"]);
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [granularity, setGranularity] = useState<Granularity>("Dia");
 
   const data = useMemo(() => {
@@ -40,7 +51,7 @@ const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
     if (granularity === "Dia") {
       return byDate.map((d) => ({
         label: format(new Date(d.date), "dd/MM"),
-        value: Number(d.total),
+        value: getFilteredValue(d, activeFilters),
       }));
     }
 
@@ -51,11 +62,11 @@ const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
         granularity === "Semana"
           ? format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")
           : format(startOfMonth(dateObj), "MMM", { locale: ptBR });
-      grouped.set(key, (grouped.get(key) ?? 0) + Number(d.total));
+      grouped.set(key, (grouped.get(key) ?? 0) + getFilteredValue(d, activeFilters));
     });
 
     return Array.from(grouped.entries()).map(([label, value]) => ({ label, value }));
-  }, [byDate, granularity]);
+  }, [byDate, granularity, activeFilters]);
 
   const toggleFilter = (f: string) => {
     setActiveFilters((prev) =>
