@@ -246,6 +246,7 @@ export function AppSidebar() {
               <img src={logoFull} alt="12P" className="h-8 object-contain" />
             )}
           </div>
+          <Separator className="mt-2" />
         </SidebarHeader>
 
         <SidebarContent>
