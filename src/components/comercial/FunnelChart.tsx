@@ -153,10 +153,10 @@ const FunnelChart = ({ data, isLoading }: FunnelChartProps) => {
 
         <div className="flex justify-between mt-4 px-2">
           <p className="text-[10px] text-muted-foreground">
-            Ciclo médio: <span className="text-foreground font-bold">—</span>
+            Pior etapa: <span className="text-destructive font-bold">{worstStage ? `${worstStage.from} → ${worstStage.to}` : "—"}</span>
           </p>
           <p className="text-[10px] text-muted-foreground">
-            Melhor etapa: <span className="text-primary font-bold">—</span>
+            Melhor etapa: <span className="text-primary font-bold">{bestStage ? `${bestStage.from} → ${bestStage.to}` : "—"}</span>
           </p>
         </div>
       </CardContent>
