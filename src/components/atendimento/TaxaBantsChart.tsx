@@ -27,26 +27,26 @@ const TaxaBantsChart = () => {
   return (
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-2">
-          <div>
+        <div className="flex flex-col gap-2 mb-2">
+          <div className="flex items-start justify-between gap-2">
             <h4 className="text-sm font-bold text-foreground">Taxa de BANTs por Qualificação</h4>
-            <p className="text-[10px] text-muted-foreground">Distribuição diária de BANTs qualificados e desqualificados</p>
+            <div className="flex flex-wrap justify-end gap-0.5 shrink-0">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`text-[8px] font-bold px-2 py-0.5 rounded transition-colors whitespace-nowrap ${
+                    activeTab === tab.key
+                      ? "bg-foreground text-background"
+                      : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-1">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`text-[10px] font-bold px-3 py-1 rounded transition-colors ${
-                  activeTab === tab.key
-                    ? "bg-foreground text-background"
-                    : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <p className="text-[10px] text-muted-foreground">Distribuição diária de BANTs qualificados e desqualificados</p>
         </div>
 
         <div className="flex items-center gap-2 mb-4">
