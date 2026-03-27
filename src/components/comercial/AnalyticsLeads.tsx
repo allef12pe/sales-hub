@@ -76,7 +76,7 @@ const AnalyticsLeads = () => {
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"].map((col, i) => (
+                    {["Período", "Total de Leads", "MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"].map((col, i) => (
                       <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i === 0 ? "w-[140px]" : ""}`}>
                         {col}
                       </TableHead>
@@ -87,6 +87,7 @@ const AnalyticsLeads = () => {
                   {NOVOS_LEADS.map((row) => (
                     <TableRow key={row.periodo} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
+                      <TableCell className="text-xs py-3 font-bold text-foreground">{row.mql1 + row.mql2 + row.mql3 + row.qualificado + row.desqualificado}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql1}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql2}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.mql3}</TableCell>
