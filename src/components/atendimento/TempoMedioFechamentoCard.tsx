@@ -25,12 +25,12 @@ const TempoMedioFechamentoCard = () => {
           <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
             Tempo Médio p/ Fechamento
           </p>
-          <div className="flex gap-1">
+          <div className="flex gap-0.5">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`text-[10px] font-bold px-3 py-1 rounded transition-colors ${
+                className={`text-[8px] font-bold px-2 py-0.5 rounded transition-colors whitespace-nowrap ${
                   activeTab === tab.key
                     ? "bg-foreground text-background"
                     : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
