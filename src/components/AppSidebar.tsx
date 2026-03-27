@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/collapsible";
 
 const DASHBOARD_ROLES = ["ADMIN", "SDR_LEADER", "CLOSER_LEADER", "GROWTH_LEADER"];
+const SDR_ROLES = ["ADMIN", "SDR_LEADER"];
+const CLOSER_ROLES = ["ADMIN", "CLOSER_LEADER"];
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -56,6 +58,7 @@ export function AppSidebar() {
   const isDashboardActive = location.pathname.startsWith("/metricas");
   const isComercialActive = location.pathname.startsWith("/metricas/gerencial");
   const isSdrActive = location.pathname.startsWith("/metricas/sdr");
+  const isCloserActive = location.pathname.startsWith("/metricas/closer");
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -189,6 +192,7 @@ export function AppSidebar() {
                               </CollapsibleContent>
                             </SidebarMenuSubItem>
                           </Collapsible>
+                          {hasRole(SDR_ROLES) && (
                           <Collapsible
                             open={isSdrActive}
                             className="group/sdr"
@@ -250,6 +254,70 @@ export function AppSidebar() {
                               </CollapsibleContent>
                             </SidebarMenuSubItem>
                           </Collapsible>
+                          )}
+                          {hasRole(CLOSER_ROLES) && (
+                          <Collapsible
+                            open={isCloserActive}
+                            className="group/closer"
+                          >
+                            <SidebarMenuSubItem>
+                              <CollapsibleTrigger asChild>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <SidebarMenuSubButton
+                                      className={cn(
+                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
+                                        isCloserActive
+                                          ? "text-sidebar-foreground font-bold border-l-2 border-primary"
+                                          : "text-muted-foreground font-normal"
+                                      )}
+                                      onClick={() => navigate("/metricas/closer/metricas")}
+                                    >
+                                      <span className="flex-1 truncate">Closer</span>
+                                    </SidebarMenuSubButton>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">Closer</TooltipContent>
+                                </Tooltip>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
+                                <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton asChild className="p-0">
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <NavLink
+                                            to="/metricas/closer/metricas"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
+                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                          >
+                                            <span className="truncate">Métricas dos Closers</span>
+                                          </NavLink>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="right">Métricas dos Closers</TooltipContent>
+                                      </Tooltip>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton asChild className="p-0">
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <NavLink
+                                            to="/metricas/closer/daily"
+                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
+                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                          >
+                                            <span className="truncate">Daily</span>
+                                          </NavLink>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="right">Daily</TooltipContent>
+                                      </Tooltip>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                </SidebarMenuSub>
+                              </CollapsibleContent>
+                            </SidebarMenuSubItem>
+                          </Collapsible>
+                          )}
                         </SidebarMenuSub>
                       </CollapsibleContent>
                     </SidebarMenuItem>
