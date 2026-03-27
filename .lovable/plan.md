@@ -1,23 +1,74 @@
 
 
-# Corrigir Deslocamento de Timezone nos Gráficos
+# Integrar Meta Ads (Spend + Filtros Dinâmicos) na Página de Custos
 
-## Problema
-`new Date("2026-03-11")` interpreta como UTC midnight, que no fuso BR (UTC-3) vira 10/03 21h. O `format()` então exibe "10/03" ao invés de "11/03". Isso afeta todos os gráficos que usam datas do `byDate`.
+## Visão Geral
 
-## Causa Raiz
-Em `VolumeChart.tsx` e `SeasonalityHeatmap.tsx`, o parse `new Date(d.date)` sem sufixo de timezone desloca as datas em -1 dia.
+Copiar a edge function `meta-campaigns` do projeto Campaign Insight Hub, criar o hook `useMetaAds`, e popular os filtros de Campanha, Conjunto de Anúncios e Anúncios dinamicamente com os dados reais retornados pela Meta API. Os secrets `META_ACCESS_TOKEN` e `META_AD_ACCOUNT_ID` já existem neste projeto.
 
-## Correção
-Trocar `new Date(d.date)` por `new Date(d.date + "T00:00:00")` (ou usar `parseISO` de date-fns) em todos os componentes que consomem `LeadsByDate`:
+## Etapas
 
-### 1. `src/components/comercial/VolumeChart.tsx`
-- Linha do granularity "Dia": `new Date(d.date)` → `new Date(d.date + "T00:00:00")`
-- Linhas do agrupamento Semana/Mês: mesmo ajuste no `new Date(d.date)` dentro do `forEach`
+### 1. Criar Edge Function `meta-campaigns`
+Copiar a edge function do outro projeto (praticamente idêntica). Ela recebe `{ date_from, date_to }`, chama a Meta Graph API v21.0 no nível `ad`, pagina automaticamente, e retorna os dados agregados por `campaign_name + adset_name + ad_name` com `spend`, `impressions` e `clicks`.
 
-### 2. `src/components/comercial/SeasonalityHeatmap.tsx`
-- Qualquer `new Date(d.date)` → `new Date(d.date + "T00:00:00")`
+- **Arquivo**: `supabase/functions/meta-campaigns/index.ts`
 
-## Impacto
-Nenhuma mudança de backend. Apenas 2 arquivos frontend. Todos os labels de data passarão a exibir o dia correto.
+### 2. Criar Hook `useMetaAds`
+Adaptar o hook do outro projeto. Usa `supabase.functions.invoke('meta-campaigns')` com react-query. Retorna `MetaAdRow[]` com `campaign_name`, `adset_name`, `ad_name`, `spend`, `impressions`, `clicks`.
+
+- **Arquivo**: `src/hooks/useMetaAds.ts`
+
+### 3. Atualizar `CustosFilters` com Filtros Dinâmicos
+O componente passará a receber os dados da Meta e o período do `PeriodFilter`. Os selects de Campanha, Conjunto e Anúncio serão populados dinamicamente a partir dos nomes distintos retornados pela API. A seleção de Conjunto filtra os Anúncios disponíveis (cascata).
+
+Estado gerenciado:
+- `dateRange` (do PeriodFilter)
+- `selectedCampanha`
+- `selectedConjunto`
+- `selectedAnuncio`
+- `selectedCloser` (mantém mock por enquanto)
+
+Props de saída via callback `onChange` para o componente pai.
+
+- **Arquivo**: `src/components/comercial/CustosFilters.tsx`
+
+### 4. Atualizar `ComercialCustos` (página)
+A página passa a:
+1. Manter o estado dos filtros (período, campanha, conjunto, anúncio)
+2. Chamar `useMetaAds(dateFrom, dateTo)`
+3. Passar os dados filtrados da Meta e o spend total para os componentes filhos como props
+4. Os cards e gráficos ainda exibem dados mock nos valores de leads/wons, mas agora recebem o `totalSpend` real para quando forem integrados
+
+- **Arquivo**: `src/pages/ComercialCustos.tsx`
+
+## Fluxo de Dados
+
+```text
+PeriodFilter (dateRange)
+       │
+       ▼
+useMetaAds(dateFrom, dateTo) → MetaAdRow[]
+       │
+       ├─► CustosFilters: popula selects de Campanha/Conjunto/Anúncio
+       │
+       └─► filteredAds (aplicando filtros selecionados)
+              │
+              ├─► totalSpend = sum(filteredAds.spend)
+              ├─► spendByCampaign = group by campaign_name
+              ├─► spendByAdset = group by adset_name
+              └─► spendByAd = group by ad_name
+```
+
+## Arquivos Modificados/Criados
+| Arquivo | Ação |
+|---------|------|
+| `supabase/functions/meta-campaigns/index.ts` | Criar (cópia do outro projeto) |
+| `src/hooks/useMetaAds.ts` | Criar |
+| `src/components/comercial/CustosFilters.tsx` | Editar (filtros dinâmicos) |
+| `src/pages/ComercialCustos.tsx` | Editar (orquestrar estado + hook) |
+
+## Observações
+- Os cards (ROAS, Faturamento, Ticket Médio) e gráficos continuam com dados mock por enquanto — esta etapa foca em trazer o spend e popular os filtros
+- O filtro "Closer" permanece com dados mock (não vem da Meta)
+- Os secrets `META_ACCESS_TOKEN` e `META_AD_ACCOUNT_ID` já estão configurados
 
