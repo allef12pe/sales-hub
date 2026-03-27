@@ -110,7 +110,7 @@ const DonutPanel = ({ title, data, colors, filters }: DonutPanelProps) => {
 
 /* ── Main Component ── */
 
-const ComparacaoPaineis = () => {
+const ComparacaoPaineis = ({ panelFilters }: { panelFilters?: ReactNode }) => {
   const [metrica, setMetrica] = useState("qualificadas");
 
   const COLORS_A: [string, string] = ["hsl(var(--primary))", "hsl(var(--muted-foreground) / 0.4)"];
