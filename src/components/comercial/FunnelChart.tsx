@@ -38,21 +38,24 @@ const FunnelChart = () => {
                     key={stage.label}
                     className={`${stage.flex} ${stage.bg} flex flex-col justify-center items-center text-center p-2 ${!isLast ? "border-r border-background/50" : ""}`}
                     style={{
-                      clipPath: i > 0 && !isLast
-                        ? "polygon(8% 0, 100% 0, 92% 50%, 100% 100%, 8% 100%, 0% 50%)"
-                        : i === 0
-                          ? "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%)"
-                          : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
+                      clipPath:
+                        i > 0 && !isLast
+                          ? "polygon(8% 0, 100% 0, 92% 50%, 100% 100%, 8% 100%, 0% 50%)"
+                          : i === 0
+                            ? "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%)"
+                            : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
                     }}
                   >
-                    <span className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}>
+                    <span
+                      className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}
+                    >
                       {stage.label}
                     </span>
-                    <span className={`text-lg font-black text-foreground`}>
-                      {stage.value}
-                    </span>
+                    <span className={`text-lg font-black text-foreground`}>{stage.value}</span>
                     {stage.pct && (
-                      <span className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}>
+                      <span
+                        className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}
+                      >
                         {stage.pct}
                       </span>
                     )}
@@ -78,16 +81,16 @@ const FunnelChart = () => {
                     className={`${stage.bg} flex items-center justify-center gap-1.5 py-2.5 rounded-sm`}
                     style={{
                       width: VERTICAL_WIDTHS[i],
-                      clipPath: isLast
-                        ? "polygon(4% 0, 96% 0, 100% 100%, 0 100%)"
-                        : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
+                      clipPath: "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
                     }}
                   >
                     <span className={`text-sm font-black ${useWhiteText ? "text-white" : "text-foreground"}`}>
                       {stage.value}
                     </span>
                     {stage.pct && (
-                      <span className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}>
+                      <span
+                        className={`text-[9px] font-bold ${useWhiteText ? "text-white/70" : "text-muted-foreground"}`}
+                      >
                         {stage.pct}
                       </span>
                     )}
