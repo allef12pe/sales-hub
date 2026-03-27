@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
+import { TextColumnFilter, NumericColumnFilter } from "@/components/comercial/ColumnFilters";
 const RESULTADO_GERAL = [
   { sdr: "Alex Thompson", newLeads: 45, tentativas: 120, semResposta: 30, lixeira: 5, repescagem: 8, vaiAgendar: 12, ra: 10, rr: 7, vaiFechar: 4, won: 2 },
   { sdr: "Sarah Miller", newLeads: 38, tentativas: 95, semResposta: 22, lixeira: 3, repescagem: 6, vaiAgendar: 15, ra: 12, rr: 9, vaiFechar: 5, won: 3 },
