@@ -1,16 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-
-const DATA = [
-  { dia: "SEG", ra: 45, noshow: 12, rr: 38 },
-  { dia: "TER", ra: 52, noshow: 15, rr: 42 },
-  { dia: "QUA", ra: 68, noshow: 18, rr: 55 },
-  { dia: "QUI", ra: 72, noshow: 20, rr: 58 },
-  { dia: "SEX", ra: 85, noshow: 22, rr: 65 },
-  { dia: "SAB", ra: 30, noshow: 8, rr: 22 },
-  { dia: "DOM", ra: 15, noshow: 5, rr: 10 },
-];
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "ra" | "noshow" | "rr";
 
@@ -20,9 +10,26 @@ const TABS: { key: Tab; label: string; color: string }[] = [
   { key: "rr", label: "RR", color: "#22c55e" },
 ];
 
-const TaxasConversaoChart = () => {
+interface Props {
+  leadsTotal?: number;
+  raTotal?: number;
+  noshowTotal?: number;
+  rrTotal?: number;
+  isLoading?: boolean;
+}
+
+const TaxasConversaoChart = ({ leadsTotal = 0, raTotal = 0, noshowTotal = 0, rrTotal = 0, isLoading }: Props) => {
   const [activeTab, setActiveTab] = useState<Tab>("ra");
   const active = TABS.find((t) => t.key === activeTab)!;
+
+  const values: Record<Tab, number> = {
+    ra: raTotal,
+    noshow: noshowTotal,
+    rr: rrTotal,
+  };
+
+  const count = values[activeTab];
+  const pct = leadsTotal > 0 ? ((count / leadsTotal) * 100).toFixed(1) : "0.0";
 
   return (
     <Card className="bg-card border-border/30">
@@ -30,7 +37,7 @@ const TaxasConversaoChart = () => {
         <div className="flex items-center justify-between mb-2">
           <div>
             <h4 className="text-sm font-bold text-foreground">Taxas de Conversão</h4>
-            <p className="text-[10px] text-muted-foreground">Volume diário de conversões por categoria</p>
+            <p className="text-[10px] text-muted-foreground">Conversão por categoria vs Leads totais</p>
           </div>
           <div className="flex gap-1">
             {TABS.map((tab) => (
@@ -49,32 +56,22 @@ const TaxasConversaoChart = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 mb-4">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: active.color }}
-          />
-          <span className="text-[10px] text-muted-foreground">Quantidade (Total)</span>
-        </div>
-
-        <div className="h-[200px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={DATA} barSize={18}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-              <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "#a1a1a1" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: "#a1a1a1" }} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: 8,
-                  fontSize: 11,
-                }}
+        {isLoading ? (
+          <Skeleton className="h-[200px] w-full" />
+        ) : (
+          <div className="flex flex-col items-center justify-center h-[200px] gap-3">
+            <span className="text-5xl font-black" style={{ color: active.color }}>{pct}%</span>
+            <p className="text-xs text-muted-foreground">
+              {count.toLocaleString("pt-BR")} {active.label} / {leadsTotal.toLocaleString("pt-BR")} Leads
+            </p>
+            <div className="w-full max-w-xs h-2 bg-muted/20 rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{ width: `${Math.min(Number(pct), 100)}%`, backgroundColor: active.color }}
               />
-              <Bar dataKey={activeTab} fill={active.color} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

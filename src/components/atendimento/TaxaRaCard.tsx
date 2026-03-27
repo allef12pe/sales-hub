@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "new_lead" | "bant";
 
@@ -8,14 +9,18 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "bant", label: "BANT" },
 ];
 
-const DATA: Record<Tab, { value: string; delta: string }> = {
-  new_lead: { value: "24.5%", delta: "~3%" },
-  bant: { value: "31.2%", delta: "~5%" },
-};
+interface Props {
+  leadsTotal?: number;
+  bantTotal?: number;
+  raTotal?: number;
+  isLoading?: boolean;
+}
 
-const TaxaRaCard = () => {
+const TaxaRaCard = ({ leadsTotal = 0, bantTotal = 0, raTotal = 0, isLoading }: Props) => {
   const [activeTab, setActiveTab] = useState<Tab>("new_lead");
-  const current = DATA[activeTab];
+
+  const base = activeTab === "new_lead" ? leadsTotal : bantTotal;
+  const pct = base > 0 ? ((raTotal / base) * 100).toFixed(1) : "0.0";
 
   return (
     <Card className="bg-card border-border/30">
@@ -40,13 +45,18 @@ const TaxaRaCard = () => {
             ))}
           </div>
         </div>
-        <div className="flex items-baseline gap-3 mb-1">
-          <span className="text-3xl font-black text-foreground">{current.value}</span>
-          <span className="text-xs text-primary font-semibold">{current.delta}</span>
-        </div>
-        <p className="text-[10px] text-muted-foreground">
-          Conversão baseada em Leads Qualificados
-        </p>
+        {isLoading ? (
+          <Skeleton className="h-9 w-24" />
+        ) : (
+          <>
+            <div className="flex items-baseline gap-3 mb-1">
+              <span className="text-3xl font-black text-foreground">{pct}%</span>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              {raTotal.toLocaleString("pt-BR")} RA / {base.toLocaleString("pt-BR")} {activeTab === "new_lead" ? "Leads" : "BANTs"}
+            </p>
+          </>
+        )}
       </CardContent>
     </Card>
   );

@@ -1,35 +1,38 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type Tab = "new_lead" | "criacao";
+interface Props {
+  avgHours?: number;
+  isLoading?: boolean;
+}
 
-const DATA: Record<Tab, { value: string; delta: string; desc: string }> = {
-  new_lead: { value: "1.4d", delta: "~0.2d", desc: "Redução de 14% vs mês anterior" },
-  criacao: { value: "1.1d", delta: "~0.1d", desc: "Redução de 10% vs mês anterior" },
+const formatTime = (hours: number) => {
+  if (hours >= 24) return `${(hours / 24).toFixed(1)}d`;
+  return `${hours.toFixed(1)}h`;
 };
 
-const TempoMedioAgendamentoCard = ({ activeTab = "new_lead" as Tab }: { activeTab?: Tab }) => {
-  const current = DATA[activeTab];
-
-  return (
-    <Card className="bg-card border-border/30">
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
-            AGENDAMENTO
-          </p>
-          <Clock className="h-4 w-4 text-primary" />
-        </div>
-        <div className="flex items-baseline gap-3 mb-1">
-          <span className="text-3xl font-black text-foreground">{current.value}</span>
-          <span className="text-xs text-primary font-semibold">{current.delta}</span>
-        </div>
-        <p className="text-[10px] text-muted-foreground">
-          {current.desc}
+const TempoMedioAgendamentoCard = ({ avgHours = 0, isLoading }: Props) => (
+  <Card className="bg-card border-border/30">
+    <CardContent className="p-5">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
+          AGENDAMENTO
         </p>
-      </CardContent>
-    </Card>
-  );
-};
+        <Clock className="h-4 w-4 text-primary" />
+      </div>
+      {isLoading ? (
+        <Skeleton className="h-9 w-24" />
+      ) : (
+        <>
+          <span className="text-3xl font-black text-foreground">{formatTime(avgHours)}</span>
+          <p className="text-[10px] text-muted-foreground mt-1">
+            Tempo médio da criação do lead até a RA
+          </p>
+        </>
+      )}
+    </CardContent>
+  </Card>
+);
 
 export default TempoMedioAgendamentoCard;
