@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import PeriodFilter from "./PeriodFilter";
 import {
   Select,
@@ -6,49 +7,113 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DateRange } from "react-day-picker";
+import { MetaAdRow } from "@/hooks/useMetaAds";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const CustosFilters = () => {
+export interface CustosFilterValues {
+  campanha: string;
+  conjunto: string;
+  anuncio: string;
+  closer: string;
+}
+
+interface CustosFiltersProps {
+  dateRange?: DateRange;
+  onDateRangeChange?: (range: DateRange | undefined) => void;
+  metaAds?: MetaAdRow[];
+  isLoadingMeta?: boolean;
+  filters?: CustosFilterValues;
+  onFiltersChange?: (filters: CustosFilterValues) => void;
+}
+
+const CustosFilters = ({
+  dateRange,
+  onDateRangeChange,
+  metaAds = [],
+  isLoadingMeta = false,
+  filters = { campanha: "all", conjunto: "all", anuncio: "all", closer: "all" },
+  onFiltersChange,
+}: CustosFiltersProps) => {
+  const campaigns = useMemo(
+    () => [...new Set(metaAds.map((a) => a.campaign_name))].sort(),
+    [metaAds]
+  );
+
+  const adsets = useMemo(() => {
+    const filtered =
+      filters.campanha === "all"
+        ? metaAds
+        : metaAds.filter((a) => a.campaign_name === filters.campanha);
+    return [...new Set(filtered.map((a) => a.adset_name))].sort();
+  }, [metaAds, filters.campanha]);
+
+  const ads = useMemo(() => {
+    let filtered = metaAds;
+    if (filters.campanha !== "all")
+      filtered = filtered.filter((a) => a.campaign_name === filters.campanha);
+    if (filters.conjunto !== "all")
+      filtered = filtered.filter((a) => a.adset_name === filters.conjunto);
+    return [...new Set(filtered.map((a) => a.ad_name))].sort();
+  }, [metaAds, filters.campanha, filters.conjunto]);
+
+  const update = (key: keyof CustosFilterValues, value: string) => {
+    if (!onFiltersChange) return;
+    const next = { ...filters, [key]: value };
+    // cascade reset
+    if (key === "campanha") {
+      next.conjunto = "all";
+      next.anuncio = "all";
+    }
+    if (key === "conjunto") {
+      next.anuncio = "all";
+    }
+    onFiltersChange(next);
+  };
+
+  const renderSelect = (
+    label: string,
+    options: string[],
+    value: string,
+    key: keyof CustosFilterValues
+  ) => (
+    <Select value={value} onValueChange={(v) => update(key, v)}>
+      <SelectTrigger className="w-[180px] h-9 text-xs">
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">Todas</SelectItem>
+        {options.map((opt) => (
+          <SelectItem key={opt} value={opt}>
+            {opt}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PeriodFilter />
+      <PeriodFilter value={dateRange} onChange={onDateRangeChange} />
 
-      <Select defaultValue="all">
-        <SelectTrigger className="w-[160px] h-9 text-xs">
-          <SelectValue placeholder="Campanha" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todas as Campanhas</SelectItem>
-          <SelectItem value="inbound-linkedin">Inbound LinkedIn</SelectItem>
-          <SelectItem value="outbound-email">Outbound Email</SelectItem>
-          <SelectItem value="paid-search">Paid Search</SelectItem>
-        </SelectContent>
-      </Select>
+      {isLoadingMeta ? (
+        <>
+          <Skeleton className="w-[180px] h-9 rounded-md" />
+          <Skeleton className="w-[180px] h-9 rounded-md" />
+          <Skeleton className="w-[180px] h-9 rounded-md" />
+        </>
+      ) : (
+        <>
+          {renderSelect("Campanha", campaigns, filters.campanha, "campanha")}
+          {renderSelect("Conjunto de Anúncios", adsets, filters.conjunto, "conjunto")}
+          {renderSelect("Anúncios", ads, filters.anuncio, "anuncio")}
+        </>
+      )}
 
-      <Select defaultValue="all">
-        <SelectTrigger className="w-[160px] h-9 text-xs">
-          <SelectValue placeholder="Conjunto de Anúncios" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos</SelectItem>
-          <SelectItem value="conjunto-a">Conjunto A</SelectItem>
-          <SelectItem value="conjunto-b">Conjunto B</SelectItem>
-          <SelectItem value="conjunto-c">Conjunto C</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select defaultValue="all">
-        <SelectTrigger className="w-[160px] h-9 text-xs">
-          <SelectValue placeholder="Anúncios" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos</SelectItem>
-          <SelectItem value="anuncio-1">Anúncio 1</SelectItem>
-          <SelectItem value="anuncio-2">Anúncio 2</SelectItem>
-          <SelectItem value="anuncio-3">Anúncio 3</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select defaultValue="all">
+      <Select
+        value={filters.closer}
+        onValueChange={(v) => update("closer", v)}
+      >
         <SelectTrigger className="w-[160px] h-9 text-xs">
           <SelectValue placeholder="Closer" />
         </SelectTrigger>
