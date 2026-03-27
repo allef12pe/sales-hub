@@ -417,13 +417,23 @@ export function AppSidebar() {
           <Separator className="mb-1" />
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                className="hover:bg-sidebar-accent/50 text-muted-foreground"
-                onClick={() => navigate("/perfil")}
-              >
-                <User className="h-4 w-4" />
-                {!collapsed && <span className="truncate">Perfil</span>}
-              </SidebarMenuButton>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <SidebarMenuButton className="hover:bg-sidebar-accent/50 text-muted-foreground rounded-lg">
+                    <User className="h-4 w-4" />
+                    {!collapsed && <span className="truncate">Perfil</span>}
+                  </SidebarMenuButton>
+                </PopoverTrigger>
+                <PopoverContent side="top" align="start" sideOffset={8} className="w-40 p-1 bg-sidebar border-sidebar-border">
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 text-sm text-muted-foreground hover:bg-sidebar-accent/50 rounded-md px-2 py-1.5 transition-colors"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </button>
+                </PopoverContent>
+              </Popover>
             </SidebarMenuItem>
           </SidebarMenu>
           <div className="flex justify-center pt-1">
