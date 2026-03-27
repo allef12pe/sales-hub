@@ -10,6 +10,9 @@ const FUNNEL_STAGES = [
   { label: "WON", value: "1,024", pct: "70%", flex: "flex-[0.2]", bg: "bg-green-500" },
 ];
 
+// Width percentages for vertical funnel (trapezoid effect)
+const VERTICAL_WIDTHS = ["100%", "85%", "70%", "55%", "40%", "28%"];
+
 const FunnelChart = () => {
   return (
     <Card className="border-border">
@@ -23,27 +26,64 @@ const FunnelChart = () => {
           </Badge>
         </div>
 
-        <div className="relative flex items-center h-32">
-          <div className="flex w-full h-full gap-1 items-stretch">
-            {FUNNEL_STAGES.map((stage, i) => {
-              const isLast = i === FUNNEL_STAGES.length - 1;
-              const isDark = i >= 2; // darker bg → lighter text
-              return (
-                <div
-                  key={stage.label}
-                  className={`${stage.flex} ${stage.bg} flex flex-col justify-center items-center text-center p-2 ${!isLast ? "border-r border-background/50" : ""}`}
-                  style={{
-                    clipPath: i > 0 && !isLast
-                      ? "polygon(8% 0, 100% 0, 92% 50%, 100% 100%, 8% 100%, 0% 50%)"
-                      : i === 0
-                        ? "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%)"
-                        : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
-                  }}
-                >
-                  <span className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}>
-                    {stage.label}
-                  </span>
-                  <span className={`text-lg font-black ${isDark ? "text-foreground" : "text-foreground"}`}>
+        {/* Horizontal layout (md+) */}
+        <div className="hidden md:block">
+          <div className="relative flex items-center h-32">
+            <div className="flex w-full h-full gap-1 items-stretch">
+              {FUNNEL_STAGES.map((stage, i) => {
+                const isLast = i === FUNNEL_STAGES.length - 1;
+                const isDark = i >= 2;
+                return (
+                  <div
+                    key={stage.label}
+                    className={`${stage.flex} ${stage.bg} flex flex-col justify-center items-center text-center p-2 ${!isLast ? "border-r border-background/50" : ""}`}
+                    style={{
+                      clipPath: i > 0 && !isLast
+                        ? "polygon(8% 0, 100% 0, 92% 50%, 100% 100%, 8% 100%, 0% 50%)"
+                        : i === 0
+                          ? "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%)"
+                          : "polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0% 50%)",
+                    }}
+                  >
+                    <span className={`text-[10px] font-bold mb-1 ${isDark ? "text-primary-foreground" : "text-primary"}`}>
+                      {stage.label}
+                    </span>
+                    <span className={`text-lg font-black text-foreground`}>
+                      {stage.value}
+                    </span>
+                    {stage.pct && (
+                      <span className={`text-[9px] font-bold ${isLast ? "text-primary-foreground" : isDark ? "text-foreground/70" : "text-muted-foreground"}`}>
+                        {stage.pct}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Vertical funnel layout (< md) */}
+        <div className="md:hidden flex flex-col items-center gap-1">
+          {FUNNEL_STAGES.map((stage, i) => {
+            const isLast = i === FUNNEL_STAGES.length - 1;
+            const isDark = i >= 2;
+            return (
+              <div
+                key={stage.label}
+                className={`${stage.bg} flex items-center justify-between px-4 py-3 rounded-sm transition-all`}
+                style={{
+                  width: VERTICAL_WIDTHS[i],
+                  clipPath: isLast
+                    ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
+                    : "polygon(0 0, 100% 0, 96% 100%, 4% 100%)",
+                }}
+              >
+                <span className={`text-[10px] font-bold ${isDark ? "text-primary-foreground" : "text-primary"}`}>
+                  {stage.label}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-black text-foreground">
                     {stage.value}
                   </span>
                   {stage.pct && (
@@ -52,9 +92,9 @@ const FunnelChart = () => {
                     </span>
                   )}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex justify-between mt-4 px-2">
