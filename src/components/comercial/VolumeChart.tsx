@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   ChartContainer,
   ChartTooltip,
@@ -11,14 +12,38 @@ import { Area, AreaChart, XAxis, YAxis } from "recharts";
 
 const FILTERS = ["MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"];
 
-const MOCK_DATA = [
-  { day: "DAY 01", value: 120 },
-  { day: "DAY 07", value: 90 },
-  { day: "DAY 10", value: 60 },
-  { day: "DAY 14", value: 180 },
-  { day: "DAY 21", value: 320 },
-  { day: "DAY 30", value: 280 },
-];
+type Granularity = "Dia" | "Semana" | "Mês";
+
+const DATA_BY_GRANULARITY: Record<Granularity, { label: string; value: number }[]> = {
+  Dia: [
+    { label: "DAY 01", value: 120 },
+    { label: "DAY 07", value: 90 },
+    { label: "DAY 10", value: 60 },
+    { label: "DAY 14", value: 180 },
+    { label: "DAY 21", value: 320 },
+    { label: "DAY 30", value: 280 },
+  ],
+  Semana: [
+    { label: "SEM 1", value: 420 },
+    { label: "SEM 2", value: 380 },
+    { label: "SEM 3", value: 510 },
+    { label: "SEM 4", value: 460 },
+  ],
+  Mês: [
+    { label: "JAN", value: 1200 },
+    { label: "FEV", value: 980 },
+    { label: "MAR", value: 1450 },
+    { label: "ABR", value: 1100 },
+    { label: "MAI", value: 1320 },
+    { label: "JUN", value: 1180 },
+  ],
+};
+
+const PERIOD_LABELS: Record<Granularity, string> = {
+  Dia: "Últimos 30 Dias",
+  Semana: "Últimas 4 Semanas",
+  Mês: "Últimos 6 Meses",
+};
 
 const chartConfig: ChartConfig = {
   value: {
@@ -29,6 +54,9 @@ const chartConfig: ChartConfig = {
 
 const VolumeChart = () => {
   const [activeFilters, setActiveFilters] = useState<string[]>(["Qualificado"]);
+  const [granularity, setGranularity] = useState<Granularity>("Dia");
+
+  const data = useMemo(() => DATA_BY_GRANULARITY[granularity], [granularity]);
 
   const toggleFilter = (f: string) => {
     setActiveFilters((prev) =>
@@ -59,15 +87,33 @@ const VolumeChart = () => {
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Volume of New Leads
           </h3>
-          <span className="text-[10px] text-muted-foreground">Last 30 Days</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-muted-foreground">{PERIOD_LABELS[granularity]}</span>
+            <div className="flex rounded-md border border-border overflow-hidden">
+              {(["Dia", "Semana", "Mês"] as const).map((g) => (
+                <button
+                  key={g}
+                  onClick={() => setGranularity(g)}
+                  className={cn(
+                    "px-2 py-1 text-[9px] font-medium transition-colors",
+                    granularity === g
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <ChartContainer config={chartConfig} className="h-48 w-full aspect-auto">
-          <AreaChart data={MOCK_DATA} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(45, 100%, 50%)" stopOpacity={0.4} />
@@ -75,11 +121,11 @@ const VolumeChart = () => {
               </linearGradient>
             </defs>
             <XAxis
-              dataKey="day"
+              dataKey="label"
               axisLine={false}
               tickLine={false}
               tick={({ x, y, payload }: any) => {
-                const entry = MOCK_DATA.find((d) => d.day === payload.value);
+                const entry = data.find((d) => d.label === payload.value);
                 return (
                   <g transform={`translate(${x},${y})`}>
                     <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="hsl(0, 0%, 45%)">
