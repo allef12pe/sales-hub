@@ -19,11 +19,19 @@ const SHORTCUTS = [
   { label: "90d", days: 90 },
 ];
 
-const PeriodFilter = () => {
-  const [date, setDate] = useState<DateRange | undefined>({
+interface PeriodFilterProps {
+  value?: DateRange;
+  onChange?: (range: DateRange | undefined) => void;
+}
+
+const PeriodFilter = ({ value, onChange }: PeriodFilterProps) => {
+  const [internalDate, setInternalDate] = useState<DateRange | undefined>({
     from: subDays(new Date(), 30),
     to: new Date(),
   });
+
+  const date = value ?? internalDate;
+  const setDate = onChange ?? setInternalDate;
 
   const handleShortcut = (days: number) => {
     setDate({ from: subDays(new Date(), days), to: new Date() });

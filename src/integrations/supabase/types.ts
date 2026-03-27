@@ -412,6 +412,48 @@ export type Database = {
           valor: number
         }[]
       }
+      get_leads_by_date: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          date: string
+          descarte: number
+          mql1: number
+          mql2: number
+          mql3: number
+          total: number
+        }[]
+      }
+      get_leads_by_faturamento: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          count: number
+          faturamento: string
+        }[]
+      }
+      get_leads_by_hour: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          count: number
+          hour: number
+        }[]
+      }
+      get_leads_summary: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          descarte: number
+          mql1: number
+          mql2: number
+          mql3: number
+          total: number
+        }[]
+      }
+      get_leads_top_campaigns: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          campaign: string
+          count: number
+        }[]
+      }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
       get_sdr_daily_wons_count: {
         Args: { sdr_ids: number[]; target_date: string }

@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { DateRange } from "react-day-picker";
+import { subDays } from "date-fns";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import LeadsFilters from "@/components/comercial/LeadsFilters";
 import KpiCard from "@/components/comercial/KpiCard";
@@ -9,14 +12,7 @@ import TopCampaigns from "@/components/comercial/TopCampaigns";
 import RevenueDonut from "@/components/comercial/RevenueDonut";
 import AnalyticsLeads from "@/components/comercial/AnalyticsLeads";
 import ComparacaoPaineis, { type ComparableMetric } from "@/components/comercial/ComparacaoPaineis";
-
-const KPIS = [
-  { title: "Leads no Período", value: "12.482", subtitle: "vs. 10.230 anterior", change: "+22%", changeType: "positive" as const, borderColor: "border-t-primary" },
-  { title: "Taxa de Sucesso", value: "18,4%", subtitle: "Meta: 20%", change: "+2,1pp", changeType: "positive" as const, borderColor: "border-t-green-500" },
-  { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive" as const, borderColor: "border-t-blue-500" },
-  { title: "Receita Média", value: "R$ 45k", subtitle: "Por lead convertido", change: "-3%", changeType: "negative" as const, borderColor: "border-t-purple-500" },
-  { title: "Taxa de Descarte", value: "24,8%", subtitle: "Leads descartados", change: "-1,2pp", changeType: "positive" as const, borderColor: "border-t-accent" },
-];
+import { useLeadsDashboard } from "@/hooks/useLeadsDashboard";
 
 const LEADS_METRICS: ComparableMetric[] = [
   {
@@ -72,6 +68,30 @@ const LEADS_METRICS: ComparableMetric[] = [
 ];
 
 const ComercialLeads = () => {
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: subDays(new Date(), 30),
+    to: new Date(),
+  });
+
+  const { summary, byDate, byHour, byFaturamento, topCampaigns, isLoading } = useLeadsDashboard(
+    dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined
+  );
+
+  const total = summary?.total ?? 0;
+  const descarte = summary?.descarte ?? 0;
+  const mql1 = summary?.mql1 ?? 0;
+  const mql2 = summary?.mql2 ?? 0;
+  const mql3 = summary?.mql3 ?? 0;
+  const descarteRate = total > 0 ? ((descarte / total) * 100).toFixed(1) : "0";
+
+  const KPIS = [
+    { title: "Leads no Período", value: isLoading ? "..." : total.toLocaleString("pt-BR"), subtitle: "", change: undefined, changeType: "positive" as const, borderColor: "border-t-primary" },
+    { title: "Taxa de Sucesso", value: "18,4%", subtitle: "Meta: 20%", change: "+2,1pp", changeType: "positive" as const, borderColor: "border-t-green-500" },
+    { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive" as const, borderColor: "border-t-blue-500" },
+    { title: "Receita Média", value: "R$ 45k", subtitle: "Por lead convertido", change: "-3%", changeType: "negative" as const, borderColor: "border-t-purple-500" },
+    { title: "Taxa de Descarte", value: isLoading ? "..." : `${descarteRate}%`, subtitle: `${descarte.toLocaleString("pt-BR")} leads`, change: undefined, changeType: "positive" as const, borderColor: "border-t-accent" },
+  ];
+
   const dashboardContent = (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
@@ -90,7 +110,14 @@ const ComercialLeads = () => {
             <FunnelChart />
           </div>
           <div className="lg:col-span-2">
-            <ClassificationMatrix />
+            <ClassificationMatrix
+              mql1={mql1}
+              mql2={mql2}
+              mql3={mql3}
+              total={total}
+              descarte={descarte}
+              isLoading={isLoading}
+            />
           </div>
         </div>
       </div>
@@ -101,14 +128,14 @@ const ComercialLeads = () => {
           <h2 className="text-sm font-semibold text-foreground">Volume & Seasonality</h2>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <VolumeChart />
-          <SeasonalityHeatmap />
+          <VolumeChart byDate={byDate} isLoading={isLoading} />
+          <SeasonalityHeatmap byDate={byDate} byHour={byHour} isLoading={isLoading} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TopCampaigns />
-        <RevenueDonut />
+        <TopCampaigns data={topCampaigns} isLoading={isLoading} />
+        <RevenueDonut data={byFaturamento} isLoading={isLoading} />
       </div>
     </>
   );
@@ -116,7 +143,7 @@ const ComercialLeads = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Leads"
-      filtersContent={<LeadsFilters />}
+      filtersContent={<LeadsFilters dateRange={dateRange} onDateRangeChange={setDateRange} />}
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
       comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} availableMetrics={LEADS_METRICS} />}

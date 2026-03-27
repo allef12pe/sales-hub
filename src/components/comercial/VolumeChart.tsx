@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChartContainer,
   ChartTooltip,
@@ -9,41 +10,13 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Area, AreaChart, XAxis, YAxis } from "recharts";
+import { format, startOfWeek, startOfMonth } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import type { LeadsByDate } from "@/hooks/useLeadsDashboard";
 
 const FILTERS = ["MQL1", "MQL2", "MQL3", "Qualificado", "Desqualificado"];
 
 type Granularity = "Dia" | "Semana" | "Mês";
-
-const DATA_BY_GRANULARITY: Record<Granularity, { label: string; value: number }[]> = {
-  Dia: [
-    { label: "DAY 01", value: 120 },
-    { label: "DAY 07", value: 90 },
-    { label: "DAY 10", value: 60 },
-    { label: "DAY 14", value: 180 },
-    { label: "DAY 21", value: 320 },
-    { label: "DAY 30", value: 280 },
-  ],
-  Semana: [
-    { label: "SEM 1", value: 420 },
-    { label: "SEM 2", value: 380 },
-    { label: "SEM 3", value: 510 },
-    { label: "SEM 4", value: 460 },
-  ],
-  Mês: [
-    { label: "JAN", value: 1200 },
-    { label: "FEV", value: 980 },
-    { label: "MAR", value: 1450 },
-    { label: "ABR", value: 1100 },
-    { label: "MAI", value: 1320 },
-    { label: "JUN", value: 1180 },
-  ],
-};
-
-const PERIOD_LABELS: Record<Granularity, string> = {
-  Dia: "Últimos 30 Dias",
-  Semana: "Últimas 4 Semanas",
-  Mês: "Últimos 6 Meses",
-};
 
 const chartConfig: ChartConfig = {
   value: {
@@ -52,17 +25,54 @@ const chartConfig: ChartConfig = {
   },
 };
 
-const VolumeChart = () => {
+interface VolumeChartProps {
+  byDate?: LeadsByDate[];
+  isLoading?: boolean;
+}
+
+const VolumeChart = ({ byDate, isLoading }: VolumeChartProps) => {
   const [activeFilters, setActiveFilters] = useState<string[]>(["Qualificado"]);
   const [granularity, setGranularity] = useState<Granularity>("Dia");
 
-  const data = useMemo(() => DATA_BY_GRANULARITY[granularity], [granularity]);
+  const data = useMemo(() => {
+    if (!byDate || byDate.length === 0) return [];
+
+    if (granularity === "Dia") {
+      return byDate.map((d) => ({
+        label: format(new Date(d.date), "dd/MM"),
+        value: Number(d.total),
+      }));
+    }
+
+    const grouped = new Map<string, number>();
+    byDate.forEach((d) => {
+      const dateObj = new Date(d.date);
+      const key =
+        granularity === "Semana"
+          ? format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")
+          : format(startOfMonth(dateObj), "MMM", { locale: ptBR });
+      grouped.set(key, (grouped.get(key) ?? 0) + Number(d.total));
+    });
+
+    return Array.from(grouped.entries()).map(([label, value]) => ({ label, value }));
+  }, [byDate, granularity]);
 
   const toggleFilter = (f: string) => {
     setActiveFilters((prev) =>
       prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]
     );
   };
+
+  if (isLoading) {
+    return (
+      <Card className="border-border">
+        <CardContent className="p-5 space-y-4">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="border-border">
@@ -92,7 +102,6 @@ const VolumeChart = () => {
             Volume of New Leads
           </h3>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-muted-foreground">{PERIOD_LABELS[granularity]}</span>
             <div className="flex rounded-md border border-border overflow-hidden">
               {(["Dia", "Semana", "Mês"] as const).map((g) => (
                 <button
@@ -158,6 +167,10 @@ const VolumeChart = () => {
             </ChartContainer>
           </div>
         </div>
+
+        {data.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-4">Sem dados no período</p>
+        )}
       </CardContent>
     </Card>
   );
