@@ -78,7 +78,20 @@ const VolumeChart = () => {
               dataKey="day"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 10, fill: "hsl(0, 0%, 45%)" }}
+              tick={({ x, y, payload }: any) => {
+                const entry = MOCK_DATA.find((d) => d.day === payload.value);
+                return (
+                  <g transform={`translate(${x},${y})`}>
+                    <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="hsl(0, 0%, 45%)">
+                      {payload.value}
+                    </text>
+                    <text x={0} y={0} dy={24} textAnchor="middle" fontSize={9} fill="hsl(45, 100%, 50%)" fontWeight={600}>
+                      ({entry?.value ?? 0})
+                    </text>
+                  </g>
+                );
+              }}
+              height={40}
             />
             <YAxis
               axisLine={false}
