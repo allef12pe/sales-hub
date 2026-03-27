@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChartContainer,
   ChartTooltip,
@@ -8,33 +9,12 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { format, startOfWeek, startOfMonth } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import type { LeadsByDate, LeadsByHour } from "@/hooks/useLeadsDashboard";
 
 type Mode = "Horário" | "Período";
 type Granularity = "Dia" | "Semana" | "Mês";
-
-const HOURLY_DATA = Array.from({ length: 24 }, (_, i) => ({
-  label: `${String(i).padStart(2, "0")}h`,
-  value: Math.floor(Math.random() * 80 + 10),
-}));
-
-const PERIOD_DATA: Record<Granularity, { label: string; value: number }[]> = {
-  Dia: Array.from({ length: 30 }, (_, i) => ({
-    label: `D${String(i + 1).padStart(2, "0")}`,
-    value: Math.floor(Math.random() * 120 + 20),
-  })),
-  Semana: Array.from({ length: 12 }, (_, i) => ({
-    label: `SEM ${String(i + 1).padStart(2, "0")}`,
-    value: Math.floor(Math.random() * 500 + 100),
-  })),
-  Mês: [
-    { label: "JAN", value: 820 },
-    { label: "FEV", value: 640 },
-    { label: "MAR", value: 950 },
-    { label: "ABR", value: 710 },
-    { label: "MAI", value: 880 },
-    { label: "JUN", value: 760 },
-  ],
-};
 
 const chartConfig: ChartConfig = {
   value: {
@@ -43,14 +23,57 @@ const chartConfig: ChartConfig = {
   },
 };
 
-const SeasonalityHeatmap = () => {
+interface SeasonalityHeatmapProps {
+  byDate?: LeadsByDate[];
+  byHour?: LeadsByHour[];
+  isLoading?: boolean;
+}
+
+const SeasonalityHeatmap = ({ byDate, byHour, isLoading }: SeasonalityHeatmapProps) => {
   const [mode, setMode] = useState<Mode>("Horário");
   const [granularity, setGranularity] = useState<Granularity>("Dia");
 
   const data = useMemo(() => {
-    if (mode === "Horário") return HOURLY_DATA;
-    return PERIOD_DATA[granularity];
-  }, [mode, granularity]);
+    if (mode === "Horário") {
+      if (!byHour) return [];
+      return byHour.map((h) => ({
+        label: `${String(h.hour).padStart(2, "0")}h`,
+        value: Number(h.count),
+      }));
+    }
+
+    if (!byDate) return [];
+
+    if (granularity === "Dia") {
+      return byDate.map((d) => ({
+        label: format(new Date(d.date), "dd/MM"),
+        value: Number(d.total),
+      }));
+    }
+
+    const grouped = new Map<string, number>();
+    byDate.forEach((d) => {
+      const dateObj = new Date(d.date);
+      const key =
+        granularity === "Semana"
+          ? `SEM ${format(startOfWeek(dateObj, { weekStartsOn: 1 }), "dd/MM")}`
+          : format(startOfMonth(dateObj), "MMM", { locale: ptBR }).toUpperCase();
+      grouped.set(key, (grouped.get(key) ?? 0) + Number(d.total));
+    });
+
+    return Array.from(grouped.entries()).map(([label, value]) => ({ label, value }));
+  }, [mode, granularity, byDate, byHour]);
+
+  if (isLoading) {
+    return (
+      <Card className="border-border">
+        <CardContent className="p-5 space-y-4">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="border-border">
@@ -60,24 +83,24 @@ const SeasonalityHeatmap = () => {
             Seasonality Metrics
           </h3>
           <div className="flex items-center gap-2">
-            {/* Granularity toggle */}
-            <div className="flex rounded-md border border-border overflow-hidden">
-              {(["Dia", "Semana", "Mês"] as const).map((g) => (
-                <button
-                  key={g}
-                  onClick={() => setGranularity(g)}
-                  className={cn(
-                    "px-2 py-1 text-[9px] font-medium transition-colors",
-                    granularity === g
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-            {/* Mode toggle */}
+            {mode === "Período" && (
+              <div className="flex rounded-md border border-border overflow-hidden">
+                {(["Dia", "Semana", "Mês"] as const).map((g) => (
+                  <button
+                    key={g}
+                    onClick={() => setGranularity(g)}
+                    className={cn(
+                      "px-2 py-1 text-[9px] font-medium transition-colors",
+                      granularity === g
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex rounded-md border border-border overflow-hidden">
               {(["Horário", "Período"] as const).map((m) => (
                 <button
@@ -154,6 +177,10 @@ const SeasonalityHeatmap = () => {
             </ChartContainer>
           </div>
         </div>
+
+        {data.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-4">Sem dados no período</p>
+        )}
       </CardContent>
     </Card>
   );
