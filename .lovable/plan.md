@@ -1,40 +1,87 @@
-# Toggle na Seção "Tempo Médio"
 
-## Problema
 
-O toggle dentro do card "Tempo Médio p/ Fechamento" quebra o layout em tablet. 
+# Reestruturação de Rotas e Sidebar
 
-## Solução
+## Resumo
+Migrar toda a estrutura de `/metricas` para `/comercial`, reorganizar a sidebar com a nova hierarquia (Pré-Vendas > Gerencial/Individual, Closers > Gerencial/Individual) e criar páginas placeholder para novas rotas.
 
-Mover o toggle para o nível da seção (ao lado do título "Tempo Médio") e fazer com que ele controle os dados dos 3 cards simultaneamente.
+## 1. Rotas (`src/App.tsx`)
 
-## Alterações
+**Remover**:
+- `/metricas/closer/metricas` (e import de `CloserMetricas`)
+- `/metricas/sdr/metricas` (e import de `SdrMetricas`)
 
-### 1. `src/pages/ComercialAtendimento.tsx`
+**Alterar path** (manter componente):
+| Rota antiga | Rota nova |
+|---|---|
+| `/metricas` | `/comercial` |
+| `/metricas/gerencial` | `/comercial/prevendas` |
+| `/metricas/gerencial/leads` | `/comercial/prevendas/gerencial/leads` |
+| `/metricas/gerencial/atendimento` | `/comercial/prevendas/gerencial/atendimento` |
+| `/metricas/gerencial/custos` | `/comercial/prevendas/gerencial/custos` |
+| `/metricas/sdr/daily` | `/comercial/prevendas/gerencial/weekly` |
+| `/metricas/closer/daily` | `/comercial/closer/gerencial/weekly` |
 
-- Adicionar `useState<"new_lead" | "criacao">` no componente principal
-- Substituir o `SectionLabel` da seção "Tempo Médio" por um header customizado com o toggle ao lado do título (mesmo estilo minimalista: `text-[8px]`, `px-2 py-0.5`)
-- Passar `activeTab` como prop para os 3 cards de tempo
+**Criar** (placeholder "em desenvolvimento"):
+| Rota | Componente novo |
+|---|---|
+| `/comercial/prevendas/gerencial` | `PreVendasGerencial.tsx` |
+| `/comercial/prevendas/individual` | `PreVendasIndividual.tsx` |
+| `/comercial/closer/gerencial` | `CloserGerencial.tsx` |
+| `/comercial/closer/gerencial/oportunidades` | `CloserOportunidades.tsx` |
+| `/comercial/closer/gerencial/follow` | `CloserFollow.tsx` |
+| `/comercial/closer/gerencial/custos` | `CloserCustos.tsx` |
+| `/comercial/closer/individual` | `CloserIndividual.tsx` |
 
-### 2. `src/components/atendimento/TempoMedioFechamentoCard.tsx`
+**Excluir arquivos**: `src/pages/CloserMetricas.tsx`, `src/pages/SdrMetricas.tsx`
 
-- Remover o estado interno e o toggle
-- Aceitar prop `activeTab: "new_lead" | "criacao"` para selecionar os dados
-- Manter o ícone `Clock` no canto superior direito
+## 2. Sidebar (`src/components/AppSidebar.tsx`)
 
-### 3. `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
+Nova hierarquia (substituindo a atual):
 
-- Aceitar prop `activeTab: "new_lead" | "criacao"`
-- Dados mock: New Lead → `1.4d` / `~0.2d`; Criação → `1.1d` / `~0.1d`
+```text
+Home
+Comercial (icon: BarChart3)
+  ├── Pré-Vendas
+  │   ├── Gerencial
+  │   │   ├── Métricas de Leads
+  │   │   ├── Métricas de Atendimento
+  │   │   ├── Custos
+  │   │   └── Weekly
+  │   └── Individual
+  └── Closers (CLOSER_ROLES)
+      ├── Gerencial
+      │   ├── Métricas de Oportunidades
+      │   ├── Métricas de Follow
+      │   ├── Custos
+      │   └── Weekly
+      └── Individual
+```
 
-### 4. `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
+Atualizar variáveis de detecção de rota ativa:
+- `isDashboardActive` → `pathname.startsWith("/comercial")`
+- `isPreVendasActive` → `pathname.startsWith("/comercial/prevendas")`
+- `isPreVendasGerencialActive` → `pathname.startsWith("/comercial/prevendas/gerencial")`
+- `isCloserActive` → `pathname.startsWith("/comercial/closer")`
+- `isCloserGerencialActive` → `pathname.startsWith("/comercial/closer/gerencial")`
 
-- Aceitar prop `activeTab: "new_lead" | "criacao"`
-- Dados mock: New Lead → `18m` / `~3m`; Criação → `14m` / `~2m`
+Renomear label "Métricas" → "Comercial", "Gerencial" → "Pré-Vendas", "SDR" → removido (absorvido por Pré-Vendas).
+
+Pré-Vendas visível para `DASHBOARD_ROLES` (ADMIN, SDR_LEADER, CLOSER_LEADER, GROWTH_LEADER). Closers visível para `CLOSER_ROLES` (ADMIN, CLOSER_LEADER).
+
+## 3. Novas páginas placeholder
+
+Criar 7 arquivos em `src/pages/` seguindo o padrão existente (ícone + título + "Em desenvolvimento"):
+- `PreVendasGerencial.tsx`
+- `PreVendasIndividual.tsx`
+- `CloserGerencial.tsx` (substituindo o antigo `CloserMetricas.tsx`)
+- `CloserOportunidades.tsx`
+- `CloserFollow.tsx`
+- `CloserCustos.tsx`
+- `CloserIndividual.tsx`
 
 ## Arquivos
+- **Editar**: `src/App.tsx`, `src/components/AppSidebar.tsx`
+- **Criar**: 7 páginas placeholder listadas acima
+- **Excluir**: `src/pages/CloserMetricas.tsx`, `src/pages/SdrMetricas.tsx`
 
-- **Editar**: `src/pages/ComercialAtendimento.tsx`
-- **Editar**: `src/components/atendimento/TempoMedioFechamentoCard.tsx`
-- **Editar**: `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
-- **Editar**: `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
