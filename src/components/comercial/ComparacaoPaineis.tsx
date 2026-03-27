@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { ChevronDown, BarChart3 } from "lucide-react";
+import { ChevronDown, ChevronRight, BarChart3 } from "lucide-react";
 
 /* ── Types ── */
 
@@ -44,35 +45,105 @@ const MetricComparison = ({ metric, panelFilters }: MetricComparisonProps) => {
     { name: "Painel B", value: totalB, fill: "hsl(210, 100%, 60%)" },
   ];
 
+  const [isOpen, setIsOpen] = useState(true);
+
   return (
-    <Card className="border-border/30 bg-card">
-      <CardContent className="p-5 space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-foreground">{metric.label}</h4>
-          <Badge variant="outline" className="text-[10px]">
-            {diff >= 0 ? "+" : ""}{diffPercent}%
-          </Badge>
-        </div>
-
-        {/* Panels side by side */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Panel A */}
-          <div className="space-y-2">
+    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+      <Card className="border-border/30 bg-card">
+        <CollapsibleTrigger asChild>
+          <div className="flex items-center justify-between p-5 cursor-pointer hover:bg-muted/20 transition-colors rounded-t-lg">
             <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-sm bg-primary" />
-              <span className="text-xs font-bold text-primary">Painel A</span>
-              <span className="text-xs text-muted-foreground ml-auto">
-                Total: {formatValue(totalA, metric.type)}
-              </span>
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform" />
+              )}
+              <h4 className="text-sm font-semibold text-foreground">{metric.label}</h4>
             </div>
-            {panelFilters}
-            <div className="h-[160px]">
+            <Badge variant="outline" className="text-[10px]">
+              {diff >= 0 ? "+" : ""}{diffPercent}%
+            </Badge>
+          </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <CardContent className="p-5 pt-0 space-y-4">
+            {/* Panels side by side */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Panel A */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-sm bg-primary" />
+                  <span className="text-xs font-bold text-primary">Painel A</span>
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    Total: {formatValue(totalA, metric.type)}
+                  </span>
+                </div>
+                {panelFilters}
+                <div className="h-[160px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={metric.panelAData} margin={{ left: 0, right: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                      <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
+                      <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                          fontSize: "11px",
+                        }}
+                        formatter={(value: number) => [formatValue(value, metric.type), ""]}
+                      />
+                      <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Panel B */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(210, 100%, 60%)" }} />
+                  <span className="text-xs font-bold" style={{ color: "hsl(210, 100%, 60%)" }}>Painel B</span>
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    Total: {formatValue(totalB, metric.type)}
+                  </span>
+                </div>
+                {panelFilters}
+                <div className="h-[160px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={metric.panelBData} margin={{ left: 0, right: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
+                      <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
+                      <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                          fontSize: "11px",
+                        }}
+                        formatter={(value: number) => [formatValue(value, metric.type), ""]}
+                      />
+                      <Bar dataKey="value" fill="hsl(210, 100%, 60%)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Difference bar */}
+            <div className="h-[80px]">
+              <p className="text-[10px] text-muted-foreground mb-1">Diferença</p>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={metric.panelAData} margin={{ left: 0, right: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
-                  <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
+                <BarChart data={diffBarData} layout="vertical" margin={{ left: 10, right: 30 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }}
+                    tickFormatter={(v) => formatValue(v, metric.type)}
+                  />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} width={55} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
@@ -82,75 +153,18 @@ const MetricComparison = ({ metric, panelFilters }: MetricComparisonProps) => {
                     }}
                     formatter={(value: number) => [formatValue(value, metric.type), ""]}
                   />
-                  <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
+                    {diffBarData.map((entry, i) => (
+                      <Cell key={i} fill={entry.fill} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
-
-          {/* Panel B */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(210, 100%, 60%)" }} />
-              <span className="text-xs font-bold" style={{ color: "hsl(210, 100%, 60%)" }}>Painel B</span>
-              <span className="text-xs text-muted-foreground ml-auto">
-                Total: {formatValue(totalB, metric.type)}
-              </span>
-            </div>
-            {panelFilters}
-            <div className="h-[160px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={metric.panelBData} margin={{ left: 0, right: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} />
-                  <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} width={45} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px",
-                      fontSize: "11px",
-                    }}
-                    formatter={(value: number) => [formatValue(value, metric.type), ""]}
-                  />
-                  <Bar dataKey="value" fill="hsl(210, 100%, 60%)" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Difference bar */}
-        <div className="h-[80px]">
-          <p className="text-[10px] text-muted-foreground mb-1">Diferença</p>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={diffBarData} layout="vertical" margin={{ left: 10, right: 30 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.3)" horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }}
-                tickFormatter={(v) => formatValue(v, metric.type)}
-              />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} width={55} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  fontSize: "11px",
-                }}
-                formatter={(value: number) => [formatValue(value, metric.type), ""]}
-              />
-              <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
-                {diffBarData.map((entry, i) => (
-                  <Cell key={i} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </CardContent>
-    </Card>
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 };
 
