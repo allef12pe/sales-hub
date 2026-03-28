@@ -43,6 +43,15 @@ serve(async (req) => {
       limit: "500",
     });
 
+    // Second request: daily spend (aggregated across all ads)
+    const dailyParams = new URLSearchParams({
+      access_token: accessToken,
+      fields: "spend",
+      time_range: JSON.stringify({ since: date_from, until: date_to }),
+      time_increment: "1",
+      limit: "500",
+    });
+
     const url = `https://graph.facebook.com/v21.0/${accountPath}/insights?${params}`;
     const allData: any[] = [];
     let nextUrl: string | null = url;
