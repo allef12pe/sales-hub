@@ -115,6 +115,7 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
                   border: "1px solid hsl(var(--border))",
                   borderRadius: 8,
                   fontSize: 12,
+                  color: "hsl(var(--muted-foreground))",
                 }}
                 formatter={(value: number, name: string) => [fmt(value), name]}
               />
