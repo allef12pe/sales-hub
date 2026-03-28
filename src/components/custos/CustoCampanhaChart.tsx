@@ -53,7 +53,6 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
       .sort(([, a], [, b]) => a.order.localeCompare(b.order))
       .map(([label, b]) => ({
         label,
-        custoWon: b.won > 0 ? b.spend / b.won : 0,
         custoLead: b.leads > 0 ? b.spend / b.leads : 0,
         custoNoShow: b.noshow > 0 ? b.spend / b.noshow : 0,
       }));
