@@ -1,41 +1,39 @@
 
 
-# Ticket Médio — Excluir Valores de Sinal
+# Leads por Anúncio (Top 5) — Gráfico Dinâmico com Filtros
 
-## Problema
-Atualmente o Ticket Médio usa os mesmos campos de faturamento/contagem da CTE `valid_wons`, que inclui registros com `sinal = true` (quando não existe correspondente com sinal=false). Isso puxa valores parciais (ex: sinal de R$100 numa venda de R$1000) para a média, distorcendo o ticket médio para baixo.
+## Resumo
+Substituir o gráfico estático `LeadsCampanhaChart` por um componente dinâmico que:
+1. Busca dados reais da tabela `leads_formulario` agrupados por `campaign`
+2. Permite ordenar por classificação: MQL1, MQL2, MQL3, Qualificado ou Desqualificado
+3. Permite ordenar por maior ou menor quantidade
+4. Exibe Top 5 (não mais Top 15)
+5. Renomeia para "Leads por Anúncio (Top 5)"
 
-## Solução
-Adicionar uma segunda CTE `ticket_wons` na RPC `get_custos_data` que exclui completamente qualquer registro com `sinal = true`, e retornar 6 novos campos dedicados ao cálculo de ticket médio.
+## Alterações
 
-### 1. Migration — Alterar RPC `get_custos_data`
-Adicionar CTE:
-```sql
-ticket_wons AS (
-  SELECT w.valor, w.produto
-  FROM analytics.wons w
-  WHERE w.data_won >= start_date::timestamptz
-    AND w.data_won <= (end_date || 'T23:59:59')::timestamptz
-    AND (w.sinal IS NULL OR w.sinal = false)
-    AND w.valor > 0
-)
-```
+### 1. Nova RPC `get_leads_by_campaign_classified`
+Cria uma função que retorna, para cada `campaign`, a contagem de MQL1, MQL2, MQL3, qualificado (MQL1+MQL2+MQL3) e desqualificado, usando a mesma lógica de classificação das RPCs existentes. Retorna **todas** as campanhas no período (sem limite), para que a ordenação e limite sejam feitos no frontend.
 
-Adicionar 6 colunas ao retorno:
-- `ticket_fat_total`, `ticket_fat_black`, `ticket_fat_xp` (somas sem sinal)
-- `ticket_count_total`, `ticket_count_black`, `ticket_count_xp` (contagens sem sinal)
+Colunas retornadas: `campaign text, mql1 bigint, mql2 bigint, mql3 bigint, desqualificado bigint, total bigint`
 
-### 2. `src/hooks/useCustosDashboard.ts`
-Mapear os 6 novos campos na interface `CustosData`.
+### 2. Reescrever `LeadsCampanhaChart.tsx`
+- Recebe `dateRange` como prop (from/to)
+- Chama a nova RPC via `useQuery`
+- Dois selects no header:
+  - **Ordenar por**: MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado (default: Total/Qualificado)
+  - **Ordem**: Maior → Menor | Menor → Maior
+- Ordena os dados no frontend pela coluna selecionada e direção, pega os Top 5
+- Mantém o visual atual (barras horizontais empilhadas, mesmas cores)
 
-### 3. `src/pages/ComercialFunil.tsx`
-Passar os campos `ticket_*` ao `TicketMedioCard` em vez dos campos de faturamento geral.
+### 3. Atualizar `ComercialFunil.tsx`
+- Passar `dateRange` como prop ao `LeadsCampanhaChart`
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Alterar RPC `get_custos_data` — adicionar CTE `ticket_wons` e 6 campos |
-| `src/hooks/useCustosDashboard.ts` | Mapear novos campos |
-| `src/pages/ComercialFunil.tsx` | Usar campos ticket nas props do TicketMedioCard |
+| Migration SQL | Criar RPC `get_leads_by_campaign_classified` |
+| `src/components/custos/LeadsCampanhaChart.tsx` | Reescrever com dados dinâmicos e filtros |
+| `src/pages/ComercialFunil.tsx` | Passar `dateRange` ao componente |
 
