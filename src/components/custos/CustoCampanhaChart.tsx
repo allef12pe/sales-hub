@@ -69,7 +69,7 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-foreground">Custo por Campanha</h3>
+          <h3 className="text-sm font-bold text-foreground">Custo por Lead/No-Show</h3>
           <div className="flex gap-1">
             {granularities.map((g) => (
               <Badge
