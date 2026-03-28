@@ -42,7 +42,7 @@ const CustoRaRrWonChart = ({ totalSpend, raCount, rrCount, wonCount, isLoading }
                 <XAxis dataKey="name" tick={{ fill: "hsl(0,0%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "hsl(0,0%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "hsl(0,0%,7%)", border: "1px solid hsl(0,0%,14%)", borderRadius: 8, fontSize: 11 }}
+                  contentStyle={{ backgroundColor: "hsl(0,0%,7%)", border: "1px solid hsl(0,0%,14%)", borderRadius: 8, fontSize: 11, color: "hsl(0,0%,75%)" }}
                   formatter={(value: number) => fmt(value)}
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]}>
