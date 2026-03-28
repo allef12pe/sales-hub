@@ -70,6 +70,7 @@ const ComercialCustos = () => {
   const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : undefined;
 
   const { data: metaAds, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
+  const { data: custosData, isLoading: isLoadingCustos } = useCustosDashboard(dateFrom, dateTo);
 
   // Apply filters to meta ads
   const filteredAds = useMemo(() => {
@@ -103,9 +104,25 @@ const ComercialCustos = () => {
   const dashboardContent = (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <RoasCard />
-        <FaturamentoCard />
-        <TicketMedioCard />
+        <RoasCard
+          faturamentoTotal={custosData?.faturamento_total ?? 0}
+          totalSpend={totalSpend}
+          isLoading={isLoadingCustos || isLoadingMeta}
+        />
+        <FaturamentoCard
+          faturamento={custosData?.faturamento_total ?? 0}
+          metaGlobal={custosData?.meta_global ?? 0}
+          isLoading={isLoadingCustos}
+        />
+        <TicketMedioCard
+          faturamentoBlack={custosData?.faturamento_black ?? 0}
+          wonCountBlack={custosData?.won_count_black ?? 0}
+          faturamentoXp={custosData?.faturamento_xp ?? 0}
+          wonCountXp={custosData?.won_count_xp ?? 0}
+          faturamentoTotal={custosData?.faturamento_total ?? 0}
+          wonCountTotal={custosData?.won_count ?? 0}
+          isLoading={isLoadingCustos}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
