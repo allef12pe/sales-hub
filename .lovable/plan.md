@@ -1,71 +1,41 @@
 
-# Ajuste de cálculo — Agendamento e Primeiro Contato (mesmo padrão de Fechamento)
 
-## O que está acontecendo
-Hoje, na RPC `get_atendimento_data`, os cálculos:
-- `avg_lead_to_ra_hours` (Agendamento)
-- `avg_lead_to_bant_hours` (Primeiro Contato)
+# Ticket Médio — Excluir Valores de Sinal
 
-ainda filtram por `lf.created_at` (data de criação do lead).  
-Isso pode puxar registros fora da janela correta do evento e gerar distorções (inclusive valores negativos em cenários de dados inconsistentes).
+## Problema
+Atualmente o Ticket Médio usa os mesmos campos de faturamento/contagem da CTE `valid_wons`, que inclui registros com `sinal = true` (quando não existe correspondente com sinal=false). Isso puxa valores parciais (ex: sinal de R$100 numa venda de R$1000) para a média, distorcendo o ticket médio para baixo.
 
-## Plano de correção
+## Solução
+Adicionar uma segunda CTE `ticket_wons` na RPC `get_custos_data` que exclui completamente qualquer registro com `sinal = true`, e retornar 6 novos campos dedicados ao cálculo de ticket médio.
 
-### 1) Ajustar a RPC no banco (migration)
-Vou criar uma migration para substituir `public.get_atendimento_data` e aplicar o mesmo padrão que você definiu:
-
-- **Agendamento:** basear filtro em `ra.agendada_para`
-- **Primeiro Contato:** basear filtro em `b.logado_em`
-- Manter filtro por intervalo completo (`start_date` até `end_date 23:59:59`)
-- Adicionar proteção para não calcular duração negativa (`evento >= lf.created_at`)
-
-### 2) Fórmulas (seguindo seu padrão)
-Aplicar divisão por `86400` (dias) nas duas médias:
-
+### 1. Migration — Alterar RPC `get_custos_data`
+Adicionar CTE:
 ```sql
-AVG(EXTRACT(EPOCH FROM (ra.agendada_para - lf.created_at)) / 86400)
-AVG(EXTRACT(EPOCH FROM (b.logado_em - lf.created_at)) / 86400)
+ticket_wons AS (
+  SELECT w.valor, w.produto
+  FROM analytics.wons w
+  WHERE w.data_won >= start_date::timestamptz
+    AND w.data_won <= (end_date || 'T23:59:59')::timestamptz
+    AND (w.sinal IS NULL OR w.sinal = false)
+    AND w.valor > 0
+)
 ```
 
-com filtros:
+Adicionar 6 colunas ao retorno:
+- `ticket_fat_total`, `ticket_fat_black`, `ticket_fat_xp` (somas sem sinal)
+- `ticket_count_total`, `ticket_count_black`, `ticket_count_xp` (contagens sem sinal)
 
-```sql
-ra.agendada_para >= start_date::timestamptz
-AND ra.agendada_para <= (end_date||'T23:59:59')::timestamptz
-```
+### 2. `src/hooks/useCustosDashboard.ts`
+Mapear os 6 novos campos na interface `CustosData`.
 
-```sql
-b.logado_em >= start_date::timestamptz
-AND b.logado_em <= (end_date||'T23:59:59')::timestamptz
-```
+### 3. `src/pages/ComercialFunil.tsx`
+Passar os campos `ticket_*` ao `TicketMedioCard` em vez dos campos de faturamento geral.
 
-e proteção adicional:
+## Arquivos
 
-```sql
-AND ra.agendada_para >= lf.created_at
-AND b.logado_em >= lf.created_at
-```
+| Arquivo | Ação |
+|---------|------|
+| Migration SQL | Alterar RPC `get_custos_data` — adicionar CTE `ticket_wons` e 6 campos |
+| `src/hooks/useCustosDashboard.ts` | Mapear novos campos |
+| `src/pages/ComercialFunil.tsx` | Usar campos ticket nas props do TicketMedioCard |
 
-### 3) Ajustar frontend para unidade em dias
-Como os dois campos passarão a retornar **dias**, vou alinhar a camada React para não interpretar esses valores como horas:
-
-- `src/hooks/useAtendimentoDashboard.ts`  
-  atualizar mapeamento/tipagem dos campos para dias (sem quebrar a leitura da RPC)
-- `src/pages/ComercialAtendimento.tsx`  
-  repassar os campos corretos para os cards
-- `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
-- `src/components/atendimento/TempoPrimeiroContatoChart.tsx`  
-  ajustar props/formatador para exibição coerente com dias (com fallback legível para períodos menores)
-
-## Arquivos impactados
-- `supabase/migrations/<nova_migration>.sql`
-- `src/hooks/useAtendimentoDashboard.ts`
-- `src/pages/ComercialAtendimento.tsx`
-- `src/components/atendimento/TempoMedioAgendamentoCard.tsx`
-- `src/components/atendimento/TempoPrimeiroContatoChart.tsx`
-
-## Validação após aplicar
-1. Rodar filtro de período em `/comercial/prevendas/gerencial/atendimento`.
-2. Conferir que **Agendamento** e **Primeiro Contato** não aparecem negativos.
-3. Validar números com SQL manual (mesmo intervalo) para garantir aderência.
-4. Confirmar unidade visual coerente nos cards.
