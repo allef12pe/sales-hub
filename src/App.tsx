@@ -56,6 +56,7 @@ const App = () => (
               <Route path="/comercial/prevendas/gerencial" element={<PreVendasGerencial />} />
               <Route path="/comercial/prevendas/gerencial/leads" element={<ComercialLeads />} />
               <Route path="/comercial/prevendas/gerencial/custos" element={<ComercialCustos />} />
+              <Route path="/comercial/funil" element={<ComercialFunil />} />
               <Route path="/comercial/prevendas/gerencial/atendimento" element={<ComercialAtendimento />} />
               <Route path="/comercial/prevendas/gerencial/weekly" element={<SdrDaily />} />
               <Route path="/comercial/prevendas/individual" element={<PreVendasIndividual />} />
