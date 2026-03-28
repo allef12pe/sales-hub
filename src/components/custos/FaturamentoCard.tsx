@@ -26,7 +26,7 @@ const FaturamentoCard = ({ faturamento, metaGlobal, isLoading }: FaturamentoCard
             </>
           )}
         </p>
-        <div className="w-full bg-muted rounded-full h-2 mb-2">
+        <div className="w-full bg-muted rounded-full h-2 mb-2 mt-3">
           <div className="bg-primary h-2 rounded-full" style={{ width: `${pct}%` }} />
         </div>
         <span className="text-[10px] text-muted-foreground">
