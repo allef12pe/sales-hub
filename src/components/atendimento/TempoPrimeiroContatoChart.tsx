@@ -3,17 +3,16 @@ import { Timer } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface Props {
-  avgHours?: number;
+  avgDays?: number;
   isLoading?: boolean;
 }
 
-const formatTime = (hours: number) => {
-  if (hours < 1) return `${Math.round(hours * 60)}m`;
-  if (hours >= 24) return `${(hours / 24).toFixed(1)}d`;
-  return `${hours.toFixed(1)}h`;
+const formatTime = (days: number) => {
+  if (days < 1) return `${Math.round(days * 24)}h`;
+  return `${days.toFixed(1)}d`;
 };
 
-const TempoPrimeiroContatoChart = ({ avgHours = 0, isLoading }: Props) => (
+const TempoPrimeiroContatoChart = ({ avgDays = 0, isLoading }: Props) => (
   <Card className="bg-card border-border/30">
     <CardContent className="p-5">
       <div className="flex items-center justify-between mb-3">
