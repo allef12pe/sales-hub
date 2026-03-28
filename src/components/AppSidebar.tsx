@@ -299,7 +299,8 @@ export function AppSidebar() {
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                         <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                          {/* Pré-Vendas */}
+                          {/* Funil */}
+                          <SubNavLink to="/comercial/funil" label="Funil" />
                           <Collapsible open={isPreVendasActive}>
                             <SidebarMenuSubItem>
                               <CollapsibleTrigger asChild>
