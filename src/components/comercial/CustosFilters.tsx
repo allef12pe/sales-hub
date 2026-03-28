@@ -112,20 +112,22 @@ const CustosFilters = ({
         </>
       )}
 
-      <Select
-        value={filters.closer}
-        onValueChange={(v) => update("closer", v)}
-      >
-        <SelectTrigger className="w-[160px] h-9 text-xs">
-          <SelectValue placeholder="Closer" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos</SelectItem>
-          <SelectItem value="alex">Alex Thompson</SelectItem>
-          <SelectItem value="sarah">Sarah Miller</SelectItem>
-          <SelectItem value="lucas">Lucas Silva</SelectItem>
-        </SelectContent>
-      </Select>
+      {!hideCloser && (
+        <Select
+          value={filters.closer}
+          onValueChange={(v) => update("closer", v)}
+        >
+          <SelectTrigger className="w-[160px] h-9 text-xs">
+            <SelectValue placeholder="Closer" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="alex">Alex Thompson</SelectItem>
+            <SelectItem value="sarah">Sarah Miller</SelectItem>
+            <SelectItem value="lucas">Lucas Silva</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
     </div>
   );
 };
