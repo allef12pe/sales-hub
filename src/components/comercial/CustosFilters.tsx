@@ -25,6 +25,7 @@ interface CustosFiltersProps {
   isLoadingMeta?: boolean;
   filters?: CustosFilterValues;
   onFiltersChange?: (filters: CustosFilterValues) => void;
+  hideCloser?: boolean;
 }
 
 const CustosFilters = ({
