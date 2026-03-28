@@ -1,57 +1,47 @@
 
 
-# Conectar Faturamento, Ticket Médio e ROAS com Dados Reais
+# Gráfico de Barras — Custo por Campanha ao Longo do Tempo
 
-## Abordagem
+## Problema
+O componente `CustoCampanhaChart` exibe apenas valores agregados (texto). O pedido é transformá-lo em um **BarChart temporal** com granularidade (Dia/Semana/Mês), onde cada período mostra 3 barras: Custo por WON, Custo por Lead, Custo por No-Show.
 
-Criar uma RPC `get_custos_data` que retorna faturamento total, ticket médio por produto e contagem de WONs, aplicando a regra do SINAL. O ROAS será calculado no frontend dividindo o faturamento pelo `totalSpend` da Meta (já disponível via `useMetaAds`).
+## Dados Necessários (por período)
+- **Spend diário** da Meta (não disponível hoje — a edge function agrega tudo)
+- **Contagens diárias** de WONs, Leads e No-Shows do banco
 
-### Regra do SINAL (SQL)
-Para cada WON com `sinal = true`, verificar se existe outra linha da mesma `lead_id` com `sinal = false`. Se existir, ignorar a linha do sinal (o valor cheio já está contado). Se não existir, considerar o valor do sinal. Na prática, o SQL filtra com:
-```sql
-WHERE (sinal IS NULL OR sinal = false)
-   OR (sinal = true AND NOT EXISTS (
-        SELECT 1 FROM analytics.wons w2 
-        WHERE w2.lead_id = w.lead_id AND w2.sinal = false
-      ))
-```
+## Plano
 
-## Etapas
+### 1. Edge Function `meta-campaigns` — retornar spend diário
+Adicionar `time_increment: "1"` nos params da Meta API e, além do array `ads` agregado, retornar um array `daily` com `{ date, spend }`. A API da Meta já suporta isso nativamente via `time_increment`.
 
-### 1. Migration: criar RPC `get_custos_data`
-Recebe `start_date` e `end_date`. Retorna:
-- `faturamento_total` (numeric) — soma de todos os WONs válidos
-- `faturamento_black` (numeric) — soma dos WONs com `produto = 'BLACK'`
-- `faturamento_xp` (numeric) — soma dos WONs com `produto = 'XP'`
-- `won_count` (bigint) — total de WONs válidos
-- `won_count_black` (bigint) — WONs BLACK
-- `won_count_xp` (bigint) — WONs XP
-- `meta_global` (numeric) — valor da meta de `dashboard_campaigns`
+### 2. Nova RPC `get_custos_by_date`
+Retorna por dia: `date`, `won_count`, `leads_count`, `noshow_count` no período filtrado. Usa as mesmas tabelas já existentes (`wons`, `leads_formulario`, `noshow`), agrupadas por data.
 
-Ticket médio = faturamento / count (calculado no frontend).
+### 3. Hook `useMetaAds` — expor dados diários
+O hook passa a retornar `{ ads, daily }` onde `daily: { date: string, spend: number }[]`.
 
-### 2. Criar hook `useCustosDashboard`
-Chama a RPC com as datas do filtro. Retorna os valores + loading state.
+### 4. Novo hook `useCustosByDate`
+Chama a RPC `get_custos_by_date` e retorna os arrays de contagem por dia.
 
-### 3. Atualizar `FaturamentoCard`
-Recebe `faturamento`, `metaGlobal` como props. Exibe valor real e barra de progresso `faturamento / metaGlobal`.
+### 5. Componente `CustoCampanhaChart` — reescrever como BarChart
+- Toggle de granularidade: Dia / Semana / Mês (badges, mesmo padrão do VolumeChart)
+- Agrupa dados por granularidade selecionada (soma spend e contagens no bucket)
+- Calcula custo unitário: `spend / count` para cada métrica
+- 3 barras por período (WON em verde, Lead em amarelo, No-Show em vermelho)
+- Tooltip formatado em R$
+- Eixo X: label do período, Eixo Y: valor em R$
 
-### 4. Atualizar `TicketMedioCard`
-Recebe `faturamentoBlack`, `wonCountBlack`, `faturamentoXp`, `wonCountXp`, `faturamentoTotal`, `wonCountTotal`. Calcula ticket médio por produto.
-
-### 5. Atualizar `RoasCard`
-Recebe `faturamentoTotal` e `totalSpend` (da Meta). ROAS = faturamento / spend. O investimento total exibido = `totalSpend`.
-
-### 6. Atualizar `ComercialCustos`
-Chama `useCustosDashboard` com as datas do filtro e passa os valores para os 3 cards como props.
+### 6. `ComercialCustos.tsx` — passar dados de série temporal
+Passa `dailySpend` e `custosByDate` como props ao componente.
 
 ## Arquivos
+
 | Arquivo | Ação |
 |---------|------|
-| Migration | Criar RPC `get_custos_data` |
-| `src/hooks/useCustosDashboard.ts` | Criar |
-| `src/components/custos/FaturamentoCard.tsx` | Editar (props reais) |
-| `src/components/custos/TicketMedioCard.tsx` | Editar (props reais) |
-| `src/components/custos/RoasCard.tsx` | Editar (props reais) |
-| `src/pages/ComercialCustos.tsx` | Editar (orquestrar hook + props) |
+| `supabase/functions/meta-campaigns/index.ts` | Editar (adicionar `time_increment` + array `daily`) |
+| Migration SQL | Criar RPC `get_custos_by_date` |
+| `src/hooks/useMetaAds.ts` | Editar (expor `daily`) |
+| `src/hooks/useCustosByDate.ts` | Criar |
+| `src/components/custos/CustoCampanhaChart.tsx` | Reescrever (BarChart temporal + granularidade) |
+| `src/pages/ComercialCustos.tsx` | Editar (orquestrar novos hooks + props) |
 
