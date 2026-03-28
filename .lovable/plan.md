@@ -1,39 +1,44 @@
 
 
-# Leads por Anúncio (Top 5) — Gráfico Dinâmico com Filtros
+# Corrigir Fuso Horário (UTC-3) em Todas as RPCs
 
-## Resumo
-Substituir o gráfico estático `LeadsCampanhaChart` por um componente dinâmico que:
-1. Busca dados reais da tabela `leads_formulario` agrupados por `campaign`
-2. Permite ordenar por classificação: MQL1, MQL2, MQL3, Qualificado ou Desqualificado
-3. Permite ordenar por maior ou menor quantidade
-4. Exibe Top 5 (não mais Top 15)
-5. Renomeia para "Leads por Anúncio (Top 5)"
+## Problema
+As datas no banco estão em UTC+0, mas o CRM Nutshell exibe em UTC-3 (Brasília). Quando as RPCs fazem `start_date::timestamptz`, o PostgreSQL interpreta como UTC+0, causando divergência de ~3 horas nos filtros de data. Leads/wons que ocorreram às 22h em Brasília aparecem no dia seguinte.
 
-## Alterações
+## Solução
+Em todas as RPCs que filtram por data, substituir:
+- `start_date::timestamptz` → `(start_date || 'T00:00:00-03:00')::timestamptz`
+- `(end_date || 'T23:59:59')::timestamptz` → `(end_date || 'T23:59:59-03:00')::timestamptz`
 
-### 1. Nova RPC `get_leads_by_campaign_classified`
-Cria uma função que retorna, para cada `campaign`, a contagem de MQL1, MQL2, MQL3, qualificado (MQL1+MQL2+MQL3) e desqualificado, usando a mesma lógica de classificação das RPCs existentes. Retorna **todas** as campanhas no período (sem limite), para que a ordenação e limite sejam feitos no frontend.
+Isso faz o PostgreSQL interpretar o intervalo como meia-noite a 23:59 no horário de Brasília.
 
-Colunas retornadas: `campaign text, mql1 bigint, mql2 bigint, mql3 bigint, desqualificado bigint, total bigint`
+## RPCs Afetadas (10 funções)
 
-### 2. Reescrever `LeadsCampanhaChart.tsx`
-- Recebe `dateRange` como prop (from/to)
-- Chama a nova RPC via `useQuery`
-- Dois selects no header:
-  - **Ordenar por**: MQL1 | MQL2 | MQL3 | Qualificado | Desqualificado (default: Total/Qualificado)
-  - **Ordem**: Maior → Menor | Menor → Maior
-- Ordena os dados no frontend pela coluna selecionada e direção, pega os Top 5
-- Mantém o visual atual (barras horizontais empilhadas, mesmas cores)
+| Função | Filtros a corrigir |
+|--------|-------------------|
+| `get_funnel_data` | 6 subconsultas com start/end |
+| `get_atendimento_data` | ~11 subconsultas com start/end |
+| `get_custos_data` | CTE valid_wons, ticket_wons + 7 subconsultas |
+| `get_custos_by_date` | 3 CTEs (wons, leads, noshow) |
+| `get_leads_summary` | 1 WHERE |
+| `get_leads_by_date` | 1 WHERE |
+| `get_leads_by_hour` | 1 WHERE |
+| `get_leads_by_faturamento` | 1 WHERE |
+| `get_leads_top_campaigns` | 1 WHERE |
+| `get_leads_by_campaign_classified` | 1 WHERE |
+| `get_closer_wons` | 1 WHERE |
+| `get_sdr_reunioes` | usa `::date` (sem hora, sem problema) |
 
-### 3. Atualizar `ComercialFunil.tsx`
-- Passar `dateRange` como prop ao `LeadsCampanhaChart`
+## Implementação
+Uma única migration SQL que faz `DROP FUNCTION` + `CREATE OR REPLACE` para cada uma das funções afetadas, aplicando a conversão `-03:00` em todos os filtros de data.
+
+As funções `get_sdr_reunioes` e `get_sdr_daily_wons_count` usam cast `::date` sem hora, então não precisam de ajuste.
 
 ## Arquivos
 
 | Arquivo | Ação |
-|---------|------|
-| Migration SQL | Criar RPC `get_leads_by_campaign_classified` |
-| `src/components/custos/LeadsCampanhaChart.tsx` | Reescrever com dados dinâmicos e filtros |
-| `src/pages/ComercialFunil.tsx` | Passar `dateRange` ao componente |
+|--------|------|
+| Migration SQL | Recriar 11 RPCs com timezone -03:00 |
+
+Nenhum arquivo frontend precisa ser alterado — a correção é 100% no banco.
 
