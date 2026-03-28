@@ -25,7 +25,7 @@ const TempoPrimeiroContatoChart = ({ avgDays = 0, isLoading }: Props) => (
         <Skeleton className="h-9 w-24" />
       ) : (
         <>
-          <span className="text-3xl font-black text-foreground">{formatTime(avgHours)}</span>
+          <span className="text-3xl font-black text-foreground">{formatTime(avgDays)}</span>
           <p className="text-[10px] text-muted-foreground mt-1">
             Tempo médio da criação do lead até o BANT
           </p>
