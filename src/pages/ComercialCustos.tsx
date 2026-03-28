@@ -70,8 +70,12 @@ const ComercialCustos = () => {
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
   const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : undefined;
 
-  const { data: metaAds, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
+  const { data: metaResult, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
   const { data: custosData, isLoading: isLoadingCustos } = useCustosDashboard(dateFrom, dateTo);
+  const { data: custosByDate, isLoading: isLoadingByDate } = useCustosByDate(dateFrom, dateTo);
+
+  const metaAds = metaResult?.ads;
+  const dailySpend = metaResult?.daily;
 
   const filteredAds = useMemo(() => {
     if (!metaAds) return [];
