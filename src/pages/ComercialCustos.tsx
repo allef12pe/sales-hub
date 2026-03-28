@@ -12,8 +12,9 @@ import CustoLeadsQualChart from "@/components/custos/CustoLeadsQualChart";
 import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
-import { useMetaAds, type MetaAdRow } from "@/hooks/useMetaAds";
+import { useMetaAds } from "@/hooks/useMetaAds";
 import { useCustosDashboard } from "@/hooks/useCustosDashboard";
+import { useCustosByDate } from "@/hooks/useCustosByDate";
 
 const CUSTOS_METRICS: ComparableMetric[] = [
   {
@@ -69,8 +70,12 @@ const ComercialCustos = () => {
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
   const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : undefined;
 
-  const { data: metaAds, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
+  const { data: metaResult, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
   const { data: custosData, isLoading: isLoadingCustos } = useCustosDashboard(dateFrom, dateTo);
+  const { data: custosByDate, isLoading: isLoadingByDate } = useCustosByDate(dateFrom, dateTo);
+
+  const metaAds = metaResult?.ads;
+  const dailySpend = metaResult?.daily;
 
   const filteredAds = useMemo(() => {
     if (!metaAds) return [];
@@ -128,11 +133,9 @@ const ComercialCustos = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CustoCampanhaChart
-          totalSpend={totalSpend}
-          wonCount={custosData?.won_count ?? 0}
-          leadsCount={custosData?.leads_total ?? 0}
-          noshowCount={custosData?.noshow_total ?? 0}
-          isLoading={isLoading}
+          dailySpend={dailySpend ?? []}
+          custosByDate={custosByDate ?? []}
+          isLoading={isLoading || isLoadingByDate}
         />
         <CustoLeadsQualChart
           totalSpend={totalSpend}

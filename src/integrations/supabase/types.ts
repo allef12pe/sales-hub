@@ -428,6 +428,15 @@ export type Database = {
           valor: number
         }[]
       }
+      get_custos_by_date: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          date: string
+          leads_count: number
+          noshow_count: number
+          won_count: number
+        }[]
+      }
       get_custos_data: {
         Args: { end_date: string; start_date: string }
         Returns: {

@@ -10,7 +10,17 @@ export interface MetaAdRow {
   clicks: number;
 }
 
-async function fetchMetaAds(dateFrom: string, dateTo: string): Promise<MetaAdRow[]> {
+export interface MetaDailySpend {
+  date: string;
+  spend: number;
+}
+
+export interface MetaAdsResult {
+  ads: MetaAdRow[];
+  daily: MetaDailySpend[];
+}
+
+async function fetchMetaAds(dateFrom: string, dateTo: string): Promise<MetaAdsResult> {
   const { data, error } = await supabase.functions.invoke('meta-campaigns', {
     body: { date_from: dateFrom, date_to: dateTo },
   });
@@ -18,19 +28,25 @@ async function fetchMetaAds(dateFrom: string, dateTo: string): Promise<MetaAdRow
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
 
-  if (!Array.isArray(data?.ads)) {
-    console.log('[MetaAds] Unexpected response shape:', data);
-    return [];
-  }
+  const ads = Array.isArray(data?.ads)
+    ? data.ads.map((ad: any) => ({
+        campaign_name: ad.campaign_name ?? '(sem campanha)',
+        adset_name: ad.adset_name ?? '(sem conjunto)',
+        ad_name: ad.ad_name ?? '(sem anúncio)',
+        spend: Number(ad.spend ?? 0),
+        impressions: Number(ad.impressions ?? 0),
+        clicks: Number(ad.clicks ?? 0),
+      }))
+    : [];
 
-  return data.ads.map((ad: any) => ({
-    campaign_name: ad.campaign_name ?? '(sem campanha)',
-    adset_name: ad.adset_name ?? '(sem conjunto)',
-    ad_name: ad.ad_name ?? '(sem anúncio)',
-    spend: Number(ad.spend ?? 0),
-    impressions: Number(ad.impressions ?? 0),
-    clicks: Number(ad.clicks ?? 0),
-  }));
+  const daily = Array.isArray(data?.daily)
+    ? data.daily.map((d: any) => ({
+        date: d.date,
+        spend: Number(d.spend ?? 0),
+      }))
+    : [];
+
+  return { ads, daily };
 }
 
 export function useMetaAds(dateFrom: string | undefined, dateTo: string | undefined) {
