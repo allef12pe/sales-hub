@@ -12,9 +12,9 @@ export interface AtendimentoData {
   won_total: number;
   bant_com_ra: number;
   bant_sem_ra: number;
-  avg_lead_to_ra_hours: number;
+  avg_lead_to_ra_days: number;
   avg_lead_to_won_days: number;
-  avg_lead_to_bant_hours: number;
+  avg_lead_to_bant_days: number;
 }
 
 export function useAtendimentoDashboard(dateRange: DateRange | undefined) {
