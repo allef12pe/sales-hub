@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface CustosData {
   faturamento_total: number;
+  faturamento_liquido: number;
   faturamento_black: number;
   faturamento_xp: number;
   won_count: number;
@@ -30,6 +31,7 @@ async function fetchCustosData(startDate: string, endDate: string): Promise<Cust
   const row = Array.isArray(data) ? data[0] : data;
   return {
     faturamento_total: Number(row?.faturamento_total ?? 0),
+    faturamento_liquido: Number(row?.faturamento_liquido ?? 0),
     faturamento_black: Number(row?.faturamento_black ?? 0),
     faturamento_xp: Number(row?.faturamento_xp ?? 0),
     won_count: Number(row?.won_count ?? 0),

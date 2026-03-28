@@ -6,6 +6,7 @@ import CustosFilters, { type CustosFilterValues } from "@/components/comercial/C
 import ComparacaoPaineis, { type ComparableMetric } from "@/components/comercial/ComparacaoPaineis";
 import RoasCard from "@/components/custos/RoasCard";
 import FaturamentoCard from "@/components/custos/FaturamentoCard";
+import FaturamentoLiquidoCard from "@/components/custos/FaturamentoLiquidoCard";
 import TicketMedioCard from "@/components/custos/TicketMedioCard";
 import CustoCampanhaChart from "@/components/custos/CustoCampanhaChart";
 import CustoLeadsQualChart from "@/components/custos/CustoLeadsQualChart";
@@ -109,7 +110,7 @@ const ComercialCustos = () => {
 
   const dashboardContent = (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <RoasCard
           faturamentoTotal={custosData?.faturamento_total ?? 0}
           totalSpend={totalSpend}
@@ -117,6 +118,12 @@ const ComercialCustos = () => {
         />
         <FaturamentoCard
           faturamento={custosData?.faturamento_total ?? 0}
+          metaGlobal={custosData?.meta_global ?? 0}
+          isLoading={isLoadingCustos}
+        />
+        <FaturamentoLiquidoCard
+          faturamentoLiquido={custosData?.faturamento_liquido ?? 0}
+          faturamentoTotal={custosData?.faturamento_total ?? 0}
           metaGlobal={custosData?.meta_global ?? 0}
           isLoading={isLoadingCustos}
         />

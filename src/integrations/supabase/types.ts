@@ -442,6 +442,7 @@ export type Database = {
         Returns: {
           descarte_count: number
           faturamento_black: number
+          faturamento_liquido: number
           faturamento_total: number
           faturamento_xp: number
           leads_total: number
