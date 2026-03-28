@@ -10,6 +10,7 @@ import Metricas from "./pages/Metricas";
 import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
+import ComercialFunil from "./pages/ComercialFunil";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
 import SdrDaily from "./pages/SdrDaily";
 import CloserDaily from "./pages/CloserDaily";
