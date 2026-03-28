@@ -14,21 +14,6 @@ import { useCustosByDate } from "@/hooks/useCustosByDate";
 
 const CUSTOS_METRICS: ComparableMetric[] = [
   {
-    key: "roas", label: "ROAS", type: "number",
-    panelAData: [{ name: "Sem 1", value: 4.2 }, { name: "Sem 2", value: 3.8 }, { name: "Sem 3", value: 4.5 }, { name: "Sem 4", value: 4.1 }],
-    panelBData: [{ name: "Sem 1", value: 3.5 }, { name: "Sem 2", value: 3.2 }, { name: "Sem 3", value: 3.8 }, { name: "Sem 4", value: 3.4 }],
-  },
-  {
-    key: "faturamento", label: "Faturamento", type: "currency",
-    panelAData: [{ name: "Sem 1", value: 120000 }, { name: "Sem 2", value: 115000 }, { name: "Sem 3", value: 135000 }, { name: "Sem 4", value: 125000 }],
-    panelBData: [{ name: "Sem 1", value: 95000 }, { name: "Sem 2", value: 102000 }, { name: "Sem 3", value: 98000 }, { name: "Sem 4", value: 105000 }],
-  },
-  {
-    key: "ticket_medio", label: "Ticket Médio", type: "currency",
-    panelAData: [{ name: "Sem 1", value: 8500 }, { name: "Sem 2", value: 7800 }, { name: "Sem 3", value: 9200 }, { name: "Sem 4", value: 8100 }],
-    panelBData: [{ name: "Sem 1", value: 7200 }, { name: "Sem 2", value: 6900 }, { name: "Sem 3", value: 7800 }, { name: "Sem 4", value: 7100 }],
-  },
-  {
     key: "custo_campanha", label: "Custo por Campanha", type: "currency",
     panelAData: [{ name: "Google", value: 15000 }, { name: "Meta", value: 12000 }, { name: "LinkedIn", value: 8000 }, { name: "Outros", value: 5000 }],
     panelBData: [{ name: "Google", value: 18000 }, { name: "Meta", value: 14000 }, { name: "LinkedIn", value: 9500 }, { name: "Outros", value: 6000 }],
@@ -42,11 +27,6 @@ const CUSTOS_METRICS: ComparableMetric[] = [
     key: "custo_ra_rr_won", label: "Custo RA/RR/WON", type: "currency",
     panelAData: [{ name: "RA", value: 250 }, { name: "RR", value: 480 }, { name: "WON", value: 1200 }],
     panelBData: [{ name: "RA", value: 310 }, { name: "RR", value: 560 }, { name: "WON", value: 1450 }],
-  },
-  {
-    key: "leads_campanha", label: "Leads por Campanha", type: "number",
-    panelAData: [{ name: "Google", value: 3200 }, { name: "Meta", value: 2800 }, { name: "LinkedIn", value: 1500 }, { name: "Outros", value: 980 }],
-    panelBData: [{ name: "Google", value: 2600 }, { name: "Meta", value: 2400 }, { name: "LinkedIn", value: 1200 }, { name: "Outros", value: 850 }],
   },
 ];
 
