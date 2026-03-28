@@ -1,36 +1,25 @@
 
 
-# Criar Rota /comercial/funil e Mover Gráficos
+# Corrigir Filtro de Data no Cálculo de Tempo Médio de Fechamento
 
-## Resumo
-Criar uma nova página `/comercial/funil` que receberá 5 componentes atualmente em `/comercial/prevendas/gerencial/custos`: ROAS, Faturamento Total, Faturamento Atual, Ticket Médio e Leads por Campanha. A página terá filtros de Período, Campanha, Conjunto e Anúncio.
+## Problema
+Na RPC `get_atendimento_data`, o cálculo de `avg_lead_to_won_days` filtra por `lf.created_at` (data de criação do lead), mas deveria filtrar por `w.data_won` (data do fechamento). Isso causa valores negativos quando um Won do período tem lead criado depois do Won.
 
-## Alterações
+## Correção
+Na subquery de `avg_lead_to_won_days`, trocar o WHERE de:
+```sql
+WHERE lf.created_at >= start_date::timestamptz 
+  AND lf.created_at <= (end_date||'T23:59:59')::timestamptz
+```
+Para:
+```sql
+WHERE w.data_won >= start_date::timestamptz 
+  AND w.data_won <= (end_date||'T23:59:59')::timestamptz
+```
 
-### 1. Nova página `src/pages/ComercialFunil.tsx`
-- Filtros: PeriodFilter + selects de Campanha/Conjunto/Anúncio (reutilizar `CustosFilters` sem o filtro de Closer, ou criar filtro simplificado)
-- Hooks: `useMetaAds`, `useCustosDashboard`
-- Grid com os 4 cards (ROAS, Faturamento Total, Faturamento Atual, Ticket Médio) + LeadsCampanhaChart
-- Usar `ComercialPageLayout` como wrapper
-
-### 2. Editar `src/pages/ComercialCustos.tsx`
-- Remover imports e renderização de: `RoasCard`, `FaturamentoCard`, `FaturamentoLiquidoCard`, `TicketMedioCard`, `LeadsCampanhaChart`
-- Manter apenas: `CustoCampanhaChart`, `CustoLeadsQualChart`, `CustoRaRrWonChart`
-- Remover métricas de comparação relacionadas (roas, faturamento, ticket_medio, leads_campanha)
-
-### 3. Editar `src/App.tsx`
-- Adicionar rota `/comercial/funil` apontando para `ComercialFunil`
-
-### 4. Editar `src/components/AppSidebar.tsx`
-- Adicionar link "Funil" no menu Comercial (nível raiz do Comercial, não dentro de Pré-Vendas)
-- Adicionar no popover collapsed também
-
-## Arquivos
+## Arquivo
 
 | Arquivo | Ação |
 |---------|------|
-| `src/pages/ComercialFunil.tsx` | Criar |
-| `src/pages/ComercialCustos.tsx` | Remover 5 componentes |
-| `src/App.tsx` | Adicionar rota |
-| `src/components/AppSidebar.tsx` | Adicionar nav link |
+| Migration SQL | Alterar RPC `get_atendimento_data` — mudar filtro da subquery de fechamento |
 
