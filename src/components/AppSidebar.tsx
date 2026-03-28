@@ -184,6 +184,9 @@ function CollapsedComercialPopover({
       >
         <PopoverSectionLabel>Comercial</PopoverSectionLabel>
 
+        {/* Funil */}
+        <PopoverLink to="/comercial/funil" label="Funil" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
+
         {/* Pré-Vendas */}
         <PopoverSectionLabel>Pré-Vendas</PopoverSectionLabel>
         <PopoverLink to="/comercial/prevendas/gerencial" label="Gerencial" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
