@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface CustosData {
   faturamento_total: number;
+  faturamento_liquido: number;
   faturamento_black: number;
   faturamento_xp: number;
   won_count: number;
