@@ -12,9 +12,9 @@ export interface AtendimentoData {
   won_total: number;
   bant_com_ra: number;
   bant_sem_ra: number;
-  avg_lead_to_ra_hours: number;
+  avg_lead_to_ra_days: number;
   avg_lead_to_won_days: number;
-  avg_lead_to_bant_hours: number;
+  avg_lead_to_bant_days: number;
 }
 
 export function useAtendimentoDashboard(dateRange: DateRange | undefined) {
@@ -39,9 +39,9 @@ export function useAtendimentoDashboard(dateRange: DateRange | undefined) {
         won_total: Number(row?.won_total ?? 0),
         bant_com_ra: Number(row?.bant_com_ra ?? 0),
         bant_sem_ra: Number(row?.bant_sem_ra ?? 0),
-        avg_lead_to_ra_hours: Number(row?.avg_lead_to_ra_hours ?? 0),
+        avg_lead_to_ra_days: Number(row?.avg_lead_to_ra_hours ?? 0),
         avg_lead_to_won_days: Number(row?.avg_lead_to_won_days ?? 0),
-        avg_lead_to_bant_hours: Number(row?.avg_lead_to_bant_hours ?? 0),
+        avg_lead_to_bant_days: Number(row?.avg_lead_to_bant_hours ?? 0),
       };
     },
     enabled: !!startDate && !!endDate,

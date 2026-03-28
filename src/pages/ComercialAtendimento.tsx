@@ -84,9 +84,9 @@ const ComercialAtendimento = () => {
 
       <SectionLabel>Tempo Médio</SectionLabel>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <TempoMedioAgendamentoCard avgHours={data?.avg_lead_to_ra_hours} isLoading={isLoading} />
+        <TempoMedioAgendamentoCard avgDays={data?.avg_lead_to_ra_days} isLoading={isLoading} />
         <TempoMedioFechamentoCard avgDays={data?.avg_lead_to_won_days} isLoading={isLoading} />
-        <TempoPrimeiroContatoChart avgHours={data?.avg_lead_to_bant_hours} isLoading={isLoading} />
+        <TempoPrimeiroContatoChart avgDays={data?.avg_lead_to_bant_days} isLoading={isLoading} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
