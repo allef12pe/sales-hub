@@ -9,6 +9,14 @@ export interface CustosData {
   won_count_black: number;
   won_count_xp: number;
   meta_global: number;
+  leads_total: number;
+  mql1_count: number;
+  mql2_count: number;
+  mql3_count: number;
+  descarte_count: number;
+  ra_total: number;
+  rr_total: number;
+  noshow_total: number;
 }
 
 async function fetchCustosData(startDate: string, endDate: string): Promise<CustosData> {
@@ -28,6 +36,14 @@ async function fetchCustosData(startDate: string, endDate: string): Promise<Cust
     won_count_black: Number(row?.won_count_black ?? 0),
     won_count_xp: Number(row?.won_count_xp ?? 0),
     meta_global: Number(row?.meta_global ?? 0),
+    leads_total: Number(row?.leads_total ?? 0),
+    mql1_count: Number(row?.mql1_count ?? 0),
+    mql2_count: Number(row?.mql2_count ?? 0),
+    mql3_count: Number(row?.mql3_count ?? 0),
+    descarte_count: Number(row?.descarte_count ?? 0),
+    ra_total: Number(row?.ra_total ?? 0),
+    rr_total: Number(row?.rr_total ?? 0),
+    noshow_total: Number(row?.noshow_total ?? 0),
   };
 }
 

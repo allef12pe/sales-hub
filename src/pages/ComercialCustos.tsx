@@ -72,7 +72,6 @@ const ComercialCustos = () => {
   const { data: metaAds, isLoading: isLoadingMeta } = useMetaAds(dateFrom, dateTo);
   const { data: custosData, isLoading: isLoadingCustos } = useCustosDashboard(dateFrom, dateTo);
 
-  // Apply filters to meta ads
   const filteredAds = useMemo(() => {
     if (!metaAds) return [];
     let result = metaAds;
@@ -89,6 +88,8 @@ const ComercialCustos = () => {
     () => filteredAds.reduce((sum, a) => sum + a.spend, 0),
     [filteredAds]
   );
+
+  const isLoading = isLoadingCustos || isLoadingMeta;
 
   const filtersContent = (
     <CustosFilters
@@ -107,7 +108,7 @@ const ComercialCustos = () => {
         <RoasCard
           faturamentoTotal={custosData?.faturamento_total ?? 0}
           totalSpend={totalSpend}
-          isLoading={isLoadingCustos || isLoadingMeta}
+          isLoading={isLoading}
         />
         <FaturamentoCard
           faturamento={custosData?.faturamento_total ?? 0}
@@ -126,12 +127,31 @@ const ComercialCustos = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CustoCampanhaChart />
-        <CustoLeadsQualChart />
+        <CustoCampanhaChart
+          totalSpend={totalSpend}
+          wonCount={custosData?.won_count ?? 0}
+          leadsCount={custosData?.leads_total ?? 0}
+          noshowCount={custosData?.noshow_total ?? 0}
+          isLoading={isLoading}
+        />
+        <CustoLeadsQualChart
+          totalSpend={totalSpend}
+          mql1Count={custosData?.mql1_count ?? 0}
+          mql2Count={custosData?.mql2_count ?? 0}
+          mql3Count={custosData?.mql3_count ?? 0}
+          descarteCount={custosData?.descarte_count ?? 0}
+          isLoading={isLoading}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CustoRaRrWonChart />
+        <CustoRaRrWonChart
+          totalSpend={totalSpend}
+          raCount={custosData?.ra_total ?? 0}
+          rrCount={custosData?.rr_total ?? 0}
+          wonCount={custosData?.won_count ?? 0}
+          isLoading={isLoading}
+        />
         <LeadsCampanhaChart />
       </div>
     </>

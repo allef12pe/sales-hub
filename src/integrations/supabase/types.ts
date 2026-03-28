@@ -431,10 +431,18 @@ export type Database = {
       get_custos_data: {
         Args: { end_date: string; start_date: string }
         Returns: {
+          descarte_count: number
           faturamento_black: number
           faturamento_total: number
           faturamento_xp: number
+          leads_total: number
           meta_global: number
+          mql1_count: number
+          mql2_count: number
+          mql3_count: number
+          noshow_total: number
+          ra_total: number
+          rr_total: number
           won_count: number
           won_count_black: number
           won_count_xp: number
