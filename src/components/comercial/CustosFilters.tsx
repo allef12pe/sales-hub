@@ -35,6 +35,7 @@ const CustosFilters = ({
   isLoadingMeta = false,
   filters = { campanha: "all", conjunto: "all", anuncio: "all", closer: "all" },
   onFiltersChange,
+  hideCloser = false,
 }: CustosFiltersProps) => {
   const campaigns = useMemo(
     () => [...new Set(metaAds.map((a) => a.campaign_name))].sort(),
