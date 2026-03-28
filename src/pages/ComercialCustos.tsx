@@ -133,11 +133,9 @@ const ComercialCustos = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CustoCampanhaChart
-          totalSpend={totalSpend}
-          wonCount={custosData?.won_count ?? 0}
-          leadsCount={custosData?.leads_total ?? 0}
-          noshowCount={custosData?.noshow_total ?? 0}
-          isLoading={isLoading}
+          dailySpend={dailySpend ?? []}
+          custosByDate={custosByDate ?? []}
+          isLoading={isLoading || isLoadingByDate}
         />
         <CustoLeadsQualChart
           totalSpend={totalSpend}
