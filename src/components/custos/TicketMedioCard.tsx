@@ -11,9 +11,7 @@ interface TicketMedioCardProps {
 }
 
 const fmt = (v: number) =>
-  v >= 1000
-    ? `R$ ${(v / 1000).toFixed(1)}k`
-    : `R$ ${v.toFixed(0)}`;
+  `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const TicketMedioCard = ({
   faturamentoBlack, wonCountBlack,
