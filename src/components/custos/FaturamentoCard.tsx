@@ -18,7 +18,7 @@ const FaturamentoCard = ({ faturamento, metaGlobal, isLoading }: FaturamentoCard
         <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
           Faturamento Total
         </span>
-        <p className="text-3xl font-black text-foreground mt-3 mb-6">
+        <p className="text-2xl sm:text-3xl font-black text-foreground mt-3 mb-6 break-all leading-tight">
           {isLoading ? "..." : formatCurrency(faturamento)}
         </p>
         <div className="w-full bg-muted rounded-full h-2 mb-2">
