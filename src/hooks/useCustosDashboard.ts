@@ -18,6 +18,12 @@ export interface CustosData {
   ra_total: number;
   rr_total: number;
   noshow_total: number;
+  ticket_fat_total: number;
+  ticket_fat_black: number;
+  ticket_fat_xp: number;
+  ticket_count_total: number;
+  ticket_count_black: number;
+  ticket_count_xp: number;
 }
 
 async function fetchCustosData(startDate: string, endDate: string): Promise<CustosData> {
