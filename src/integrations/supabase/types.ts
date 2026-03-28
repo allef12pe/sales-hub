@@ -475,6 +475,17 @@ export type Database = {
           won: number
         }[]
       }
+      get_leads_by_campaign_classified: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          campaign: string
+          desqualificado: number
+          mql1: number
+          mql2: number
+          mql3: number
+          total: number
+        }[]
+      }
       get_leads_by_date: {
         Args: { end_date: string; start_date: string }
         Returns: {

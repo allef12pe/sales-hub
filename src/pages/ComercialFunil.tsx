@@ -118,7 +118,7 @@ const ComercialFunil = () => {
         />
       </div>
 
-      <LeadsCampanhaChart />
+      <LeadsCampanhaChart dateRange={dateRange} />
     </>
   );
 
