@@ -108,12 +108,12 @@ const ComercialFunil = () => {
           isLoading={isLoadingCustos}
         />
         <TicketMedioCard
-          faturamentoBlack={custosData?.faturamento_black ?? 0}
-          wonCountBlack={custosData?.won_count_black ?? 0}
-          faturamentoXp={custosData?.faturamento_xp ?? 0}
-          wonCountXp={custosData?.won_count_xp ?? 0}
-          faturamentoTotal={custosData?.faturamento_total ?? 0}
-          wonCountTotal={custosData?.won_count ?? 0}
+          faturamentoBlack={custosData?.ticket_fat_black ?? 0}
+          wonCountBlack={custosData?.ticket_count_black ?? 0}
+          faturamentoXp={custosData?.ticket_fat_xp ?? 0}
+          wonCountXp={custosData?.ticket_count_xp ?? 0}
+          faturamentoTotal={custosData?.ticket_fat_total ?? 0}
+          wonCountTotal={custosData?.ticket_count_total ?? 0}
           isLoading={isLoadingCustos}
         />
       </div>
