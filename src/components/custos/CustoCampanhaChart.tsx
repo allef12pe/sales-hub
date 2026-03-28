@@ -121,7 +121,6 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
                 formatter={(value: number, name: string) => [fmt(value), name]}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="custoWon" name="Custo/WON" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
               <Bar dataKey="custoLead" name="Custo/Lead" fill="hsl(var(--accent))" radius={[3, 3, 0, 0]} />
               <Bar dataKey="custoNoShow" name="Custo/No-Show" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
             </BarChart>
