@@ -18,10 +18,15 @@ const FaturamentoCard = ({ faturamento, metaGlobal, isLoading }: FaturamentoCard
         <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
           Faturamento Total
         </span>
-        <p className="text-2xl sm:text-3xl font-black text-foreground mt-3 mb-6 leading-tight">
-          {isLoading ? "..." : formatCurrency(faturamento)}
+        <p className="text-2xl sm:text-3xl font-black text-foreground mt-3 mb-1 leading-tight">
+          {isLoading ? "..." : (
+            <>
+              <span className="block text-xs sm:text-sm font-medium text-muted-foreground">R$</span>
+              {faturamento.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
+            </>
+          )}
         </p>
-        <div className="w-full bg-muted rounded-full h-2 mb-2">
+        <div className="w-full bg-muted rounded-full h-2 mb-2 mt-3">
           <div className="bg-primary h-2 rounded-full" style={{ width: `${pct}%` }} />
         </div>
         <span className="text-[10px] text-muted-foreground">
