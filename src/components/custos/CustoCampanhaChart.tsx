@@ -117,6 +117,8 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
                   fontSize: 12,
                   color: "hsl(var(--muted-foreground))",
                 }}
+                itemStyle={{ color: "hsl(var(--muted-foreground))" }}
+                labelStyle={{ color: "hsl(var(--muted-foreground))" }}
                 formatter={(value: number, name: string) => [fmt(value), name]}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />

@@ -54,7 +54,15 @@ const CustoLeadsQualChart = ({ totalSpend, mql1Count, mql2Count, mql3Count, desc
                 <XAxis dataKey="name" tick={{ fill: "hsl(0,0%,45%)", fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis hide />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "hsl(0,0%,7%)", border: "1px solid hsl(0,0%,14%)", borderRadius: 8, fontSize: 11, color: "hsl(0,0%,75%)" }}
+                  contentStyle={{
+                    backgroundColor: "hsl(0,0%,7%)",
+                    border: "1px solid hsl(0,0%,14%)",
+                    borderRadius: 8,
+                    fontSize: 11,
+                    color: "hsl(var(--muted-foreground))",
+                  }}
+                  itemStyle={{ color: "hsl(var(--muted-foreground))" }}
+                  labelStyle={{ color: "hsl(var(--muted-foreground))" }}
                   formatter={(value: number) => fmt(value)}
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]}>
