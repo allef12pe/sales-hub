@@ -106,7 +106,31 @@ serve(async (req) => {
 
     const ads = Object.values(byAd);
 
-    return new Response(JSON.stringify({ ads }), {
+    // Fetch daily spend
+    const dailyUrl = `https://graph.facebook.com/v21.0/${accountPath}/insights?${dailyParams}`;
+    const dailyData: any[] = [];
+    let nextDailyUrl: string | null = dailyUrl;
+
+    while (nextDailyUrl) {
+      const resp = await fetch(nextDailyUrl);
+      const dJson = await resp.json();
+      if (resp.ok && dJson.data) {
+        dailyData.push(...dJson.data);
+      }
+      nextDailyUrl = dJson.paging?.next || null;
+    }
+
+    // Aggregate daily spend by date
+    const byDate: Record<string, number> = {};
+    for (const row of dailyData) {
+      const d = row.date_start;
+      byDate[d] = (byDate[d] || 0) + parseFloat(row.spend || "0");
+    }
+    const daily = Object.entries(byDate)
+      .map(([date, spend]) => ({ date, spend }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return new Response(JSON.stringify({ ads, daily }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: unknown) {
