@@ -1,34 +1,22 @@
 
 
-# Adicionar Card de Faturamento com Estorno
+# Padronizar Exibição de Valor no Card Faturamento Total
 
-## Resumo
-- O card **Faturamento Total** existente passa a somar apenas WONs com valor positivo (vendas brutas)
-- Novo card **Faturamento Atual** soma todos os valores (positivos e negativos), refletindo estornos
-- Ambos respeitam a regra do Sinal
+## Mudança
+Replicar o mesmo padrão do `FaturamentoLiquidoCard` no `FaturamentoCard`: exibir "R$" em uma linha separada acima do valor numérico, em vez de usar `formatCurrency` que coloca tudo junto.
 
-## Alterações
+## Alteração em `src/components/custos/FaturamentoCard.tsx`
+Substituir a linha 22 que usa `formatCurrency(faturamento)` por:
+```tsx
+<>
+  <span className="block text-xs sm:text-sm font-medium text-muted-foreground">R$</span>
+  {faturamento.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
+</>
+```
 
-### 1. Migration — Alterar RPC `get_custos_data`
-Adicionar coluna `faturamento_liquido` que soma TODOS os valores da CTE `valid_wons` (positivos + negativos). Alterar `faturamento_total` para filtrar apenas `WHERE valor > 0`.
-
-### 2. Hook `useCustosDashboard.ts`
-Adicionar campo `faturamento_liquido` na interface e no mapeamento.
-
-### 3. Novo componente `FaturamentoLiquidoCard.tsx`
-Card similar ao FaturamentoCard mostrando "Faturamento Atual" com o valor líquido (com estornos). Incluir a barra de progresso contra a meta e indicação visual do valor de estorno.
-
-### 4. `ComercialCustos.tsx`
-- Alterar grid de 3 para 4 colunas (`md:grid-cols-4`)
-- Adicionar o novo card ao lado do FaturamentoCard existente
-- Passar `faturamento_liquido` como prop
-
-## Arquivos
+Também ajustar o `mb-6` para `mb-1` seguido de espaçamento adequado antes da barra de progresso (como no FaturamentoLiquidoCard que usa `mt-3` na barra).
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Alterar RPC `get_custos_data` |
-| `src/hooks/useCustosDashboard.ts` | Adicionar `faturamento_liquido` |
-| `src/components/custos/FaturamentoLiquidoCard.tsx` | Criar |
-| `src/pages/ComercialCustos.tsx` | Adicionar novo card ao grid |
+| `src/components/custos/FaturamentoCard.tsx` | Editar exibição do valor |
 
