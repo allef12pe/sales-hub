@@ -453,6 +453,12 @@ export type Database = {
           noshow_total: number
           ra_total: number
           rr_total: number
+          ticket_count_black: number
+          ticket_count_total: number
+          ticket_count_xp: number
+          ticket_fat_black: number
+          ticket_fat_total: number
+          ticket_fat_xp: number
           won_count: number
           won_count_black: number
           won_count_xp: number
