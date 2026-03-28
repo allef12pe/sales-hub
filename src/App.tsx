@@ -10,6 +10,7 @@ import Metricas from "./pages/Metricas";
 import Gerencial from "./pages/Gerencial";
 import ComercialLeads from "./pages/ComercialLeads";
 import ComercialCustos from "./pages/ComercialCustos";
+import ComercialFunil from "./pages/ComercialFunil";
 import ComercialAtendimento from "./pages/ComercialAtendimento";
 import SdrDaily from "./pages/SdrDaily";
 import CloserDaily from "./pages/CloserDaily";
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/comercial/prevendas/gerencial" element={<PreVendasGerencial />} />
               <Route path="/comercial/prevendas/gerencial/leads" element={<ComercialLeads />} />
               <Route path="/comercial/prevendas/gerencial/custos" element={<ComercialCustos />} />
+              <Route path="/comercial/funil" element={<ComercialFunil />} />
               <Route path="/comercial/prevendas/gerencial/atendimento" element={<ComercialAtendimento />} />
               <Route path="/comercial/prevendas/gerencial/weekly" element={<SdrDaily />} />
               <Route path="/comercial/prevendas/individual" element={<PreVendasIndividual />} />
