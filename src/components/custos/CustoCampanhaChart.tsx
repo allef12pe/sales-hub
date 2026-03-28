@@ -53,7 +53,6 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
       .sort(([, a], [, b]) => a.order.localeCompare(b.order))
       .map(([label, b]) => ({
         label,
-        custoWon: b.won > 0 ? b.spend / b.won : 0,
         custoLead: b.leads > 0 ? b.spend / b.leads : 0,
         custoNoShow: b.noshow > 0 ? b.spend / b.noshow : 0,
       }));
@@ -69,7 +68,7 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-foreground">Custo por Campanha</h3>
+          <h3 className="text-sm font-bold text-foreground">Custo por Lead/No-Show</h3>
           <div className="flex gap-1">
             {granularities.map((g) => (
               <Badge
@@ -122,7 +121,6 @@ const CustoCampanhaChart = ({ dailySpend, custosByDate, isLoading }: CustoCampan
                 formatter={(value: number, name: string) => [fmt(value), name]}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="custoWon" name="Custo/WON" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
               <Bar dataKey="custoLead" name="Custo/Lead" fill="hsl(var(--accent))" radius={[3, 3, 0, 0]} />
               <Bar dataKey="custoNoShow" name="Custo/No-Show" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
             </BarChart>
