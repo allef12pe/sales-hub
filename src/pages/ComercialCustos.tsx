@@ -13,6 +13,7 @@ import CustoRaRrWonChart from "@/components/custos/CustoRaRrWonChart";
 import LeadsCampanhaChart from "@/components/custos/LeadsCampanhaChart";
 import AnalyticsCustos from "@/components/custos/AnalyticsCustos";
 import { useMetaAds, type MetaAdRow } from "@/hooks/useMetaAds";
+import { useCustosDashboard } from "@/hooks/useCustosDashboard";
 
 const CUSTOS_METRICS: ComparableMetric[] = [
   {
