@@ -428,6 +428,18 @@ export type Database = {
           valor: number
         }[]
       }
+      get_custos_data: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          faturamento_black: number
+          faturamento_total: number
+          faturamento_xp: number
+          meta_global: number
+          won_count: number
+          won_count_black: number
+          won_count_xp: number
+        }[]
+      }
       get_funnel_data: {
         Args: { end_date: string; start_date: string }
         Returns: {
