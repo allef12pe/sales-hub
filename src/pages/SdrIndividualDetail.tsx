@@ -44,7 +44,7 @@ const PERIOD_KPIS = [
   { label: "RA", value: "112", change: "+3%", type: "positive" as const },
   { label: "No-Show", value: "11%", change: "-5%", type: "positive" as const },
   { label: "Assistência", value: "22", change: "+12%", type: "positive" as const },
-  { label: "Ligações", value: "689", change: "-1%", type: "negative" as const },
+  { label: "TEMPO - FECHAMENTO", value: "5.8h", change: "-8%", type: "positive" as const },
   { label: "TEMPO - AGENDAMENTO", value: "3.8h", change: "-18%", type: "positive" as const },
   { label: "TEMPO - 1° CONTATO", value: "1.5h", change: "-25%", type: "positive" as const },
 ];
