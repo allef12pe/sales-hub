@@ -1,35 +1,41 @@
 
 
-# Corrigir Filtro de Data para BANTs — Usar `logado_em` em vez de `created_at`
+# Métricas Individuais — Adicionar Filtro "Nome SDR"
 
-## Problema
-Todos os registros da tabela `analytics.bant` possuem `created_at = 2026-03-27` (data da importação em lote). O campo correto com a data real do evento é `logado_em`, que contém datas distribuídas ao longo do período (ex: fevereiro, março). Isso faz com que a contagem de BANTs retorne 0 para qualquer filtro que não inclua o dia 27/03.
+## Resumo
+Acrescentar um campo de busca por nome na aba "Seleção" das páginas individuais, permitindo que o líder filtre os cards rapidamente digitando o nome do SDR/Closer.
 
-## Solução
-Na RPC `get_atendimento_data`, trocar o filtro de `created_at` para `logado_em` nas 3 subqueries que envolvem a tabela `bant`:
-1. **bant_total** — contagem geral
-2. **bant_com_ra** — BANTs qualificados (com RA)
-3. **bant_sem_ra** — BANTs desqualificados (sem RA)
+## Mudanças
 
-## Detalhes Técnicos
+### 1. `IndividualMetricsPage.tsx` (componente compartilhado - a ser criado)
+- Adicionar um `Input` com ícone de busca (`Search`) e placeholder "Buscar por nome..."
+- Posicionar entre os botões de time e o grid de cards
+- Filtrar os cards exibidos pelo texto digitado (case-insensitive, match parcial no nome)
+- Na rota de Closers, o label será "Nome Closer" em vez de "Nome SDR"
 
-```sql
--- DE:
-WHERE b.created_at >= (start_date || 'T00:00:00-03:00')::timestamptz
-  AND b.created_at <= (end_date || 'T23:59:59-03:00')::timestamptz
+### 2. Layout do filtro
 
--- PARA:
-WHERE b.logado_em >= (start_date || 'T00:00:00-03:00')::timestamptz
-  AND b.logado_em <= (end_date || 'T23:59:59-03:00')::timestamptz
+```text
+[Selecionar Todos] [Selecionar Biancos] [Selecionar Lindus]   ← só Pré-Vendas
+
+🔍 Buscar por nome...                    [Ordenar por ▾]
+
+┌──────────┐ ┌──────────┐ ┌──────────┐
+│  Cards filtrados pelo texto digitado  │
+└──────────┘ └──────────┘ └──────────┘
 ```
 
-Aplicar em todas as 3 ocorrências de `analytics.bant` na função.
+### 3. Lógica
+- Estado local `searchTerm` no componente
+- `filteredPeople = mockPeople.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))`
+- Aplicado antes da ordenação por performance
+- Campo limpa com botão X quando há texto
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Recriar RPC `get_atendimento_data` — trocar `created_at` por `logado_em` nos filtros de bant |
+| `src/components/individual/IndividualMetricsPage.tsx` | Adicionar Input de busca por nome com filtragem |
 
-Nenhum arquivo frontend precisa ser alterado.
+Nenhum outro arquivo precisa ser alterado — o filtro é interno ao componente compartilhado.
 
