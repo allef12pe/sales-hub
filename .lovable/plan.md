@@ -1,41 +1,36 @@
 
 
-# Métricas Individuais — Adicionar Filtro "Nome SDR"
+# Adicionar Barras de Progressão nas Métricas do PersonCard
 
 ## Resumo
-Acrescentar um campo de busca por nome na aba "Seleção" das páginas individuais, permitindo que o líder filtre os cards rapidamente digitando o nome do SDR/Closer.
+Adicionar mini barras de progresso abaixo de cada linha de métrica (RA, RR, Assistência) no `PersonCard`, mostrando visualmente o percentual de atingimento da meta.
 
-## Mudanças
+## Mudança
 
-### 1. `IndividualMetricsPage.tsx` (componente compartilhado - a ser criado)
-- Adicionar um `Input` com ícone de busca (`Search`) e placeholder "Buscar por nome..."
-- Posicionar entre os botões de time e o grid de cards
-- Filtrar os cards exibidos pelo texto digitado (case-insensitive, match parcial no nome)
-- Na rota de Closers, o label será "Nome Closer" em vez de "Nome SDR"
+### `src/components/individual/PersonCard.tsx`
+- No componente `MetricRow`, adicionar uma barra de progresso fina (h-1, rounded-full) logo abaixo do texto
+- Cor da barra: `bg-primary` sobre fundo `bg-muted`
+- Largura proporcional ao percentual (value/total)
+- Estilo minimalista: altura 3-4px, sem bordas, cantos arredondados
 
-### 2. Layout do filtro
-
+Layout atualizado de cada métrica:
 ```text
-[Selecionar Todos] [Selecionar Biancos] [Selecionar Lindus]   ← só Pré-Vendas
+RA                    22/25 (88%)
+[████████████████████░░░]   ← barra h-1
 
-🔍 Buscar por nome...                    [Ordenar por ▾]
+RR                    18/20 (90%)
+[█████████████████████░░]
 
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│  Cards filtrados pelo texto digitado  │
-└──────────┘ └──────────┘ └──────────┘
+Assist.               14/18 (78%)
+[███████████████░░░░░░░░]
+
+─────────────────────────
+Faturamento        R$ 142,5k
 ```
-
-### 3. Lógica
-- Estado local `searchTerm` no componente
-- `filteredPeople = mockPeople.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))`
-- Aplicado antes da ordenação por performance
-- Campo limpa com botão X quando há texto
 
 ## Arquivos
 
-| Arquivo | Ação |
+| Arquivo | Acao |
 |---------|------|
-| `src/components/individual/IndividualMetricsPage.tsx` | Adicionar Input de busca por nome com filtragem |
-
-Nenhum outro arquivo precisa ser alterado — o filtro é interno ao componente compartilhado.
+| `src/components/individual/PersonCard.tsx` | Adicionar barra de progresso ao `MetricRow` |
 
