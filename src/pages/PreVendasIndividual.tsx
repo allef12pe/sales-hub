@@ -54,6 +54,7 @@ const PreVendasIndividual = () => (
     teams={["Biancos", "Lindus"]}
     mockPeople={mockSDRs}
     searchPlaceholder="Nome SDR..."
+    analyticsContent={<SdrAnalyticsDashboard />}
   />
 );
 
