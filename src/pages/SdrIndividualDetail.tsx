@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Star, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,13 +19,13 @@ const MOCK_SDRS: Record<string, {
   name: string; role: string; team: string; since: string; status: string;
   quarterly: { rr: [number, number]; ra: [number, number]; assist: [number, number]; noshow: [number, number] };
 }> = {
-  "1": { name: "Lucas Almeida", role: "SDR Elite", team: "Alpha", since: "Mar 2024", status: "ACTIVE",
+  "1": { name: "Lucas Almeida", role: "SDR - Assistente 1", team: "Alpha", since: "Mar 2024", status: "ACTIVE",
     quarterly: { rr: [42, 50], ra: [58, 60], assist: [12, 15], noshow: [12, 15] } },
-  "2": { name: "Bia Lindus", role: "SDR Team", team: "Alpha", since: "Jun 2024", status: "ACTIVE",
+  "2": { name: "Bia Lindus", role: "SDR - Assistente 2", team: "Alpha", since: "Jun 2024", status: "ACTIVE",
     quarterly: { rr: [30, 50], ra: [40, 60], assist: [8, 15], noshow: [18, 15] } },
-  "3": { name: "Roberto Biancos", role: "SDR Team", team: "Beta", since: "Jan 2025", status: "ACTIVE",
+  "3": { name: "Roberto Biancos", role: "SDR - Assistente 1", team: "Beta", since: "Jan 2025", status: "ACTIVE",
     quarterly: { rr: [25, 50], ra: [35, 60], assist: [10, 15], noshow: [10, 15] } },
-  "4": { name: "Julia M.", role: "SDR Junior", team: "Beta", since: "Set 2025", status: "ACTIVE",
+  "4": { name: "Julia M.", role: "SDR - Estagiário", team: "Beta", since: "Set 2025", status: "ACTIVE",
     quarterly: { rr: [15, 50], ra: [20, 60], assist: [5, 15], noshow: [20, 15] } },
 };
 
@@ -86,20 +86,29 @@ const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: 
   label: string; current: number; target: number; unit?: string; isInverse?: boolean;
 }) => {
   const pct = Math.min((current / target) * 100, 100);
-  const exceeded = isInverse ? current > target : current >= target;
-  const over = isInverse ? current > target : false;
-  const color = over ? "bg-destructive" : exceeded ? "bg-yellow-500" : "bg-emerald-500";
+  const ratio = current / target;
+
+  let barColor: string;
+  let valueColor: string;
+  if (isInverse) {
+    barColor = ratio > 1 ? "bg-destructive" : ratio === 1 ? "bg-emerald-500" : "bg-emerald-500";
+    valueColor = ratio > 1 ? "text-destructive" : ratio === 1 ? "text-emerald-400" : "text-foreground";
+  } else {
+    barColor = ratio > 1 ? "bg-yellow-500" : ratio === 1 ? "bg-emerald-500" : "bg-foreground";
+    valueColor = ratio > 1 ? "text-yellow-400" : ratio === 1 ? "text-emerald-400" : "text-foreground";
+  }
 
   return (
     <div className="space-y-1">
       <div className="flex justify-between items-center">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
-        <span className="text-xs font-bold text-foreground">
-          {current}{unit} <span className="text-muted-foreground font-normal">/ {target}{unit}</span>
+        <span className="text-xs font-bold">
+          <span className={valueColor}>{current}{unit}</span>
+          <span className="text-muted-foreground font-normal"> / {target}{unit}</span>
         </span>
       </div>
       <div className="h-2 w-full rounded-full bg-muted/30 overflow-hidden">
-        <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -224,13 +233,8 @@ const SdrIndividualDetail = () => {
                 </AvatarFallback>
               </Avatar>
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
-                  <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px]">
-                    <Star className="h-3 w-3 mr-0.5" /> Top Performer
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">{sdr.role} · {sdr.team}</p>
+                <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
+                <p className="text-sm text-muted-foreground">{sdr.role}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
                     {sdr.status}
