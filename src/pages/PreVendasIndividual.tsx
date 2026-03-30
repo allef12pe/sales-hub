@@ -1,4 +1,5 @@
 import IndividualMetricsPage from "@/components/individual/IndividualMetricsPage";
+import SdrAnalyticsDashboard from "@/components/individual/SdrAnalyticsDashboard";
 import type { PersonData } from "@/components/individual/PersonCard";
 
 const mockSDRs: PersonData[] = [
