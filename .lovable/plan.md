@@ -1,56 +1,37 @@
 
 
-# Barras de Progressão Dinâmicas com Cores por Estado
+# Analytics Condicionado à Seleção de SDRs
 
 ## Resumo
-Alterar o `MetricRow` no `PersonCard.tsx` para refletir 3 estados visuais de meta:
+A aba Analytics só exibirá dados quando houver SDR(s) selecionado(s). Cada SDR terá seus próprios dados mock de analytics. A navegação para Analytics acontece tanto pelo clique na aba quanto pelo botão "Visualizar Métricas".
 
-```text
-< 100%  → barra cinza (bg-muted-foreground/30), valor atual branco
-= 100%  → barra verde (bg-green-500), valor atual verde
-> 100%  → barra amarela (bg-yellow-400), valor atual amarelo, % mostra >100
-```
+## Mudanças
 
-## Regras
-- `value` (número atual): cor dinâmica conforme estado
-- `total` (meta): sempre branco (`text-foreground`)
-- `%`: mesma cor do valor atual
-- Barra: `width` capped em 100%, cor muda conforme estado
-- Percentual exibe valor real (ex: 110%, 125%)
+### 1. `PersonData` — Adicionar dados de analytics ao tipo
+Extender a interface `PersonData` com um campo opcional `analytics` contendo os dados individuais (conversão, volumes, tempos, custos, ROI, efetividade). Cada SDR mock em `PreVendasIndividual.tsx` receberá valores diferentes.
 
-## Mudança no `MetricRow`
+### 2. `SdrAnalyticsDashboard.tsx` — Receber props em vez de mock estático
+- Aceitar prop `selectedPeople: PersonData[]`
+- Se `selectedPeople` estiver vazio, exibir estado vazio ("Selecione um SDR na aba Seleção")
+- Se houver seleção, agregar/promediar os dados dos selecionados para exibir nos cards
+- Quando 1 SDR: exibir dados dele diretamente
+- Quando N SDRs: exibir soma/média conforme a métrica
 
-```tsx
-const MetricRow = ({ label, value, total }) => {
-  const percentage = pct(value, total);
-  const exceeded = percentage > 100;
-  const met = percentage === 100;
+### 3. `IndividualMetricsPage.tsx` — Conectar seleção ao analytics
+- Mudar `analyticsContent` de `ReactNode` para uma render function: `analyticsRenderer?: (selectedPeople: PersonData[]) => ReactNode`
+- No botão "Visualizar Métricas": ao clicar, muda `activeTab` para `"analytics"`
+- Na aba Analytics: passar as pessoas selecionadas (filtradas pelo `Set<string>`) para o renderer
 
-  // Cores dinâmicas
-  const valueColor = exceeded ? "text-yellow-400" : met ? "text-green-500" : "text-foreground";
-  const barColor = exceeded ? "bg-yellow-400" : met ? "bg-green-500" : "bg-muted-foreground/30";
-
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="text-foreground">
-          <span className={valueColor}>{value}</span>/{total}{" "}
-          <span className={valueColor}>({percentage}%)</span>
-        </span>
-      </div>
-      <div className="h-1 w-full rounded-full bg-muted">
-        <div className={cn("h-1 rounded-full transition-all", barColor)}
-          style={{ width: `${Math.min(percentage, 100)}%` }} />
-      </div>
-    </div>
-  );
-};
-```
+### 4. `PreVendasIndividual.tsx` — Passar o renderer
+- Trocar `analyticsContent={<SdrAnalyticsDashboard />}` por `analyticsRenderer={(people) => <SdrAnalyticsDashboard selectedPeople={people} />}`
+- Adicionar dados mock de analytics distintos para cada SDR
 
 ## Arquivos
 
-| Arquivo | Ação |
+| Arquivo | Acao |
 |---------|------|
-| `src/components/individual/PersonCard.tsx` | Atualizar `MetricRow` com lógica de cores por estado |
+| `src/components/individual/PersonCard.tsx` | Adicionar tipo `SdrAnalyticsData` ao `PersonData` |
+| `src/components/individual/SdrAnalyticsDashboard.tsx` | Receber `selectedPeople` como prop, agregar dados, estado vazio |
+| `src/components/individual/IndividualMetricsPage.tsx` | Trocar `analyticsContent` por `analyticsRenderer`, botão navega para aba |
+| `src/pages/PreVendasIndividual.tsx` | Dados mock de analytics por SDR, usar `analyticsRenderer` |
 
