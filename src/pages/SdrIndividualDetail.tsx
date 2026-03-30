@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
