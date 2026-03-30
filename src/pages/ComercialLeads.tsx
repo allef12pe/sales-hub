@@ -89,7 +89,7 @@ const ComercialLeads = () => {
   const KPIS = [
     { title: "Leads no Período", value: isLoading ? "..." : total.toLocaleString("pt-BR"), subtitle: "", change: undefined, changeType: "positive" as const, borderColor: "border-t-primary" },
     { title: "Taxa de Sucesso", value: isLoading ? "..." : `${taxaSucesso}%`, subtitle: `${won.toLocaleString("pt-BR")} won`, change: undefined, changeType: "positive" as const, borderColor: "border-t-green-500" },
-    { title: "Taxa SQL", value: "32,1%", subtitle: "Qualificados / Total", change: "+5%", changeType: "positive" as const, borderColor: "border-t-blue-500" },
+    { title: "Taxa de MQL", value: isLoading ? "..." : `${mqlRate}%`, subtitle: `${mqlTotal.toLocaleString("pt-BR")} leads`, change: undefined, changeType: "positive" as const, borderColor: "border-t-blue-500" },
     { title: "Taxa de Descarte", value: isLoading ? "..." : `${descarteRate}%`, subtitle: `${descarte.toLocaleString("pt-BR")} leads`, change: undefined, changeType: "positive" as const, borderColor: "border-t-accent" },
   ];
 
