@@ -40,7 +40,7 @@ function buildStages(data: FunnelData): { stages: FunnelStage[]; conversions: Co
   return { stages, conversions };
 }
 
-const VERTICAL_WIDTHS = ["100%", "85%", "70%", "55%", "40%", "28%"];
+const VERTICAL_WIDTHS = ["100%", "85%", "60%", "40%", "25%"];
 
 interface FunnelChartProps {
   data?: FunnelData;
