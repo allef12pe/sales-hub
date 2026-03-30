@@ -38,8 +38,9 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-const IndividualListPage = ({ title, accentColor, people }: IndividualListPageProps) => {
+const IndividualListPage = ({ title, accentColor, people, basePath }: IndividualListPageProps) => {
   const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
   const filtered = people.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
