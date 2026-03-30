@@ -89,18 +89,24 @@ const PersonCard = ({ person, selected, onToggle }: PersonCardProps) => {
 
 const MetricRow = ({ label, value, total }: { label: string; value: number; total: number }) => {
   const percentage = pct(value, total);
+  const exceeded = percentage > 100;
+  const met = percentage === 100;
+
+  const valueColor = exceeded ? "text-yellow-400" : met ? "text-green-500" : "text-foreground";
+  const barColor = exceeded ? "bg-yellow-400" : met ? "bg-green-500" : "bg-muted-foreground/30";
+
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground">{label}</span>
         <span className="text-foreground">
-          {value}/{total}{" "}
-          <span className="text-muted-foreground">({percentage}%)</span>
+          <span className={valueColor}>{value}</span>/{total}{" "}
+          <span className={valueColor}>({percentage}%)</span>
         </span>
       </div>
       <div className="h-1 w-full rounded-full bg-muted">
         <div
-          className="h-1 rounded-full bg-primary transition-all"
+          className={cn("h-1 rounded-full transition-all", barColor)}
           style={{ width: `${Math.min(percentage, 100)}%` }}
         />
       </div>
