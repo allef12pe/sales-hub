@@ -82,6 +82,24 @@ function getInitials(name: string) {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
 }
 
+function formatTenure(sinceStr: string): string {
+  const monthMap: Record<string, number> = {
+    "Jan": 0, "Fev": 1, "Mar": 2, "Abr": 3, "Mai": 4, "Jun": 5,
+    "Jul": 6, "Ago": 7, "Set": 8, "Out": 9, "Nov": 10, "Dez": 11,
+  };
+  const [monthStr, yearStr] = sinceStr.split(" ");
+  const startMonth = monthMap[monthStr] ?? 0;
+  const startYear = parseInt(yearStr);
+  const now = new Date();
+  let months = (now.getFullYear() - startYear) * 12 + (now.getMonth() - startMonth);
+  if (months < 0) months = 0;
+  const years = Math.floor(months / 12);
+  const rem = months % 12;
+  if (years === 0) return `${rem} ${rem === 1 ? "mês" : "meses"}`;
+  if (rem === 0) return `${years} ${years === 1 ? "ano" : "anos"}`;
+  return `${years} ${years === 1 ? "ano" : "anos"} e ${rem} ${rem === 1 ? "mês" : "meses"}`;
+}
+
 const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: {
   label: string; current: number; target: number; unit?: string; isInverse?: boolean;
 }) => {
