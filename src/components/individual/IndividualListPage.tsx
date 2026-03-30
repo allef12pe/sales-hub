@@ -16,8 +16,9 @@ export interface Person {
 
 interface IndividualListPageProps {
   title: string;
-  accentColor: string; // tailwind class e.g. "bg-yellow-500"
+  accentColor: string;
   people: Person[];
+  basePath?: string;
 }
 
 const roleLevelColors: Record<Person["roleLevel"], string> = {
