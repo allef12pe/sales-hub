@@ -21,6 +21,7 @@ import CloserOportunidades from "./pages/CloserOportunidades";
 import CloserFollow from "./pages/CloserFollow";
 import CloserCustos from "./pages/CloserCustos";
 import CloserIndividual from "./pages/CloserIndividual";
+import SdrIndividualDetail from "./pages/SdrIndividualDetail";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
