@@ -1,35 +1,54 @@
 
 
-# Corrigir Filtro de Data para BANTs — Usar `logado_em` em vez de `created_at`
+# Métricas Individuais — Lista de Pessoas
 
-## Problema
-Todos os registros da tabela `analytics.bant` possuem `created_at = 2026-03-27` (data da importação em lote). O campo correto com a data real do evento é `logado_em`, que contém datas distribuídas ao longo do período (ex: fevereiro, março). Isso faz com que a contagem de BANTs retorne 0 para qualquer filtro que não inclua o dia 27/03.
+## Resumo
+Substituir as páginas placeholder de Pré-Vendas Individual e Closer Individual por uma listagem de colaboradores seguindo o design da imagem: título com underline colorido, campo de busca por nome, e lista de cards com avatar, nome, cargo (badge colorido) e seta de navegação.
 
-## Solução
-Na RPC `get_atendimento_data`, trocar o filtro de `created_at` para `logado_em` nas 3 subqueries que envolvem a tabela `bant`:
-1. **bant_total** — contagem geral
-2. **bant_com_ra** — BANTs qualificados (com RA)
-3. **bant_sem_ra** — BANTs desqualificados (sem RA)
+## Design (baseado na imagem)
 
-## Detalhes Técnicos
+```text
+Métricas individuais
+────── (linha colorida - amarela para PV, azul para Closers)
 
-```sql
--- DE:
-WHERE b.created_at >= (start_date || 'T00:00:00-03:00')::timestamptz
-  AND b.created_at <= (end_date || 'T23:59:59-03:00')::timestamptz
+┌─────────────────────────────────┐
+│ 🔍 Buscar por nome...           │
+└─────────────────────────────────┘
 
--- PARA:
-WHERE b.logado_em >= (start_date || 'T00:00:00-03:00')::timestamptz
-  AND b.logado_em <= (end_date || 'T23:59:59-03:00')::timestamptz
+┌─ Avatar ─ Lucas Almeida ──────── > ┐
+│            SDR ELITE                │
+├─ Avatar ─ Bia Lindus ──────────── > ┤
+│            SDR TEAM                 │
+├─ Avatar ─ Roberto Biancos ──── > ┤
+│            SDR TEAM                 │
+├─ Avatar ─ Julia M. ───────────── > ┤
+│            SDR JUNIOR               │
+└─────────────────────────────────────┘
 ```
 
-Aplicar em todas as 3 ocorrências de `analytics.bant` na função.
+Cada item é um row escuro com avatar circular, nome em branco, badge colorido do cargo, e chevron à direita. Ao clicar, futuramente navegará para o detalhe do colaborador.
+
+## Plano
+
+### 1. Criar componente `IndividualListPage`
+- Props: `title`, `accentColor` (cor do underline), `people` (array mock)
+- Input de busca que filtra por nome
+- Lista de items com: Avatar (iniciais), nome, badge de cargo, ChevronRight
+- Badge com cores por nível (Elite=amarelo, Team=azul, Junior=cinza, Senior=verde, Pleno=azul)
+
+### 2. Reescrever `PreVendasIndividual.tsx`
+- Usar `IndividualListPage` com cor amarela
+- Mock: Lucas Almeida (SDR Elite), Bia Lindus (SDR Team), Roberto Biancos (SDR Team), Julia M. (SDR Junior)
+
+### 3. Reescrever `CloserIndividual.tsx`
+- Usar `IndividualListPage` com cor azul/primary
+- Mock: Carlos Silva (Closer Senior), Ana Costa (Closer Pleno), Pedro Santos (Closer Junior), Maria Oliveira (Closer Pleno)
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Recriar RPC `get_atendimento_data` — trocar `created_at` por `logado_em` nos filtros de bant |
-
-Nenhum arquivo frontend precisa ser alterado.
+| `src/components/individual/IndividualListPage.tsx` | Criar componente compartilhado |
+| `src/pages/PreVendasIndividual.tsx` | Reescrever com lista e mock data |
+| `src/pages/CloserIndividual.tsx` | Reescrever com lista e mock data |
 
