@@ -83,6 +83,8 @@ const ComercialLeads = () => {
   const mql2 = summary?.mql2 ?? 0;
   const mql3 = summary?.mql3 ?? 0;
   const descarteRate = total > 0 ? ((descarte / total) * 100).toFixed(1) : "0";
+  const mqlTotal = mql1 + mql2 + mql3;
+  const mqlRate = total > 0 ? ((mqlTotal / total) * 100).toFixed(1) : "0";
   const won = funnel?.won ?? 0;
   const taxaSucesso = total > 0 ? ((won / total) * 100).toFixed(1) : "0";
 
