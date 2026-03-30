@@ -245,19 +245,22 @@ const SdrIndividualDetail = () => {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Left: avatar + info */}
             <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16">
-                <AvatarFallback className="bg-primary/20 text-primary text-lg font-bold">
-                  {getInitials(sdr.name)}
-                </AvatarFallback>
-              </Avatar>
+              <div className="flex flex-col items-center gap-1.5">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="bg-primary/20 text-primary text-lg font-bold">
+                    {getInitials(sdr.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
+                  {sdr.status}
+                </Badge>
+              </div>
               <div>
                 <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
                 <p className="text-sm text-muted-foreground">{sdr.role}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
-                    {sdr.status}
-                  </Badge>
-                  <span className="text-[10px] text-muted-foreground">Desde {sdr.since}</span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <CalendarDays className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-[10px] text-muted-foreground">{formatTenure(sdr.since)}</span>
                 </div>
               </div>
             </div>
