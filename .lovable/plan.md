@@ -1,37 +1,35 @@
 
 
-# Analytics Condicionado à Seleção de SDRs
+# Corrigir Filtro de Data para BANTs — Usar `logado_em` em vez de `created_at`
 
-## Resumo
-A aba Analytics só exibirá dados quando houver SDR(s) selecionado(s). Cada SDR terá seus próprios dados mock de analytics. A navegação para Analytics acontece tanto pelo clique na aba quanto pelo botão "Visualizar Métricas".
+## Problema
+Todos os registros da tabela `analytics.bant` possuem `created_at = 2026-03-27` (data da importação em lote). O campo correto com a data real do evento é `logado_em`, que contém datas distribuídas ao longo do período (ex: fevereiro, março). Isso faz com que a contagem de BANTs retorne 0 para qualquer filtro que não inclua o dia 27/03.
 
-## Mudanças
+## Solução
+Na RPC `get_atendimento_data`, trocar o filtro de `created_at` para `logado_em` nas 3 subqueries que envolvem a tabela `bant`:
+1. **bant_total** — contagem geral
+2. **bant_com_ra** — BANTs qualificados (com RA)
+3. **bant_sem_ra** — BANTs desqualificados (sem RA)
 
-### 1. `PersonData` — Adicionar dados de analytics ao tipo
-Extender a interface `PersonData` com um campo opcional `analytics` contendo os dados individuais (conversão, volumes, tempos, custos, ROI, efetividade). Cada SDR mock em `PreVendasIndividual.tsx` receberá valores diferentes.
+## Detalhes Técnicos
 
-### 2. `SdrAnalyticsDashboard.tsx` — Receber props em vez de mock estático
-- Aceitar prop `selectedPeople: PersonData[]`
-- Se `selectedPeople` estiver vazio, exibir estado vazio ("Selecione um SDR na aba Seleção")
-- Se houver seleção, agregar/promediar os dados dos selecionados para exibir nos cards
-- Quando 1 SDR: exibir dados dele diretamente
-- Quando N SDRs: exibir soma/média conforme a métrica
+```sql
+-- DE:
+WHERE b.created_at >= (start_date || 'T00:00:00-03:00')::timestamptz
+  AND b.created_at <= (end_date || 'T23:59:59-03:00')::timestamptz
 
-### 3. `IndividualMetricsPage.tsx` — Conectar seleção ao analytics
-- Mudar `analyticsContent` de `ReactNode` para uma render function: `analyticsRenderer?: (selectedPeople: PersonData[]) => ReactNode`
-- No botão "Visualizar Métricas": ao clicar, muda `activeTab` para `"analytics"`
-- Na aba Analytics: passar as pessoas selecionadas (filtradas pelo `Set<string>`) para o renderer
+-- PARA:
+WHERE b.logado_em >= (start_date || 'T00:00:00-03:00')::timestamptz
+  AND b.logado_em <= (end_date || 'T23:59:59-03:00')::timestamptz
+```
 
-### 4. `PreVendasIndividual.tsx` — Passar o renderer
-- Trocar `analyticsContent={<SdrAnalyticsDashboard />}` por `analyticsRenderer={(people) => <SdrAnalyticsDashboard selectedPeople={people} />}`
-- Adicionar dados mock de analytics distintos para cada SDR
+Aplicar em todas as 3 ocorrências de `analytics.bant` na função.
 
 ## Arquivos
 
-| Arquivo | Acao |
+| Arquivo | Ação |
 |---------|------|
-| `src/components/individual/PersonCard.tsx` | Adicionar tipo `SdrAnalyticsData` ao `PersonData` |
-| `src/components/individual/SdrAnalyticsDashboard.tsx` | Receber `selectedPeople` como prop, agregar dados, estado vazio |
-| `src/components/individual/IndividualMetricsPage.tsx` | Trocar `analyticsContent` por `analyticsRenderer`, botão navega para aba |
-| `src/pages/PreVendasIndividual.tsx` | Dados mock de analytics por SDR, usar `analyticsRenderer` |
+| Migration SQL | Recriar RPC `get_atendimento_data` — trocar `created_at` por `logado_em` nos filtros de bant |
+
+Nenhum arquivo frontend precisa ser alterado.
 
