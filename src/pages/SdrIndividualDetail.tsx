@@ -35,8 +35,8 @@ const MONTHLY_KPIS = [
   { label: "No-Show", value: "14%", change: "-2%", type: "positive" as const, icon: AlertTriangle },
   { label: "Assistência", value: "38", change: "+8%", type: "positive" as const, icon: Star },
   { label: "Ligações", value: "1.247", change: "+3%", type: "positive" as const, icon: Phone },
-  { label: "T. Médio Ag.", value: "4.2h", change: "-15%", type: "positive" as const, icon: Clock },
-  { label: "T. Médio 1ºC.", value: "1.8h", change: "-22%", type: "positive" as const, icon: Clock },
+  { label: "TEMPO P/ AGENDAMENTO", value: "4.2h", change: "-15%", type: "positive" as const, icon: Clock },
+  { label: "TEMPO - 1° CONTATO", value: "1.8h", change: "-22%", type: "positive" as const, icon: Clock },
 ];
 
 const PERIOD_KPIS = [
