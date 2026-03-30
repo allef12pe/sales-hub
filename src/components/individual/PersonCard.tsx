@@ -87,14 +87,25 @@ const PersonCard = ({ person, selected, onToggle }: PersonCardProps) => {
   );
 };
 
-const MetricRow = ({ label, value, total }: { label: string; value: number; total: number }) => (
-  <div className="flex items-center justify-between">
-    <span className="text-muted-foreground">{label}</span>
-    <span className="text-foreground">
-      {value}/{total}{" "}
-      <span className="text-muted-foreground">({pct(value, total)}%)</span>
-    </span>
-  </div>
-);
+const MetricRow = ({ label, value, total }: { label: string; value: number; total: number }) => {
+  const percentage = pct(value, total);
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="text-foreground">
+          {value}/{total}{" "}
+          <span className="text-muted-foreground">({percentage}%)</span>
+        </span>
+      </div>
+      <div className="h-1 w-full rounded-full bg-muted">
+        <div
+          className="h-1 rounded-full bg-primary transition-all"
+          style={{ width: `${Math.min(percentage, 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+};
 
 export default PersonCard;
