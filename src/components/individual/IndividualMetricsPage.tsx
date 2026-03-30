@@ -18,7 +18,7 @@ interface IndividualMetricsPageProps {
   teams?: string[];
   mockPeople: PersonData[];
   searchPlaceholder?: string;
-  analyticsContent?: React.ReactNode;
+  analyticsRenderer?: (selectedPeople: PersonData[]) => React.ReactNode;
 }
 
 const IndividualMetricsPage = ({
@@ -27,7 +27,7 @@ const IndividualMetricsPage = ({
   teams = [],
   mockPeople,
   searchPlaceholder = "Buscar por nome...",
-  analyticsContent,
+  analyticsRenderer,
 }: IndividualMetricsPageProps) => {
   const [activeTab, setActiveTab] = useState("selecao");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -159,7 +159,7 @@ const IndividualMetricsPage = ({
           {/* Footer button */}
           {selected.size > 0 && (
             <div className="flex justify-center pt-4">
-              <Button size="lg" className="gap-2">
+              <Button size="lg" className="gap-2" onClick={() => setActiveTab("analytics")}>
                 <BarChart3 className="h-4 w-4" />
                 Visualizar Métricas ({selected.size})
               </Button>
@@ -168,16 +168,25 @@ const IndividualMetricsPage = ({
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          {analyticsContent ? (
-            analyticsContent
-          ) : (
-            <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
-              <div className="p-4 rounded-full bg-muted">
-                <BarChart3 className="h-10 w-10 text-muted-foreground" />
+          {(() => {
+            const selectedPeople = mockPeople.filter((p) => selected.has(p.id));
+            if (analyticsRenderer && selectedPeople.length > 0) {
+              return analyticsRenderer(selectedPeople);
+            }
+            return (
+              <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
+                <div className="p-4 rounded-full bg-muted">
+                  <BarChart3 className="h-10 w-10 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Selecione ao menos um colaborador na aba Seleção para visualizar os dados.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => setActiveTab("selecao")}>
+                  Ir para Seleção
+                </Button>
               </div>
-              <p className="text-sm text-muted-foreground">Em breve esta aba estará disponível.</p>
-            </div>
-          )}
+            );
+          })()}
         </TabsContent>
 
         <TabsContent value="comparacao">
