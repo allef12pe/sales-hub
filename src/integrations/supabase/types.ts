@@ -556,6 +556,15 @@ export type Database = {
         }[]
       }
       get_signup_enabled: { Args: never; Returns: boolean }
+      get_usuarios_by_funcao: {
+        Args: { p_funcao: string }
+        Returns: {
+          id: number
+          nome: string
+          nutshell_id: number
+          photo_url: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

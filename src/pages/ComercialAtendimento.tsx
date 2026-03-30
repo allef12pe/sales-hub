@@ -3,6 +3,7 @@ import { subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import AtendimentoFilters from "@/components/comercial/AtendimentoFilters";
+import { useUsuarios } from "@/hooks/useUsuarios";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
 import TempoMedioFechamentoCard from "@/components/atendimento/TempoMedioFechamentoCard";
@@ -66,11 +67,19 @@ const ComercialAtendimento = () => {
     from: subDays(new Date(), 30),
     to: new Date(),
   });
+  const [selectedSdrId, setSelectedSdrId] = useState<number | null>(null);
 
+  const { data: sdrs = [] } = useUsuarios("SDR");
   const { data, isLoading } = useAtendimentoDashboard(dateRange);
 
   const filtersEl = (
-    <AtendimentoFilters dateRange={dateRange} onDateRangeChange={setDateRange} />
+    <AtendimentoFilters
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
+      sdrs={sdrs}
+      selectedSdrId={selectedSdrId}
+      onSdrChange={setSelectedSdrId}
+    />
   );
 
   const dashboardContent = (
