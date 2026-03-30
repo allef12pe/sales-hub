@@ -86,20 +86,29 @@ const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: 
   label: string; current: number; target: number; unit?: string; isInverse?: boolean;
 }) => {
   const pct = Math.min((current / target) * 100, 100);
-  const exceeded = isInverse ? current > target : current >= target;
-  const over = isInverse ? current > target : false;
-  const color = over ? "bg-destructive" : exceeded ? "bg-yellow-500" : "bg-emerald-500";
+  const ratio = current / target;
+
+  let barColor: string;
+  let valueColor: string;
+  if (isInverse) {
+    barColor = ratio > 1 ? "bg-destructive" : ratio === 1 ? "bg-emerald-500" : "bg-emerald-500";
+    valueColor = ratio > 1 ? "text-destructive" : ratio === 1 ? "text-emerald-400" : "text-foreground";
+  } else {
+    barColor = ratio > 1 ? "bg-yellow-500" : ratio === 1 ? "bg-emerald-500" : "bg-foreground";
+    valueColor = ratio > 1 ? "text-yellow-400" : ratio === 1 ? "text-emerald-400" : "text-foreground";
+  }
 
   return (
     <div className="space-y-1">
       <div className="flex justify-between items-center">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
-        <span className="text-xs font-bold text-foreground">
-          {current}{unit} <span className="text-muted-foreground font-normal">/ {target}{unit}</span>
+        <span className="text-xs font-bold">
+          <span className={valueColor}>{current}{unit}</span>
+          <span className="text-muted-foreground font-normal"> / {target}{unit}</span>
         </span>
       </div>
       <div className="h-2 w-full rounded-full bg-muted/30 overflow-hidden">
-        <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
