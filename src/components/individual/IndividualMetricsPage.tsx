@@ -18,6 +18,7 @@ interface IndividualMetricsPageProps {
   teams?: string[];
   mockPeople: PersonData[];
   searchPlaceholder?: string;
+  analyticsContent?: React.ReactNode;
 }
 
 const IndividualMetricsPage = ({
@@ -26,6 +27,7 @@ const IndividualMetricsPage = ({
   teams = [],
   mockPeople,
   searchPlaceholder = "Buscar por nome...",
+  analyticsContent,
 }: IndividualMetricsPageProps) => {
   const [activeTab, setActiveTab] = useState("selecao");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -165,13 +167,17 @@ const IndividualMetricsPage = ({
           )}
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
-            <div className="p-4 rounded-full bg-muted">
-              <BarChart3 className="h-10 w-10 text-muted-foreground" />
+        <TabsContent value="analytics" className="space-y-6">
+          {analyticsContent ? (
+            analyticsContent
+          ) : (
+            <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
+              <div className="p-4 rounded-full bg-muted">
+                <BarChart3 className="h-10 w-10 text-muted-foreground" />
+              </div>
+              <p className="text-sm text-muted-foreground">Em breve esta aba estará disponível.</p>
             </div>
-            <p className="text-sm text-muted-foreground">Em breve esta aba estará disponível.</p>
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="comparacao">
