@@ -233,13 +233,8 @@ const SdrIndividualDetail = () => {
                 </AvatarFallback>
               </Avatar>
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
-                  <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px]">
-                    <Star className="h-3 w-3 mr-0.5" /> Top Performer
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">{sdr.role} · {sdr.team}</p>
+                <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
+                <p className="text-sm text-muted-foreground">{sdr.role}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
                     {sdr.status}
