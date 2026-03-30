@@ -159,7 +159,7 @@ const IndividualMetricsPage = ({
           {/* Footer button */}
           {selected.size > 0 && (
             <div className="flex justify-center pt-4">
-              <Button size="lg" className="gap-2">
+              <Button size="lg" className="gap-2" onClick={() => setActiveTab("analytics")}>
                 <BarChart3 className="h-4 w-4" />
                 Visualizar Métricas ({selected.size})
               </Button>
