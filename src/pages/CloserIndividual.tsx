@@ -12,6 +12,7 @@ const CloserIndividual = () => (
     title="Métricas individuais"
     accentColor="bg-primary"
     people={mockPeople}
+    basePath="/comercial/closer/individual"
   />
 );
 

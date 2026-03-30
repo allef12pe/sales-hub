@@ -12,6 +12,7 @@ const PreVendasIndividual = () => (
     title="Métricas individuais"
     accentColor="bg-yellow-500"
     people={mockPeople}
+    basePath="/comercial/prevendas/individual"
   />
 );
 

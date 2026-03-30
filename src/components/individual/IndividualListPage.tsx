@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Search, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,8 +16,9 @@ export interface Person {
 
 interface IndividualListPageProps {
   title: string;
-  accentColor: string; // tailwind class e.g. "bg-yellow-500"
+  accentColor: string;
   people: Person[];
+  basePath?: string;
 }
 
 const roleLevelColors: Record<Person["roleLevel"], string> = {
@@ -36,8 +38,9 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-const IndividualListPage = ({ title, accentColor, people }: IndividualListPageProps) => {
+const IndividualListPage = ({ title, accentColor, people, basePath }: IndividualListPageProps) => {
   const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
   const filtered = people.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
@@ -64,6 +67,7 @@ const IndividualListPage = ({ title, accentColor, people }: IndividualListPagePr
         {filtered.map((person) => (
           <div
             key={person.id}
+            onClick={() => basePath && navigate(`${basePath}/${person.id}`)}
             className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
           >
             <Avatar className="h-10 w-10">

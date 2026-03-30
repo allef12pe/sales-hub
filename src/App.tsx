@@ -21,6 +21,7 @@ import CloserOportunidades from "./pages/CloserOportunidades";
 import CloserFollow from "./pages/CloserFollow";
 import CloserCustos from "./pages/CloserCustos";
 import CloserIndividual from "./pages/CloserIndividual";
+import SdrIndividualDetail from "./pages/SdrIndividualDetail";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -60,6 +61,7 @@ const App = () => (
               <Route path="/comercial/prevendas/gerencial/atendimento" element={<ComercialAtendimento />} />
               <Route path="/comercial/prevendas/gerencial/weekly" element={<SdrDaily />} />
               <Route path="/comercial/prevendas/individual" element={<PreVendasIndividual />} />
+              <Route path="/comercial/prevendas/individual/:id" element={<SdrIndividualDetail />} />
               <Route path="/comercial/closer" element={<CloserGerencial />} />
               <Route path="/comercial/closer/gerencial" element={<CloserGerencial />} />
               <Route path="/comercial/closer/gerencial/oportunidades" element={<CloserOportunidades />} />
