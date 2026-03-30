@@ -18,7 +18,7 @@ interface IndividualMetricsPageProps {
   teams?: string[];
   mockPeople: PersonData[];
   searchPlaceholder?: string;
-  analyticsContent?: React.ReactNode;
+  analyticsRenderer?: (selectedPeople: PersonData[]) => React.ReactNode;
 }
 
 const IndividualMetricsPage = ({

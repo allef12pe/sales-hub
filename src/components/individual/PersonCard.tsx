@@ -3,6 +3,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
+export interface SdrAnalyticsData {
+  conversion: { rate: number; trend: string; convertidos: number; naoConvertidos: number };
+  volumes: { ra: number; rr: number; assistencia: number; noShow: number };
+  time: { avgScheduling: string; avgSchedulingSub: string; avgClosing: string; avgClosingSub: string; avgFirstContact: string; avgFirstContactSub: string };
+  effectiveness: number;
+  costs: { assistencia: number; ra: number; rr: number; noShow: number };
+  roi: { totalROI: number; pipeline: number; retornoAssistencia: number; retornoRA: number; retornoRR: number; retornoNoShow: number };
+}
+
 export interface PersonData {
   id: string;
   name: string;
@@ -15,6 +24,7 @@ export interface PersonData {
     assistencia: { value: number; total: number };
     faturamentoTotal: number;
   };
+  analytics?: SdrAnalyticsData;
 }
 
 interface PersonCardProps {
