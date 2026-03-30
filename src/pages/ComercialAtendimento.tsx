@@ -3,6 +3,7 @@ import { subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
 import AtendimentoFilters from "@/components/comercial/AtendimentoFilters";
+import { useUsuarios } from "@/hooks/useUsuarios";
 import ReunioesAgendadasCard from "@/components/atendimento/ReunioesAgendadasCard";
 import TempoMedioAgendamentoCard from "@/components/atendimento/TempoMedioAgendamentoCard";
 import TempoMedioFechamentoCard from "@/components/atendimento/TempoMedioFechamentoCard";
