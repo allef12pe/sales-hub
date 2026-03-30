@@ -27,7 +27,7 @@ const IndividualMetricsPage = ({
   teams = [],
   mockPeople,
   searchPlaceholder = "Buscar por nome...",
-  analyticsContent,
+  analyticsRenderer,
 }: IndividualMetricsPageProps) => {
   const [activeTab, setActiveTab] = useState("selecao");
   const [selected, setSelected] = useState<Set<string>>(new Set());
