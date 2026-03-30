@@ -1,13 +1,18 @@
-import { BarChart3 } from "lucide-react";
+import IndividualListPage, { Person } from "@/components/individual/IndividualListPage";
+
+const mockPeople: Person[] = [
+  { id: "1", name: "Lucas Almeida", role: "SDR Elite", roleLevel: "elite" },
+  { id: "2", name: "Bia Lindus", role: "SDR Team", roleLevel: "team" },
+  { id: "3", name: "Roberto Biancos", role: "SDR Team", roleLevel: "team" },
+  { id: "4", name: "Julia M.", role: "SDR Junior", roleLevel: "junior" },
+];
 
 const PreVendasIndividual = () => (
-  <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
-    <div className="p-4 rounded-full bg-muted">
-      <BarChart3 className="h-10 w-10 text-muted-foreground" />
-    </div>
-    <h1 className="text-xl font-semibold text-foreground">Pré-Vendas — Individual</h1>
-    <p className="text-sm text-muted-foreground">Em breve esta página estará disponível.</p>
-  </div>
+  <IndividualListPage
+    title="Métricas individuais"
+    accentColor="bg-yellow-500"
+    people={mockPeople}
+  />
 );
 
 export default PreVendasIndividual;
