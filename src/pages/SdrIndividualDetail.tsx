@@ -20,11 +20,11 @@ const MOCK_SDRS: Record<string, {
   quarterly: { rr: [number, number]; ra: [number, number]; assist: [number, number]; noshow: [number, number] };
 }> = {
   "1": { name: "Lucas Almeida", role: "SDR - Assistente 1", team: "Alpha", since: "Mar 2024", status: "ACTIVE",
-    quarterly: { rr: [42, 50], ra: [58, 60], assist: [12, 15], noshow: [12, 15] } },
+    quarterly: { rr: [55, 50], ra: [60, 60], assist: [18, 15], noshow: [12, 15] } },
   "2": { name: "Bia Lindus", role: "SDR - Assistente 2", team: "Alpha", since: "Jun 2024", status: "ACTIVE",
     quarterly: { rr: [30, 50], ra: [40, 60], assist: [8, 15], noshow: [18, 15] } },
   "3": { name: "Roberto Biancos", role: "SDR - Assistente 1", team: "Beta", since: "Jan 2025", status: "ACTIVE",
-    quarterly: { rr: [25, 50], ra: [35, 60], assist: [10, 15], noshow: [10, 15] } },
+    quarterly: { rr: [50, 50], ra: [35, 60], assist: [15, 15], noshow: [10, 15] } },
   "4": { name: "Julia M.", role: "SDR - Estagiário", team: "Beta", since: "Set 2025", status: "ACTIVE",
     quarterly: { rr: [15, 50], ra: [20, 60], assist: [5, 15], noshow: [20, 15] } },
 };
