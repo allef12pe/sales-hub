@@ -85,19 +85,27 @@ const IndividualMetricsPage = ({
         </div>
 
         <TabsContent value="selecao" className="space-y-4">
-          {/* Team filters */}
-          {showTeamFilters && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={selectAll}>
-                Selecionar Todos
-              </Button>
-              {teams.map((team) => (
-                <Button key={team} variant="outline" size="sm" onClick={() => selectByTeam(team)}>
-                  Selecionar {team}
+          {/* Team filters + deselect */}
+          <div className="flex flex-wrap gap-2">
+            {showTeamFilters && (
+              <>
+                <Button variant="outline" size="sm" onClick={selectAll}>
+                  Selecionar Todos
                 </Button>
-              ))}
-            </div>
-          )}
+                {teams.map((team) => (
+                  <Button key={team} variant="outline" size="sm" onClick={() => selectByTeam(team)}>
+                    Selecionar {team}
+                  </Button>
+                ))}
+              </>
+            )}
+            {selected.size > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())} className="text-muted-foreground">
+                <X className="h-3 w-3 mr-1" />
+                Desmarcar todos
+              </Button>
+            )}
+          </div>
 
           {/* Search + Sort row */}
           <div className="flex flex-col sm:flex-row gap-3">

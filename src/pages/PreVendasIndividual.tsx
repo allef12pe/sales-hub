@@ -7,7 +7,7 @@ const mockSDRs: PersonData[] = [
     name: "Lucas Almeida",
     role: "SDR Elite",
     team: "Biancos",
-    metrics: { ra: { value: 22, total: 25 }, rr: { value: 18, total: 20 }, assistencia: { value: 14, total: 18 }, faturamentoTotal: 142500 },
+    metrics: { ra: { value: 27, total: 25 }, rr: { value: 18, total: 20 }, assistencia: { value: 20, total: 18 }, faturamentoTotal: 142500 },
   },
   {
     id: "2",
@@ -21,7 +21,7 @@ const mockSDRs: PersonData[] = [
     name: "Roberto Ferreira",
     role: "SDR Team",
     team: "Biancos",
-    metrics: { ra: { value: 15, total: 25 }, rr: { value: 12, total: 20 }, assistencia: { value: 9, total: 18 }, faturamentoTotal: 64100 },
+    metrics: { ra: { value: 25, total: 25 }, rr: { value: 20, total: 20 }, assistencia: { value: 18, total: 18 }, faturamentoTotal: 64100 },
   },
   {
     id: "4",
