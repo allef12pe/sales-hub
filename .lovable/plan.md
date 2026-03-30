@@ -1,28 +1,35 @@
 
 
-# Corrigir Agrupamento por Data (UTC→BRT) nas RPCs
+# Corrigir Filtro de Data para BANTs — Usar `logado_em` em vez de `created_at`
 
-## Problema Real
-As cláusulas `WHERE` já estão corretas com `-03:00`. Porém, os `GROUP BY` em `get_leads_by_date` e `get_custos_by_date` ainda usam `coluna::date`, que converte em UTC. Um registro às `2026-03-27 01:00:00 UTC` (= `2026-03-26 22:00 BRT`) é filtrado corretamente como dia 26, mas **agrupado** no dia 27. Isso causa a divergência com o Nutshell.
+## Problema
+Todos os registros da tabela `analytics.bant` possuem `created_at = 2026-03-27` (data da importação em lote). O campo correto com a data real do evento é `logado_em`, que contém datas distribuídas ao longo do período (ex: fevereiro, março). Isso faz com que a contagem de BANTs retorne 0 para qualquer filtro que não inclua o dia 27/03.
 
 ## Solução
-Trocar `coluna::date` por `(coluna AT TIME ZONE 'America/Sao_Paulo')::date` em todas as RPCs que agrupam por data.
+Na RPC `get_atendimento_data`, trocar o filtro de `created_at` para `logado_em` nas 3 subqueries que envolvem a tabela `bant`:
+1. **bant_total** — contagem geral
+2. **bant_com_ra** — BANTs qualificados (com RA)
+3. **bant_sem_ra** — BANTs desqualificados (sem RA)
 
-## RPCs Afetadas
+## Detalhes Técnicos
 
-| Função | Campo a corrigir |
-|--------|-----------------|
-| `get_leads_by_date` | `created_at::date` → `(created_at AT TIME ZONE 'America/Sao_Paulo')::date` (SELECT + GROUP BY) |
-| `get_custos_by_date` | `data_won::date`, `created_at::date` nas 3 CTEs (wons, leads, noshow) |
+```sql
+-- DE:
+WHERE b.created_at >= (start_date || 'T00:00:00-03:00')::timestamptz
+  AND b.created_at <= (end_date || 'T23:59:59-03:00')::timestamptz
 
-## Implementação
-Uma migration SQL que recria essas 2 funções com o agrupamento em BRT. As demais RPCs (contagens, médias, somas) não agrupam por data, então não precisam de ajuste.
+-- PARA:
+WHERE b.logado_em >= (start_date || 'T00:00:00-03:00')::timestamptz
+  AND b.logado_em <= (end_date || 'T23:59:59-03:00')::timestamptz
+```
+
+Aplicar em todas as 3 ocorrências de `analytics.bant` na função.
 
 ## Arquivos
 
 | Arquivo | Ação |
-|--------|------|
-| Migration SQL | Recriar `get_leads_by_date` e `get_custos_by_date` com timezone no GROUP BY |
+|---------|------|
+| Migration SQL | Recriar RPC `get_atendimento_data` — trocar `created_at` por `logado_em` nos filtros de bant |
 
 Nenhum arquivo frontend precisa ser alterado.
 
