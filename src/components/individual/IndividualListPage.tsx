@@ -67,6 +67,7 @@ const IndividualListPage = ({ title, accentColor, people, basePath }: Individual
         {filtered.map((person) => (
           <div
             key={person.id}
+            onClick={() => basePath && navigate(`${basePath}/${person.id}`)}
             className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
           >
             <Avatar className="h-10 w-10">
