@@ -1,36 +1,56 @@
 
 
-# Adicionar Barras de Progressão nas Métricas do PersonCard
+# Barras de Progressão Dinâmicas com Cores por Estado
 
 ## Resumo
-Adicionar mini barras de progresso abaixo de cada linha de métrica (RA, RR, Assistência) no `PersonCard`, mostrando visualmente o percentual de atingimento da meta.
+Alterar o `MetricRow` no `PersonCard.tsx` para refletir 3 estados visuais de meta:
 
-## Mudança
-
-### `src/components/individual/PersonCard.tsx`
-- No componente `MetricRow`, adicionar uma barra de progresso fina (h-1, rounded-full) logo abaixo do texto
-- Cor da barra: `bg-primary` sobre fundo `bg-muted`
-- Largura proporcional ao percentual (value/total)
-- Estilo minimalista: altura 3-4px, sem bordas, cantos arredondados
-
-Layout atualizado de cada métrica:
 ```text
-RA                    22/25 (88%)
-[████████████████████░░░]   ← barra h-1
+< 100%  → barra cinza (bg-muted-foreground/30), valor atual branco
+= 100%  → barra verde (bg-green-500), valor atual verde
+> 100%  → barra amarela (bg-yellow-400), valor atual amarelo, % mostra >100
+```
 
-RR                    18/20 (90%)
-[█████████████████████░░]
+## Regras
+- `value` (número atual): cor dinâmica conforme estado
+- `total` (meta): sempre branco (`text-foreground`)
+- `%`: mesma cor do valor atual
+- Barra: `width` capped em 100%, cor muda conforme estado
+- Percentual exibe valor real (ex: 110%, 125%)
 
-Assist.               14/18 (78%)
-[███████████████░░░░░░░░]
+## Mudança no `MetricRow`
 
-─────────────────────────
-Faturamento        R$ 142,5k
+```tsx
+const MetricRow = ({ label, value, total }) => {
+  const percentage = pct(value, total);
+  const exceeded = percentage > 100;
+  const met = percentage === 100;
+
+  // Cores dinâmicas
+  const valueColor = exceeded ? "text-yellow-400" : met ? "text-green-500" : "text-foreground";
+  const barColor = exceeded ? "bg-yellow-400" : met ? "bg-green-500" : "bg-muted-foreground/30";
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="text-foreground">
+          <span className={valueColor}>{value}</span>/{total}{" "}
+          <span className={valueColor}>({percentage}%)</span>
+        </span>
+      </div>
+      <div className="h-1 w-full rounded-full bg-muted">
+        <div className={cn("h-1 rounded-full transition-all", barColor)}
+          style={{ width: `${Math.min(percentage, 100)}%` }} />
+      </div>
+    </div>
+  );
+};
 ```
 
 ## Arquivos
 
-| Arquivo | Acao |
+| Arquivo | Ação |
 |---------|------|
-| `src/components/individual/PersonCard.tsx` | Adicionar barra de progresso ao `MetricRow` |
+| `src/components/individual/PersonCard.tsx` | Atualizar `MetricRow` com lógica de cores por estado |
 
