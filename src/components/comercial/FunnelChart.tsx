@@ -25,24 +25,22 @@ function buildStages(data: FunnelData): { stages: FunnelStage[]; conversions: Co
   const stages: FunnelStage[] = [
     { label: "LEADS", value: leads, flex: "flex-1", bg: "bg-primary/10" },
     { label: "MQL", value: mql, pct: pct(mql, leads), flex: "flex-[0.85]", bg: "bg-primary/30" },
-    { label: "SQL", value: sql_count, pct: pct(sql_count, mql), flex: "flex-[0.6]", bg: "bg-primary/50" },
-    { label: "RA", value: ra, pct: pct(ra, sql_count), flex: "flex-[0.4]", bg: "bg-primary/70" },
-    { label: "RR", value: rr, pct: pct(rr, ra), flex: "flex-[0.3]", bg: "bg-primary" },
+    { label: "SQL/RA", value: ra, pct: pct(ra, mql), flex: "flex-[0.55]", bg: "bg-primary/60" },
+    { label: "RR", value: rr, pct: pct(rr, ra), flex: "flex-[0.35]", bg: "bg-primary" },
     { label: "WON", value: won, pct: pct(won, rr), flex: "flex-[0.2]", bg: "bg-green-500" },
   ];
 
   const conversions: ConversionStage[] = [
     { from: "LEADS", to: "MQL", rate: rate(mql, leads) },
-    { from: "MQL", to: "SQL", rate: rate(sql_count, mql) },
-    { from: "SQL", to: "RA", rate: rate(ra, sql_count) },
-    { from: "RA", to: "RR", rate: rate(rr, ra) },
+    { from: "MQL", to: "SQL/RA", rate: rate(ra, mql) },
+    { from: "SQL/RA", to: "RR", rate: rate(rr, ra) },
     { from: "RR", to: "WON", rate: rate(won, rr) },
   ].filter((c) => c.rate >= 0);
 
   return { stages, conversions };
 }
 
-const VERTICAL_WIDTHS = ["100%", "85%", "70%", "55%", "40%", "28%"];
+const VERTICAL_WIDTHS = ["100%", "85%", "60%", "40%", "25%"];
 
 interface FunnelChartProps {
   data?: FunnelData;
