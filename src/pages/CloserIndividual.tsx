@@ -1,13 +1,18 @@
-import { BarChart3 } from "lucide-react";
+import IndividualListPage, { Person } from "@/components/individual/IndividualListPage";
+
+const mockPeople: Person[] = [
+  { id: "1", name: "Carlos Silva", role: "Closer Senior", roleLevel: "senior" },
+  { id: "2", name: "Ana Costa", role: "Closer Pleno", roleLevel: "pleno" },
+  { id: "3", name: "Pedro Santos", role: "Closer Junior", roleLevel: "junior" },
+  { id: "4", name: "Maria Oliveira", role: "Closer Pleno", roleLevel: "pleno" },
+];
 
 const CloserIndividual = () => (
-  <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
-    <div className="p-4 rounded-full bg-muted">
-      <BarChart3 className="h-10 w-10 text-muted-foreground" />
-    </div>
-    <h1 className="text-xl font-semibold text-foreground">Closers — Individual</h1>
-    <p className="text-sm text-muted-foreground">Em breve esta página estará disponível.</p>
-  </div>
+  <IndividualListPage
+    title="Métricas individuais"
+    accentColor="bg-primary"
+    people={mockPeople}
+  />
 );
 
 export default CloserIndividual;
