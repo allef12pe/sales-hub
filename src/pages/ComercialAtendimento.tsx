@@ -67,11 +67,19 @@ const ComercialAtendimento = () => {
     from: subDays(new Date(), 30),
     to: new Date(),
   });
+  const [selectedSdrId, setSelectedSdrId] = useState<number | null>(null);
 
+  const { data: sdrs = [] } = useUsuarios("SDR");
   const { data, isLoading } = useAtendimentoDashboard(dateRange);
 
   const filtersEl = (
-    <AtendimentoFilters dateRange={dateRange} onDateRangeChange={setDateRange} />
+    <AtendimentoFilters
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
+      sdrs={sdrs}
+      selectedSdrId={selectedSdrId}
+      onSdrChange={setSelectedSdrId}
+    />
   );
 
   const dashboardContent = (
