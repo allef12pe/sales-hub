@@ -168,16 +168,25 @@ const IndividualMetricsPage = ({
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          {analyticsContent ? (
-            analyticsContent
-          ) : (
-            <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
-              <div className="p-4 rounded-full bg-muted">
-                <BarChart3 className="h-10 w-10 text-muted-foreground" />
+          {(() => {
+            const selectedPeople = mockPeople.filter((p) => selected.has(p.id));
+            if (analyticsRenderer && selectedPeople.length > 0) {
+              return analyticsRenderer(selectedPeople);
+            }
+            return (
+              <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4">
+                <div className="p-4 rounded-full bg-muted">
+                  <BarChart3 className="h-10 w-10 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Selecione ao menos um colaborador na aba Seleção para visualizar os dados.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => setActiveTab("selecao")}>
+                  Ir para Seleção
+                </Button>
               </div>
-              <p className="text-sm text-muted-foreground">Em breve esta aba estará disponível.</p>
-            </div>
-          )}
+            );
+          })()}
         </TabsContent>
 
         <TabsContent value="comparacao">
