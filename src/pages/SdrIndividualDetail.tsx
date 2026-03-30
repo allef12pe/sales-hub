@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -80,6 +80,24 @@ const TEMPOS_HISTORY = [
 
 function getInitials(name: string) {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function formatTenure(sinceStr: string): string {
+  const monthMap: Record<string, number> = {
+    "Jan": 0, "Fev": 1, "Mar": 2, "Abr": 3, "Mai": 4, "Jun": 5,
+    "Jul": 6, "Ago": 7, "Set": 8, "Out": 9, "Nov": 10, "Dez": 11,
+  };
+  const [monthStr, yearStr] = sinceStr.split(" ");
+  const startMonth = monthMap[monthStr] ?? 0;
+  const startYear = parseInt(yearStr);
+  const now = new Date();
+  let months = (now.getFullYear() - startYear) * 12 + (now.getMonth() - startMonth);
+  if (months < 0) months = 0;
+  const years = Math.floor(months / 12);
+  const rem = months % 12;
+  if (years === 0) return `${rem} ${rem === 1 ? "mês" : "meses"}`;
+  if (rem === 0) return `${years} ${years === 1 ? "ano" : "anos"}`;
+  return `${years} ${years === 1 ? "ano" : "anos"} e ${rem} ${rem === 1 ? "mês" : "meses"}`;
 }
 
 const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: {
@@ -227,19 +245,22 @@ const SdrIndividualDetail = () => {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Left: avatar + info */}
             <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16">
-                <AvatarFallback className="bg-primary/20 text-primary text-lg font-bold">
-                  {getInitials(sdr.name)}
-                </AvatarFallback>
-              </Avatar>
+              <div className="flex flex-col items-center gap-1.5">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="bg-primary/20 text-primary text-lg font-bold">
+                    {getInitials(sdr.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
+                  {sdr.status}
+                </Badge>
+              </div>
               <div>
                 <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
                 <p className="text-sm text-muted-foreground">{sdr.role}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
-                    {sdr.status}
-                  </Badge>
-                  <span className="text-[10px] text-muted-foreground">Desde {sdr.since}</span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <CalendarDays className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-[10px] text-muted-foreground">{formatTenure(sdr.since)}</span>
                 </div>
               </div>
             </div>
