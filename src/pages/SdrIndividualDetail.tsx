@@ -94,7 +94,7 @@ const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: 
     barColor = ratio > 1 ? "bg-destructive" : ratio === 1 ? "bg-emerald-500" : "bg-emerald-500";
     valueColor = ratio > 1 ? "text-destructive" : ratio === 1 ? "text-emerald-400" : "text-foreground";
   } else {
-    barColor = ratio > 1 ? "bg-yellow-500" : ratio === 1 ? "bg-emerald-500" : "bg-foreground";
+    barColor = ratio > 1 ? "bg-yellow-500" : ratio === 1 ? "bg-emerald-500" : "bg-muted-foreground/40";
     valueColor = ratio > 1 ? "text-yellow-400" : ratio === 1 ? "text-emerald-400" : "text-foreground";
   }
 
