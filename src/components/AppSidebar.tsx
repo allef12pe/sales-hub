@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check } from "lucide-react";
+
+type PanelMode = "expanded" | "collapsed" | "hover";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -107,90 +109,116 @@ function SecondaryPanel({
   currentPath,
   onNavigate,
   showClosers,
-  collapsed,
-  onToggleCollapse,
+  panelMode,
+  onSetMode,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
   showClosers: boolean;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
+  panelMode: PanelMode;
+  onSetMode: (mode: PanelMode) => void;
 }) {
+  const [hovered, setHovered] = useState(false);
   const isPreVendasActive = currentPath.startsWith("/comercial/prevendas");
   const isPreVendasGerencialActive = currentPath.startsWith("/comercial/prevendas/gerencial");
   const isCloserActive = currentPath.startsWith("/comercial/closer");
   const isCloserGerencialActive = currentPath.startsWith("/comercial/closer/gerencial");
 
-  if (collapsed) {
-    return (
-      <div className="w-10 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full">
-        <button
-          onClick={onToggleCollapse}
-          className="h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
-        >
-          <PanelLeft className="h-4 w-4" />
-        </button>
-      </div>
-    );
-  }
+  const isExpanded =
+    panelMode === "expanded" || (panelMode === "hover" && hovered);
+
+  const modeOptions: { value: PanelMode; label: string }[] = [
+    { value: "expanded", label: "Expandido" },
+    { value: "collapsed", label: "Colapsado" },
+    { value: "hover", label: "Expandir ao passar o mouse" },
+  ];
 
   return (
-    <div className="w-56 bg-sidebar border-r border-sidebar-border flex flex-col h-full">
-      <div className="p-4 pb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Comercial
-        </h2>
-        <button
-          onClick={onToggleCollapse}
-          className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
-        >
-          <PanelLeftClose className="h-3.5 w-3.5" />
-        </button>
+    <div
+      className={cn(
+        "bg-sidebar border-r border-sidebar-border flex flex-col h-full transition-all duration-200 overflow-hidden",
+        isExpanded ? "w-56" : "w-10"
+      )}
+      onMouseEnter={() => panelMode === "hover" && setHovered(true)}
+      onMouseLeave={() => panelMode === "hover" && setHovered(false)}
+    >
+      {/* Header */}
+      <div className={cn("p-4 pb-2 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
+        {isExpanded && (
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Comercial
+          </h2>
+        )}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+            >
+              {isExpanded ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeft className="h-3.5 w-3.5" />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="right" align="start" sideOffset={8} className="w-52 p-1 bg-sidebar border-sidebar-border">
+            {modeOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => onSetMode(opt.value)}
+                className="w-full flex items-center gap-2 text-sm text-muted-foreground hover:bg-sidebar-accent/50 rounded-md px-2 py-1.5 transition-colors"
+              >
+                <Check className={cn("h-3.5 w-3.5 shrink-0", panelMode === opt.value ? "opacity-100" : "opacity-0")} />
+                {opt.label}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
       </div>
-      <Separator className="mb-2" />
-      <nav className="flex-1 overflow-y-auto px-2 space-y-1">
-        <LeafItem to="/comercial/funil" label="Funil" currentPath={currentPath} onNavigate={onNavigate} />
-        <ParentItem
-          label="Pré-Vendas"
-          isActive={isPreVendasActive}
-          navigateTo="/comercial/prevendas"
-          onNavigate={onNavigate}
-        >
-          <ParentItem
-            label="Gerencial"
-            isActive={isPreVendasGerencialActive}
-            navigateTo="/comercial/prevendas/gerencial"
-            onNavigate={onNavigate}
-          >
-            <LeafItem to="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} onNavigate={onNavigate} />
-            <LeafItem to="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" currentPath={currentPath} onNavigate={onNavigate} />
-            <LeafItem to="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={onNavigate} />
-            <LeafItem to="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={onNavigate} />
-          </ParentItem>
-          <LeafItem to="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} onNavigate={onNavigate} />
-        </ParentItem>
-        {showClosers && (
-          <ParentItem
-            label="Closers"
-            isActive={isCloserActive}
-            navigateTo="/comercial/closer"
-            onNavigate={onNavigate}
-          >
+      {isExpanded && (
+        <>
+          <Separator className="mb-2" />
+          <nav className="flex-1 overflow-y-auto px-2 space-y-1">
+            <LeafItem to="/comercial/funil" label="Funil" currentPath={currentPath} onNavigate={onNavigate} />
             <ParentItem
-              label="Gerencial"
-              isActive={isCloserGerencialActive}
-              navigateTo="/comercial/closer/gerencial"
+              label="Pré-Vendas"
+              isActive={isPreVendasActive}
+              navigateTo="/comercial/prevendas"
               onNavigate={onNavigate}
             >
-              <LeafItem to="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" currentPath={currentPath} onNavigate={onNavigate} />
-              <LeafItem to="/comercial/closer/gerencial/follow" label="Métricas de Follow" currentPath={currentPath} onNavigate={onNavigate} />
-              <LeafItem to="/comercial/closer/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={onNavigate} />
-              <LeafItem to="/comercial/closer/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={onNavigate} />
+              <ParentItem
+                label="Gerencial"
+                isActive={isPreVendasGerencialActive}
+                navigateTo="/comercial/prevendas/gerencial"
+                onNavigate={onNavigate}
+              >
+                <LeafItem to="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} onNavigate={onNavigate} />
+                <LeafItem to="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" currentPath={currentPath} onNavigate={onNavigate} />
+                <LeafItem to="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={onNavigate} />
+                <LeafItem to="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={onNavigate} />
+              </ParentItem>
+              <LeafItem to="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} onNavigate={onNavigate} />
             </ParentItem>
-            <LeafItem to="/comercial/closer/individual" label="Individual" currentPath={currentPath} onNavigate={onNavigate} />
-          </ParentItem>
-        )}
-      </nav>
+            {showClosers && (
+              <ParentItem
+                label="Closers"
+                isActive={isCloserActive}
+                navigateTo="/comercial/closer"
+                onNavigate={onNavigate}
+              >
+                <ParentItem
+                  label="Gerencial"
+                  isActive={isCloserGerencialActive}
+                  navigateTo="/comercial/closer/gerencial"
+                  onNavigate={onNavigate}
+                >
+                  <LeafItem to="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/comercial/closer/gerencial/follow" label="Métricas de Follow" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/comercial/closer/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/comercial/closer/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={onNavigate} />
+                </ParentItem>
+                <LeafItem to="/comercial/closer/individual" label="Individual" currentPath={currentPath} onNavigate={onNavigate} />
+              </ParentItem>
+            )}
+          </nav>
+        </>
+      )}
     </div>
   );
 }
@@ -319,7 +347,7 @@ function MobileNav({
             <>
               <Separator className="my-2" />
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-3 py-1">Comercial</p>
-              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} collapsed={false} onToggleCollapse={() => {}} />
+              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} />
             </>
           )}
         </nav>
@@ -344,7 +372,7 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [activeSection, setActiveSection] = useState<string | null>(null);
-  const [secondaryCollapsed, setSecondaryCollapsed] = useState(false);
+  const [panelMode, setPanelMode] = useState<PanelMode>("hover");
 
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
@@ -399,8 +427,8 @@ export function AppSidebar() {
             currentPath={p}
             onNavigate={handleNavigate}
             showClosers={showClosers}
-            collapsed={secondaryCollapsed}
-            onToggleCollapse={() => setSecondaryCollapsed(!secondaryCollapsed)}
+            panelMode={panelMode}
+            onSetMode={setPanelMode}
           />
         )}
       </div>
