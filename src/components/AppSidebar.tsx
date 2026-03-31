@@ -427,8 +427,8 @@ export function AppSidebar() {
             currentPath={p}
             onNavigate={handleNavigate}
             showClosers={showClosers}
-            collapsed={secondaryCollapsed}
-            onToggleCollapse={() => setSecondaryCollapsed(!secondaryCollapsed)}
+            panelMode={panelMode}
+            onSetMode={setPanelMode}
           />
         )}
       </div>
