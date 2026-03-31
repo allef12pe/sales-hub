@@ -640,6 +640,25 @@ export type Database = {
           won_count: number
         }[]
       }
+      get_sdr_individual_metrics: {
+        Args: { end_date: string; p_user_id: number; start_date: string }
+        Returns: {
+          avg_tempo_agendamento: number
+          avg_tempo_contato: number
+          avg_tempo_fechamento: number
+          bant_total: number
+          cargo: string
+          data_admissao: string
+          leads_total: number
+          nome: string
+          noshow_count: number
+          nutshell_id: number
+          photo_url: string
+          ra_count: number
+          rr_count: number
+          won_count: number
+        }[]
+      }
       get_sdr_reunioes: {
         Args: { end_date: string; sdr_ids: number[]; start_date: string }
         Returns: {
