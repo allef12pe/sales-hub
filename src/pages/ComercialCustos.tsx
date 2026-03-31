@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { RotateCcw } from "lucide-react";
 import { format, subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import ComercialPageLayout from "@/components/comercial/ComercialPageLayout";
