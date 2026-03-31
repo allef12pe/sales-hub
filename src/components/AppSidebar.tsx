@@ -45,9 +45,9 @@ const DASHBOARD_ROLES = ["ADMIN", "SDR_LEADER", "CLOSER_LEADER", "GROWTH_LEADER"
 const CLOSER_ROLES = ["ADMIN", "CLOSER_LEADER"];
 
 // Parent items (have children): bg highlight when active
-const parentActiveStyle = "bg-yellow-500/15 text-sidebar-foreground font-semibold rounded-md";
-const parentInactiveStyle = "text-muted-foreground font-normal rounded-md";
-const parentBtnBase = "hover:bg-sidebar-accent/50 rounded-md transition-colors";
+const parentActiveStyle = "bg-primary text-primary-foreground font-bold rounded-md opacity-100";
+const parentInactiveStyle = "text-muted-foreground font-normal rounded-md hover:bg-sidebar-accent/50";
+const parentBtnBase = "rounded-md transition-colors";
 
 // Leaf items (no children): border-l when active
 const leafActiveStyle = "text-sidebar-foreground font-bold border-l-2 border-primary rounded-none";
