@@ -1,69 +1,62 @@
 
 
-# Filtros Funcionais + Botão Limpar Filtros
+# Fix: Filtros de Data/Campaign/Source Quebrados + Funil Dinâmico
 
-## Problema 1: Filtros de Campaign/Source não afetam os dados
-O hook `useLeadsDashboard` não recebe `selectedCampaign` nem `selectedSource`. As RPCs (`get_leads_summary`, `get_leads_by_date`, `get_leads_by_hour`, `get_leads_by_faturamento`, `get_leads_top_campaigns`, `get_funnel_data`) não aceitam esses parâmetros.
+## Problemas Encontrados
 
-## Problema 2: Não existe botão "Limpar Filtros"
-Nenhuma das 3 páginas (Leads, Atendimento, Custos) possui um botão para resetar todos os filtros de uma vez.
+### 1. Nenhum dado retorna ao filtrar
+Todas as 6 RPCs têm **duas versões** no banco: a antiga (2 parâmetros) e a nova (4 parâmetros com defaults). O PostgREST não consegue resolver a ambiguidade (erro `PGRST203`) e retorna status 300. Solução: **DROP** das versões antigas antes de recriar.
+
+### 2. Funil não filtra por Campaign/Source
+As subqueries de `reuniao_agendada`, `reuniao` e `wons` na RPC `get_funnel_data` não fazem JOIN com `leads_formulario`, então ignoram os filtros. Solução: adicionar `JOIN analytics.leads_formulario` via `lead_id` nas 3 subqueries.
 
 ---
 
-## Solução
+## Solução: 1 migração SQL
 
-### Database: Atualizar 6 RPCs para aceitar `p_campaign` e `p_source` opcionais
+### SQL da migração
 
-Todas as RPCs de leads receberão dois novos parâmetros opcionais (`p_campaign text DEFAULT NULL`, `p_source text DEFAULT NULL`) e adicionarão condições:
+1. **DROP** das 6 funções antigas (2 parâmetros):
 ```sql
-AND (p_campaign IS NULL OR campaign = p_campaign)
-AND (p_source IS NULL OR source = p_source)
+DROP FUNCTION IF EXISTS public.get_leads_summary(text, text);
+DROP FUNCTION IF EXISTS public.get_leads_by_date(text, text);
+DROP FUNCTION IF EXISTS public.get_leads_by_hour(text, text);
+DROP FUNCTION IF EXISTS public.get_leads_by_faturamento(text, text);
+DROP FUNCTION IF EXISTS public.get_leads_top_campaigns(text, text);
+DROP FUNCTION IF EXISTS public.get_funnel_data(text, text);
 ```
 
-RPCs a atualizar:
-- `get_leads_summary`
-- `get_leads_by_date`
-- `get_leads_by_hour`
-- `get_leads_by_faturamento`
-- `get_leads_top_campaigns`
-- `get_funnel_data` (apenas na subquery de `leads_formulario`, pois `reuniao_agendada`, `reuniao` e `wons` não têm campaign/source)
+2. **Recriar `get_funnel_data`** com JOINs nas subqueries de RA, RR e WON:
+```sql
+-- RA (reuniao_agendada)
+SELECT count(*) FROM analytics.reuniao_agendada ra
+  JOIN analytics.leads_formulario lf ON lf.lead_id = ra.lead_id
+WHERE ra.agendada_para BETWEEN start..end
+  AND (p_campaign IS NULL OR lf.campaign = p_campaign)
+  AND (p_source IS NULL OR lf.source = p_source)
 
-### Frontend
+-- RR (reuniao)
+SELECT count(*) FROM analytics.reuniao r
+  JOIN analytics.leads_formulario lf ON lf.lead_id = r.lead_id
+WHERE r.data_realizada BETWEEN start..end
+  AND (p_campaign IS NULL OR lf.campaign = p_campaign)
+  AND (p_source IS NULL OR lf.source = p_source)
 
-#### `src/hooks/useLeadsDashboard.ts`
-- Aceitar `campaign?: string` e `source?: string` como parâmetros
-- Passar `p_campaign` e `p_source` em todas as chamadas RPC
-- Incluir nos `queryKey` para refetch automático
+-- WON (wons)
+SELECT count(*) FROM analytics.wons w
+  JOIN analytics.leads_formulario lf ON lf.lead_id = w.lead_id
+WHERE w.data_won BETWEEN start..end
+  AND (p_campaign IS NULL OR lf.campaign = p_campaign)
+  AND (p_source IS NULL OR lf.source = p_source)
+```
 
-#### `src/pages/ComercialLeads.tsx`
-- Passar `selectedCampaign` e `selectedSource` para o hook
-- Adicionar função `clearFilters` que reseta dateRange, campaign e source
-
-#### `src/components/comercial/LeadsFilters.tsx`
-- Aceitar prop `onClearAll?: () => void`
-- Renderizar botão "Limpar Filtros" quando qualquer filtro estiver ativo
-
-#### `src/components/comercial/AtendimentoFilters.tsx`
-- Aceitar prop `onClearAll?: () => void`
-- Botão "Limpar Filtros" quando dateRange ou SDRs estiverem definidos
-
-#### `src/components/comercial/CustosFilters.tsx`
-- Aceitar prop `onClearAll?: () => void`
-- Botão "Limpar Filtros"
-
-#### `src/pages/ComercialAtendimento.tsx` e `src/pages/ComercialCustos.tsx`
-- Adicionar função `clearFilters` e passar para os filtros
+As demais 5 RPCs são recriadas identicamente (já estão corretas, só precisam que a versão antiga seja removida).
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Atualizar 6 RPCs com parâmetros opcionais |
-| `src/hooks/useLeadsDashboard.ts` | Passar campaign/source às RPCs |
-| `src/pages/ComercialLeads.tsx` | clearFilters + passar filtros ao hook |
-| `src/pages/ComercialAtendimento.tsx` | clearFilters |
-| `src/pages/ComercialCustos.tsx` | clearFilters |
-| `src/components/comercial/LeadsFilters.tsx` | Botão Limpar |
-| `src/components/comercial/AtendimentoFilters.tsx` | Botão Limpar |
-| `src/components/comercial/CustosFilters.tsx` | Botão Limpar |
+| Migration SQL | DROP 6 funções antigas + recriar `get_funnel_data` com JOINs |
+
+Nenhuma alteração no frontend necessária — o hook já passa os parâmetros corretamente.
 
