@@ -459,7 +459,7 @@ export function AppSidebar() {
             <SidebarMenuItem>
               <Popover>
                 <PopoverTrigger asChild>
-                  <SidebarMenuButton className="hover:bg-sidebar-accent/50 text-muted-foreground rounded-lg">
+                  <SidebarMenuButton className="text-sidebar-foreground bg-transparent hover:bg-sidebar-accent/50 data-[state=open]:bg-sidebar-accent/50 rounded-lg transition-colors">
                     <User className="h-4 w-4" />
                     {!collapsed && <span className="truncate">Perfil</span>}
                   </SidebarMenuButton>
