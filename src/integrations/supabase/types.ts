@@ -393,7 +393,7 @@ export type Database = {
       get_atendimento_data: {
         Args: {
           end_date: string
-          p_sdr_nutshell_id?: number
+          p_sdr_nutshell_ids?: number[]
           start_date: string
         }
         Returns: {
