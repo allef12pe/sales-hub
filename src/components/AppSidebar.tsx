@@ -413,7 +413,11 @@ export function AppSidebar() {
   return (
     <TooltipProvider delayDuration={300}>
       {/* Desktop */}
-      <div className="hidden md:flex h-screen sticky top-0">
+      <div
+        className="hidden md:flex h-screen sticky top-0"
+        onMouseEnter={() => panelMode === "hover" && setSidebarHovered(true)}
+        onMouseLeave={() => panelMode === "hover" && setSidebarHovered(false)}
+      >
         <IconRail
           activeSection={activeSection}
           onSectionClick={handleSectionClick}
@@ -429,6 +433,7 @@ export function AppSidebar() {
             showClosers={showClosers}
             panelMode={panelMode}
             onSetMode={setPanelMode}
+            hovered={sidebarHovered}
           />
         )}
       </div>
