@@ -75,6 +75,25 @@ const ComercialCustos = () => {
     [filteredAds]
   );
 
+  const filteredDailySpend = useMemo(() => {
+    if (!dailySpend) return [];
+    let result = dailySpend;
+    if (filters.campanha !== "all")
+      result = result.filter((d) => d.campaign_name === filters.campanha);
+    if (filters.conjunto !== "all")
+      result = result.filter((d) => d.adset_name === filters.conjunto);
+    if (filters.anuncio !== "all")
+      result = result.filter((d) => d.ad_name === filters.anuncio);
+    // Aggregate by date
+    const byDate: Record<string, number> = {};
+    for (const row of result) {
+      byDate[row.date] = (byDate[row.date] || 0) + row.spend;
+    }
+    return Object.entries(byDate)
+      .map(([date, spend]) => ({ date, spend, campaign_name: "", adset_name: "", ad_name: "" }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [dailySpend, filters]);
+
   const isLoading = isLoadingCustos || isLoadingMeta;
 
   const hasActiveFilters = filters.campanha !== "all" || filters.conjunto !== "all" || filters.anuncio !== "all";
