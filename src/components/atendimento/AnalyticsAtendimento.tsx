@@ -103,12 +103,11 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
   // Aggregate contato by granularity + SDR
   const contatoRows = useMemo(() => {
     if (!contatoBySdr?.length) return [];
-    const map = new Map<string, { periodo: string; sdr: string; semContato: number; contato: number; leadsTotal: number; tempoSum: number; tempoCount: number; order: string }>();
+    const map = new Map<string, { periodo: string; semContato: number; contato: number; leadsTotal: number; tempoSum: number; tempoCount: number; order: string }>();
     for (const r of contatoBySdr) {
       const bk = bucketKey(r.date, contatoGran);
       const bo = bucketOrder(r.date, contatoGran);
-      const key = `${bo}|${r.sdr_nome}`;
-      const existing = map.get(key);
+      const existing = map.get(bo);
       if (existing) {
         existing.semContato += r.sem_contato;
         existing.contato += r.contato;
@@ -118,9 +117,8 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
           existing.tempoCount += r.contato;
         }
       } else {
-        map.set(key, {
+        map.set(bo, {
           periodo: bk,
-          sdr: r.sdr_nome,
           semContato: r.sem_contato,
           contato: r.contato,
           leadsTotal: r.leads_total,
@@ -131,10 +129,9 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
       }
     }
     return Array.from(map.values())
-      .sort((a, b) => a.order.localeCompare(b.order) || a.sdr.localeCompare(b.sdr))
+      .sort((a, b) => a.order.localeCompare(b.order))
       .map((r) => ({
         periodo: r.periodo,
-        sdr: r.sdr,
         semContato: r.semContato,
         contato: r.contato,
         taxa: r.leadsTotal > 0 ? ((r.contato / r.leadsTotal) * 100).toFixed(1) + "%" : "—",
