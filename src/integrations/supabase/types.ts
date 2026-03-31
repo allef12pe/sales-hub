@@ -390,6 +390,22 @@ export type Database = {
       }
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
+      get_atendimento_contato_by_sdr: {
+        Args: {
+          end_date: string
+          p_sdr_nutshell_ids?: number[]
+          start_date: string
+        }
+        Returns: {
+          avg_tempo_horas: number
+          contato: number
+          date: string
+          leads_total: number
+          sdr_id: number
+          sdr_nome: string
+          sem_contato: number
+        }[]
+      }
       get_atendimento_data: {
         Args: {
           end_date: string
@@ -408,6 +424,21 @@ export type Database = {
           ra_total: number
           rr_total: number
           won_total: number
+        }[]
+      }
+      get_atendimento_reunioes_by_sdr: {
+        Args: {
+          end_date: string
+          p_sdr_nutshell_ids?: number[]
+          start_date: string
+        }
+        Returns: {
+          date: string
+          ra_count: number
+          rr_count: number
+          sdr_id: number
+          sdr_nome: string
+          won_count: number
         }[]
       }
       get_closer_wons: {
