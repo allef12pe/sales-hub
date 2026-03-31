@@ -170,7 +170,7 @@ const ComercialLeads = () => {
         />
       }
       dashboardContent={dashboardContent}
-      analyticsContent={<AnalyticsLeads />}
+      analyticsContent={<AnalyticsLeads byDate={byDate} campaignClassified={campaignClassified} faturamentoByDate={faturamentoByDate} isLoading={isLoading} />}
       comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} availableMetrics={LEADS_METRICS} />}
     />
   );
