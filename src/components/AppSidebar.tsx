@@ -346,7 +346,7 @@ function MobileNav({
             <>
               <Separator className="my-2" />
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-3 py-1">Comercial</p>
-              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} />
+              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} hovered={false} />
             </>
           )}
         </nav>
