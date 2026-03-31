@@ -77,7 +77,7 @@ const ComercialCustos = () => {
 
   const isLoading = isLoadingCustos || isLoadingMeta;
 
-  const hasActiveFilters = filters.campanha !== "all" || filters.conjunto !== "all" || filters.anuncio !== "all" || filters.closer !== "all";
+  const hasActiveFilters = filters.campanha !== "all" || filters.conjunto !== "all" || filters.anuncio !== "all";
 
   const filtersContent = (
     <CustosFilters
