@@ -1,25 +1,53 @@
 
 
-# Atualizar Lista de SDRs com Dados Reais
+# Redesign Visual da Sidebar - Hierarquia Clara
 
 ## Resumo
-Substituir os dados mock da página `/comercial/prevendas/individual` por dados reais do hook `useUsuarios("SDR")`, exibindo foto e nome dos SDRs ativos. O badge de cargo permanece com valor fictício.
+Atualizar o estilo da sidebar para diferenciar visualmente itens "pai" (que possuem filhos) de itens "folha" (sem filhos):
 
-## Mudanças
+- **Itens pai** (Comercial, Pre-Vendas, Closers, Gerencial): estado ativo com fundo highlight arredondado (`bg-primary/15 rounded-md`) + chevron indicando expansao
+- **Itens folha** (Home, Funil, Individual, Metricas de Leads, etc.): estado ativo com borda lateral esquerda amarela (`border-l-2 border-primary`) como ja existe hoje
 
-### 1. `src/pages/PreVendasIndividual.tsx`
-- Importar e usar `useUsuarios("SDR")`
-- Mapear os usuários retornados para o formato `Person[]`, usando `photoUrl` como `avatarUrl` e um `role` fictício (ex: "SDR Team")
-- Adicionar estado de loading
+## Hierarquia e Estilos
 
-### 2. `src/components/individual/IndividualListPage.tsx`
-- Adicionar suporte a `AvatarImage` para exibir a foto quando `avatarUrl` estiver presente
-- Adicionar prop `loading?: boolean` para exibir skeletons durante carregamento
+```text
+Home                          → folha  → border-l ativo
+Comercial          [chevron]  → pai    → bg highlight ativo
+  Funil                       → folha  → border-l ativo
+  Pre-Vendas       [chevron]  → pai    → bg highlight ativo
+    Gerencial      [chevron]  → pai    → bg highlight ativo
+      Metricas de Leads       → folha  → border-l ativo
+      Metricas de Atendimento → folha  → border-l ativo
+      Custos                  → folha  → border-l ativo
+      Weekly                  → folha  → border-l ativo
+    Individual                → folha  → border-l ativo
+  Closers          [chevron]  → pai    → bg highlight ativo
+    Gerencial      [chevron]  → pai    → bg highlight ativo
+      ...folhas               → folha  → border-l ativo
+    Individual                → folha  → border-l ativo
+```
+
+## Mudancas Tecnicas
+
+### `src/components/AppSidebar.tsx`
+
+1. **Importar** `ChevronDown` de `lucide-react`
+2. **Novas constantes de estilo**:
+   - `parentActiveStyle`: `"bg-primary/15 text-sidebar-foreground font-semibold rounded-md"`
+   - `parentInactiveStyle`: `"text-muted-foreground font-normal rounded-md"`
+   - `leafActiveStyle`: `"text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"` (manter atual)
+3. **Itens pai** (Comercial, Pre-Vendas, Closers, Gerencial):
+   - Trocar `activeStyle` por `parentActiveStyle`
+   - Trocar `menuBtnBase` por `"hover:bg-sidebar-accent/50 rounded-md"`
+   - Adicionar `<ChevronDown>` com `transition-transform` que rotaciona quando aberto
+4. **Itens folha** (SubNavLink, Home, Individual, Funil):
+   - Manter estilo `border-l-2 border-primary` no estado ativo (sem mudanca)
+5. **Indentacao**: manter a progressao atual com `ml-2` e `ml-4`
+6. **Popover colapsado**: aplicar mesmos estilos arredondados nos itens pai
 
 ## Arquivos
 
-| Arquivo | Ação |
+| Arquivo | Acao |
 |---------|------|
-| `src/pages/PreVendasIndividual.tsx` | Usar `useUsuarios` ao invés de mock |
-| `src/components/individual/IndividualListPage.tsx` | Suportar `AvatarImage` e loading state |
+| `src/components/AppSidebar.tsx` | Adicionar ChevronDown nos pais, separar estilos pai vs folha, aplicar bg highlight nos pais ativos |
 
