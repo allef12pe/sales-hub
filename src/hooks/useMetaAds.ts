@@ -12,6 +12,9 @@ export interface MetaAdRow {
 
 export interface MetaDailySpend {
   date: string;
+  campaign_name: string;
+  adset_name: string;
+  ad_name: string;
   spend: number;
 }
 
