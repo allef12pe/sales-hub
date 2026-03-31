@@ -17,17 +17,21 @@ export interface AtendimentoData {
   avg_lead_to_bant_days: number;
 }
 
-export function useAtendimentoDashboard(dateRange: DateRange | undefined) {
+export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNutshellId?: number | null) {
   const startDate = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
   const endDate = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
 
   return useQuery({
-    queryKey: ["atendimento-data", startDate, endDate],
+    queryKey: ["atendimento-data", startDate, endDate, sdrNutshellId ?? null],
     queryFn: async (): Promise<AtendimentoData> => {
-      const { data, error } = await supabase.rpc("get_atendimento_data" as any, {
+      const params: any = {
         start_date: startDate,
         end_date: endDate,
-      });
+      };
+      if (sdrNutshellId) {
+        params.p_sdr_nutshell_id = sdrNutshellId;
+      }
+      const { data, error } = await supabase.rpc("get_atendimento_data" as any, params);
       if (error) throw error;
       const row = (data as any)?.[0] ?? data;
       return {
