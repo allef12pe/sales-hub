@@ -124,7 +124,7 @@ const AtendimentoFilters = ({
         </PopoverContent>
       </Popover>
 
-      {selectedSdrIds.length > 1 && (
+      {selectedSdrIds.length >= 1 && (
         <div className="flex flex-wrap gap-1">
           {sdrs
             .filter((s) => selectedSdrIds.includes(s.id))
