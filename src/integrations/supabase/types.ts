@@ -401,8 +401,6 @@ export type Database = {
           contato: number
           date: string
           leads_total: number
-          sdr_id: number
-          sdr_nome: string
           sem_contato: number
         }[]
       }
@@ -436,8 +434,6 @@ export type Database = {
           date: string
           ra_count: number
           rr_count: number
-          sdr_id: number
-          sdr_nome: string
           won_count: number
         }[]
       }

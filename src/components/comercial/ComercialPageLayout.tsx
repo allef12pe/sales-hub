@@ -7,6 +7,8 @@ interface ComercialPageLayoutProps {
   analyticsContent: ReactNode;
   comparacaoContent: ReactNode;
   filtersContent?: ReactNode;
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
 }
 
 const ComercialPageLayout = ({
@@ -15,12 +17,16 @@ const ComercialPageLayout = ({
   analyticsContent,
   comparacaoContent,
   filtersContent,
+  activeTab: controlledTab,
+  onTabChange,
 }: ComercialPageLayoutProps) => {
-  const [activeTab, setActiveTab] = useState("metricas");
+  const [internalTab, setInternalTab] = useState("metricas");
+  const tab = controlledTab ?? internalTab;
+  const setTab = onTabChange ?? setInternalTab;
 
   return (
     <div className="space-y-6">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={tab} onValueChange={setTab} className="space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-0">
           <h1 className="text-lg font-semibold text-foreground tracking-tight pb-3">
             {title}
@@ -30,19 +36,19 @@ const ComercialPageLayout = ({
               { value: "metricas", label: "Métricas" },
               { value: "analytics", label: "Analytics" },
               { value: "comparacao", label: "Comparação" },
-            ].map((tab) => (
+            ].map((t) => (
               <TabsTrigger
-                key={tab.value}
-                value={tab.value}
+                key={t.value}
+                value={t.value}
                 className="bg-transparent px-0 pb-3 rounded-none shadow-none text-sm text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary"
               >
-                {tab.label}
+                {t.label}
               </TabsTrigger>
             ))}
           </TabsList>
         </div>
 
-        {filtersContent && activeTab !== "comparacao" && (
+        {filtersContent && tab !== "comparacao" && (
           <div>{filtersContent}</div>
         )}
 
