@@ -390,43 +390,26 @@ export type Database = {
       }
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
-      get_atendimento_data:
-        | {
-            Args: { end_date: string; start_date: string }
-            Returns: {
-              avg_lead_to_bant_hours: number
-              avg_lead_to_ra_hours: number
-              avg_lead_to_won_days: number
-              bant_com_ra: number
-              bant_sem_ra: number
-              bant_total: number
-              leads_total: number
-              noshow_total: number
-              ra_total: number
-              rr_total: number
-              won_total: number
-            }[]
-          }
-        | {
-            Args: {
-              end_date: string
-              p_sdr_nutshell_id?: number
-              start_date: string
-            }
-            Returns: {
-              avg_lead_to_bant_hours: number
-              avg_lead_to_ra_hours: number
-              avg_lead_to_won_days: number
-              bant_com_ra: number
-              bant_sem_ra: number
-              bant_total: number
-              leads_total: number
-              noshow_total: number
-              ra_total: number
-              rr_total: number
-              won_total: number
-            }[]
-          }
+      get_atendimento_data: {
+        Args: {
+          end_date: string
+          p_sdr_nutshell_id?: number
+          start_date: string
+        }
+        Returns: {
+          avg_lead_to_bant_hours: number
+          avg_lead_to_ra_hours: number
+          avg_lead_to_won_days: number
+          bant_com_ra: number
+          bant_sem_ra: number
+          bant_total: number
+          leads_total: number
+          noshow_total: number
+          ra_total: number
+          rr_total: number
+          won_total: number
+        }[]
+      }
       get_closer_wons: {
         Args: { closer_ids: number[]; end_date: string; start_date: string }
         Returns: {
