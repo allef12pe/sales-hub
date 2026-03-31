@@ -81,7 +81,7 @@ function ParentItem({
           className={cn(
             "w-full flex items-center justify-between text-sm py-2 px-3 rounded-md transition-colors",
             isActive
-              ? "bg-primary/15 text-sidebar-foreground font-bold"
+              ? "bg-primary/90 text-primary-foreground font-bold"
               : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
             className
           )}
