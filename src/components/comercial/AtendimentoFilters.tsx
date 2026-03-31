@@ -143,6 +143,19 @@ const AtendimentoFilters = ({
             ))}
         </div>
       )}
+
+      {selectedSdrIds.length > 0 && onClearAll && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          onClick={onClearAll}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Limpar Filtros
+        </Button>
+      )}
+    </div>
     </div>
   );
 };
