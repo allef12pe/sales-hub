@@ -1,53 +1,20 @@
 
 
-# Redesign Visual da Sidebar - Hierarquia Clara
+# Fix: Estilo do Botão Perfil na Sidebar
 
-## Resumo
-Atualizar o estilo da sidebar para diferenciar visualmente itens "pai" (que possuem filhos) de itens "folha" (sem filhos):
+## Problema
+O botão "Perfil" no footer da sidebar está herdando o estilo visual dos itens pai (com fundo primary), quando deveria ter um estilo neutro: texto branco, fundo transparente por padrão, e fundo cinza no hover e quando o popover está aberto.
 
-- **Itens pai** (Comercial, Pre-Vendas, Closers, Gerencial): estado ativo com fundo highlight arredondado (`bg-primary/15 rounded-md`) + chevron indicando expansao
-- **Itens folha** (Home, Funil, Individual, Metricas de Leads, etc.): estado ativo com borda lateral esquerda amarela (`border-l-2 border-primary`) como ja existe hoje
+## Mudança
 
-## Hierarquia e Estilos
+### `src/components/AppSidebar.tsx` (linha 462)
+Atualizar a classe do `SidebarMenuButton` do Perfil:
 
-```text
-Home                          → folha  → border-l ativo
-Comercial          [chevron]  → pai    → bg highlight ativo
-  Funil                       → folha  → border-l ativo
-  Pre-Vendas       [chevron]  → pai    → bg highlight ativo
-    Gerencial      [chevron]  → pai    → bg highlight ativo
-      Metricas de Leads       → folha  → border-l ativo
-      Metricas de Atendimento → folha  → border-l ativo
-      Custos                  → folha  → border-l ativo
-      Weekly                  → folha  → border-l ativo
-    Individual                → folha  → border-l ativo
-  Closers          [chevron]  → pai    → bg highlight ativo
-    Gerencial      [chevron]  → pai    → bg highlight ativo
-      ...folhas               → folha  → border-l ativo
-    Individual                → folha  → border-l ativo
-```
+- **De**: `"hover:bg-sidebar-accent/50 text-muted-foreground rounded-lg"`
+- **Para**: `"text-sidebar-foreground bg-transparent hover:bg-sidebar-accent/50 data-[state=open]:bg-sidebar-accent/50 rounded-lg transition-colors"`
 
-## Mudancas Tecnicas
-
-### `src/components/AppSidebar.tsx`
-
-1. **Importar** `ChevronDown` de `lucide-react`
-2. **Novas constantes de estilo**:
-   - `parentActiveStyle`: `"bg-primary/15 text-sidebar-foreground font-semibold rounded-md"`
-   - `parentInactiveStyle`: `"text-muted-foreground font-normal rounded-md"`
-   - `leafActiveStyle`: `"text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"` (manter atual)
-3. **Itens pai** (Comercial, Pre-Vendas, Closers, Gerencial):
-   - Trocar `activeStyle` por `parentActiveStyle`
-   - Trocar `menuBtnBase` por `"hover:bg-sidebar-accent/50 rounded-md"`
-   - Adicionar `<ChevronDown>` com `transition-transform` que rotaciona quando aberto
-4. **Itens folha** (SubNavLink, Home, Individual, Funil):
-   - Manter estilo `border-l-2 border-primary` no estado ativo (sem mudanca)
-5. **Indentacao**: manter a progressao atual com `ml-2` e `ml-4`
-6. **Popover colapsado**: aplicar mesmos estilos arredondados nos itens pai
-
-## Arquivos
-
-| Arquivo | Acao |
-|---------|------|
-| `src/components/AppSidebar.tsx` | Adicionar ChevronDown nos pais, separar estilos pai vs folha, aplicar bg highlight nos pais ativos |
+Isso garante:
+- Texto claro (branco) sempre visível
+- Fundo transparente no estado padrão
+- Fundo cinza sutil no hover e quando o popover está aberto (`data-[state=open]`)
 
