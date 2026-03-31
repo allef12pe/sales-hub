@@ -190,7 +190,7 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
         <AccordionItem value="contato-sdr" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
             <div className="flex items-center justify-between w-full pr-2">
-              <SectionHeader title="Contato por SDR" />
+              <SectionHeader title="Efetividade de Contato" />
               <GranularityToggle value={contatoGran} onChange={setContatoGran} />
             </div>
           </AccordionTrigger>
