@@ -114,7 +114,7 @@ const ComercialCustos = () => {
     <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CustoCampanhaChart
-          dailySpend={dailySpend ?? []}
+          dailySpend={filteredDailySpend}
           custosByDate={custosByDate ?? []}
           isLoading={isLoading || isLoadingByDate}
         />
