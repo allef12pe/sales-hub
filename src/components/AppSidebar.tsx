@@ -111,14 +111,15 @@ function SecondaryPanel({
   showClosers,
   panelMode,
   onSetMode,
+  hovered,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
   showClosers: boolean;
   panelMode: PanelMode;
   onSetMode: (mode: PanelMode) => void;
+  hovered: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
   const isPreVendasActive = currentPath.startsWith("/comercial/prevendas");
   const isPreVendasGerencialActive = currentPath.startsWith("/comercial/prevendas/gerencial");
   const isCloserActive = currentPath.startsWith("/comercial/closer");
