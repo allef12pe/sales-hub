@@ -45,7 +45,6 @@ const ComercialFunil = () => {
     campanha: "all",
     conjunto: "all",
     anuncio: "all",
-    closer: "all",
   });
 
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
