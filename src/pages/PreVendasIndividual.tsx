@@ -1,19 +1,26 @@
 import IndividualListPage, { Person } from "@/components/individual/IndividualListPage";
+import { useUsuarios } from "@/hooks/useUsuarios";
 
-const mockPeople: Person[] = [
-  { id: "1", name: "Lucas Almeida", role: "SDR Elite", roleLevel: "elite" },
-  { id: "2", name: "Bia Lindus", role: "SDR Team", roleLevel: "team" },
-  { id: "3", name: "Roberto Biancos", role: "SDR Team", roleLevel: "team" },
-  { id: "4", name: "Julia M.", role: "SDR Junior", roleLevel: "junior" },
-];
+const PreVendasIndividual = () => {
+  const { data: usuarios, isLoading } = useUsuarios("SDR");
 
-const PreVendasIndividual = () => (
-  <IndividualListPage
-    title="Métricas individuais"
-    accentColor="bg-yellow-500"
-    people={mockPeople}
-    basePath="/comercial/prevendas/individual"
-  />
-);
+  const people: Person[] = (usuarios || []).map((u) => ({
+    id: String(u.id),
+    name: u.nome,
+    role: "SDR Team",
+    roleLevel: "team" as const,
+    avatarUrl: u.photoUrl || undefined,
+  }));
+
+  return (
+    <IndividualListPage
+      title="Métricas individuais"
+      accentColor="bg-yellow-500"
+      people={people}
+      basePath="/comercial/prevendas/individual"
+      loading={isLoading}
+    />
+  );
+};
 
 export default PreVendasIndividual;

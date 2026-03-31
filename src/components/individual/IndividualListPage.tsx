@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export interface Person {
@@ -19,6 +20,7 @@ interface IndividualListPageProps {
   accentColor: string;
   people: Person[];
   basePath?: string;
+  loading?: boolean;
 }
 
 const roleLevelColors: Record<Person["roleLevel"], string> = {
@@ -38,7 +40,7 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-const IndividualListPage = ({ title, accentColor, people, basePath }: IndividualListPageProps) => {
+const IndividualListPage = ({ title, accentColor, people, basePath, loading }: IndividualListPageProps) => {
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
@@ -64,41 +66,58 @@ const IndividualListPage = ({ title, accentColor, people, basePath }: Individual
       </div>
 
       <div className="space-y-2">
-        {filtered.map((person) => (
-          <div
-            key={person.id}
-            onClick={() => basePath && navigate(`${basePath}/${person.id}`)}
-            className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
-          >
-            <Avatar className="h-10 w-10">
-              <AvatarFallback className="bg-muted text-muted-foreground text-sm font-medium">
-                {getInitials(person.name)}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
-                {person.name}
-              </p>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "mt-1 text-[10px] font-semibold uppercase tracking-wider",
-                  roleLevelColors[person.roleLevel]
-                )}
-              >
-                {person.role}
-              </Badge>
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-16" />
+              </div>
             </div>
+          ))
+        ) : (
+          <>
+            {filtered.map((person) => (
+              <div
+                key={person.id}
+                onClick={() => basePath && navigate(`${basePath}/${person.id}`)}
+                className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
+              >
+                <Avatar className="h-10 w-10">
+                  {person.avatarUrl && (
+                    <AvatarImage src={person.avatarUrl} alt={person.name} />
+                  )}
+                  <AvatarFallback className="bg-muted text-muted-foreground text-sm font-medium">
+                    {getInitials(person.name)}
+                  </AvatarFallback>
+                </Avatar>
 
-            <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
-          </div>
-        ))}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {person.name}
+                  </p>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "mt-1 text-[10px] font-semibold uppercase tracking-wider",
+                      roleLevelColors[person.roleLevel]
+                    )}
+                  >
+                    {person.role}
+                  </Badge>
+                </div>
 
-        {filtered.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            Nenhum colaborador encontrado.
-          </p>
+                <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+              </div>
+            ))}
+
+            {filtered.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                Nenhum colaborador encontrado.
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
