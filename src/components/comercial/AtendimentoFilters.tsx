@@ -22,6 +22,7 @@ interface AtendimentoFiltersProps {
   sdrs?: Usuario[];
   selectedSdrIds?: number[];
   onSdrChange?: (ids: number[]) => void;
+  onClearAll?: () => void;
 }
 
 const AtendimentoFilters = ({
