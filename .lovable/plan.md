@@ -1,49 +1,42 @@
 
 
-# Adicionar Filtro de SDR na Página de Atendimento
+# Conectar Filtro de SDR aos Dados de Atendimento
 
 ## Resumo
-Adicionar um campo de seleção "SDR" no filtro da página `/comercial/prevendas/gerencial/atendimento` que lista todos os SDRs da tabela `analytics.usuarios_provisorio` (onde `funcao = 'SDR'`), com busca por nome.
+Atualizar a RPC `get_atendimento_data` para aceitar um filtro opcional de SDR (via `nutshell_id`) e passar o SDR selecionado do frontend para a query.
 
-## Abordagem
+## Mapeamento de Dados Confirmado
 
-### 1. Criar hook `useUsuarios` para buscar SDRs/Closers
-- Novo arquivo `src/hooks/useUsuarios.ts`
-- Query na tabela `analytics.usuarios_provisorio` via RPC (a tabela está no schema `analytics`, não acessível diretamente pelo SDK)
-- Criar uma RPC `get_usuarios_by_funcao` que recebe `funcao` como parâmetro e retorna `id`, `nome`, `nutshell_id`, `photo_url`
-- O hook expõe os dados tipados: `{ id, nome, nutshellId, photoUrl }`
-
-### 2. Criar migration — RPC `get_usuarios_by_funcao`
-```sql
-CREATE OR REPLACE FUNCTION public.get_usuarios_by_funcao(p_funcao text)
-RETURNS TABLE(id integer, nome text, nutshell_id integer, photo_url text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
-AS $$
-  SELECT u.id, u.nome, u.nutshell_id, u.photo_url
-  FROM analytics.usuarios_provisorio u
-  WHERE u.funcao = upper(p_funcao)
-  ORDER BY u.nome;
-$$;
+```text
+leads_formulario.sdr_id  ──┐
+reuniao_agendada.sdr_id  ──┤
+bant.sdr_id              ──┼── usuarios_provisorio.nutshell_id
+noshow.sdr_id            ──┤
+reuniao.sdr_id           ──┤
+wons.sdr_id              ──┘
 ```
 
-### 3. Atualizar `AtendimentoFilters`
-- Adicionar props: `sdrs` (lista), `selectedSdrId`, `onSdrChange`
-- Usar um `Popover` com `Command` (cmdk) para permitir busca por nome
-- Exibir "Todos os SDRs" como opção padrão
-- Estilo consistente com os filtros existentes (h-9, text-xs)
+## Passos
 
-### 4. Atualizar `ComercialAtendimento`
-- Adicionar state `selectedSdrId` (number | null)
-- Chamar `useUsuarios('SDR')` para obter a lista
-- Passar os dados para `AtendimentoFilters`
-- Por enquanto o `selectedSdrId` não filtra os dados (será conectado depois)
+### 1. Atualizar RPC `get_atendimento_data`
+- Adicionar parâmetro opcional `p_sdr_nutshell_id integer DEFAULT NULL`
+- Em cada subquery, adicionar `AND (p_sdr_nutshell_id IS NULL OR tabela.sdr_id = p_sdr_nutshell_id)`
+- Isso mantém compatibilidade: quando NULL, retorna dados de todos os SDRs
+
+### 2. Atualizar hook `useAtendimentoDashboard`
+- Aceitar `sdrNutshellId: number | null` como parâmetro adicional
+- Passar para a RPC como `p_sdr_nutshell_id`
+- Incluir no `queryKey` para invalidação automática
+
+### 3. Atualizar `ComercialAtendimento.tsx`
+- Converter `selectedSdrId` (id interno) para `nutshellId` usando a lista de SDRs já carregada
+- Passar o `nutshellId` ao hook `useAtendimentoDashboard`
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Criar RPC `get_usuarios_by_funcao` |
-| `src/hooks/useUsuarios.ts` | Criar hook para buscar usuários por função |
-| `src/components/comercial/AtendimentoFilters.tsx` | Adicionar combobox de SDR com busca |
-| `src/pages/ComercialAtendimento.tsx` | Adicionar state e passar dados ao filtro |
+| Migration SQL | `CREATE OR REPLACE` da RPC com parâmetro SDR |
+| `src/hooks/useAtendimentoDashboard.ts` | Adicionar parâmetro `sdrNutshellId` |
+| `src/pages/ComercialAtendimento.tsx` | Mapear `selectedSdrId` → `nutshellId` e passar ao hook |
 
