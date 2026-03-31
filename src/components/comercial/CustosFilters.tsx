@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { MetaAdRow } from "@/hooks/useMetaAds";
 import { Skeleton } from "@/components/ui/skeleton";
