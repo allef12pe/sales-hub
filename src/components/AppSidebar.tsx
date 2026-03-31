@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check } from "lucide-react";
+
+type PanelMode = "expanded" | "collapsed" | "hover";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
