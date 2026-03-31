@@ -1,7 +1,7 @@
 import { useState } from "react";
 import PeriodFilter from "./PeriodFilter";
 import { DateRange } from "react-day-picker";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown, X, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +28,7 @@ interface LeadsFiltersProps {
   onCampaignChange?: (value: string | undefined) => void;
   selectedSource?: string;
   onSourceChange?: (value: string | undefined) => void;
+  onClearAll?: () => void;
 }
 
 const LeadsFilters = ({
@@ -39,11 +40,14 @@ const LeadsFilters = ({
   onCampaignChange,
   selectedSource,
   onSourceChange,
+  onClearAll,
 }: LeadsFiltersProps) => {
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
 
   const selectedSourceName = sources?.find((s) => s.source_id === selectedSource)?.source_name;
+
+  const hasActiveFilters = !!selectedCampaign || !!selectedSource;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -162,6 +166,19 @@ const LeadsFilters = ({
           </Command>
         </PopoverContent>
       </Popover>
+
+      {/* Clear Filters */}
+      {hasActiveFilters && onClearAll && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          onClick={onClearAll}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Limpar Filtros
+        </Button>
+      )}
     </div>
   );
 };

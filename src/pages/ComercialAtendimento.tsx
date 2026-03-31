@@ -81,6 +81,11 @@ const ComercialAtendimento = () => {
 
   const { data, isLoading } = useAtendimentoDashboard(dateRange, sdrNutshellIds);
 
+  const clearFilters = () => {
+    setDateRange({ from: subDays(new Date(), 30), to: new Date() });
+    setSelectedSdrIds([]);
+  };
+
   const filtersEl = (
     <AtendimentoFilters
       dateRange={dateRange}
@@ -88,6 +93,7 @@ const ComercialAtendimento = () => {
       sdrs={sdrs}
       selectedSdrIds={selectedSdrIds}
       onSdrChange={setSelectedSdrIds}
+      onClearAll={clearFilters}
     />
   );
 

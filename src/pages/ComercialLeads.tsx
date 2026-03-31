@@ -76,8 +76,16 @@ const ComercialLeads = () => {
   const [selectedSource, setSelectedSource] = useState<string | undefined>();
 
   const { summary, byDate, byHour, byFaturamento, topCampaigns, topSources, funnel, distinctCampaigns, distinctSources, isLoading } = useLeadsDashboard(
-    dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined
+    dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined,
+    selectedCampaign,
+    selectedSource,
   );
+
+  const clearFilters = () => {
+    setDateRange({ from: subDays(new Date(), 30), to: new Date() });
+    setSelectedCampaign(undefined);
+    setSelectedSource(undefined);
+  };
 
   const total = summary?.total ?? 0;
   const descarte = summary?.descarte ?? 0;
@@ -158,6 +166,7 @@ const ComercialLeads = () => {
           onCampaignChange={setSelectedCampaign}
           selectedSource={selectedSource}
           onSourceChange={setSelectedSource}
+          onClearAll={clearFilters}
         />
       }
       dashboardContent={dashboardContent}

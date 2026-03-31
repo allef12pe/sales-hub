@@ -58,22 +58,35 @@ interface DateRange {
   to: Date;
 }
 
+interface LeadsDashboardOptions {
+  dateRange: DateRange | undefined;
+  campaign?: string;
+  source?: string;
+}
+
 function formatDate(d: Date) {
   return format(d, "yyyy-MM-dd");
 }
 
-export function useLeadsDashboard(dateRange: DateRange | undefined) {
+export function useLeadsDashboard(dateRange: DateRange | undefined, campaign?: string, source?: string) {
   const startDate = dateRange?.from ? formatDate(dateRange.from) : "";
   const endDate = dateRange?.to ? formatDate(dateRange.to) : "";
   const enabled = !!startDate && !!endDate;
 
+  const rpcParams = (base: Record<string, string>) => {
+    const params: Record<string, string> = { ...base };
+    if (campaign) params.p_campaign = campaign;
+    if (source) params.p_source = source;
+    return params;
+  };
+
   const summary = useQuery({
-    queryKey: ["leads-summary", startDate, endDate],
+    queryKey: ["leads-summary", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_summary", {
+      const { data, error } = await supabase.rpc("get_leads_summary" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as LeadsSummary[])?.[0] ?? { total: 0, descarte: 0, mql1: 0, mql2: 0, mql3: 0 };
     },
@@ -81,12 +94,12 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const byDate = useQuery({
-    queryKey: ["leads-by-date", startDate, endDate],
+    queryKey: ["leads-by-date", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_by_date", {
+      const { data, error } = await supabase.rpc("get_leads_by_date" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as LeadsByDate[]) ?? [];
     },
@@ -94,12 +107,12 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const byHour = useQuery({
-    queryKey: ["leads-by-hour", startDate, endDate],
+    queryKey: ["leads-by-hour", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_by_hour", {
+      const { data, error } = await supabase.rpc("get_leads_by_hour" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as LeadsByHour[]) ?? [];
     },
@@ -107,12 +120,12 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const byFaturamento = useQuery({
-    queryKey: ["leads-by-faturamento", startDate, endDate],
+    queryKey: ["leads-by-faturamento", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_by_faturamento", {
+      const { data, error } = await supabase.rpc("get_leads_by_faturamento" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as LeadsByFaturamento[]) ?? [];
     },
@@ -120,12 +133,12 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const topCampaigns = useQuery({
-    queryKey: ["leads-top-campaigns", startDate, endDate],
+    queryKey: ["leads-top-campaigns", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_top_campaigns", {
+      const { data, error } = await supabase.rpc("get_leads_top_campaigns" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as LeadsTopCampaign[]) ?? [];
     },
@@ -133,7 +146,7 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const topSources = useQuery({
-    queryKey: ["leads-top-sources", startDate, endDate],
+    queryKey: ["leads-top-sources", startDate, endDate, campaign, source],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_leads_top_sources" as any, {
         start_date: startDate,
@@ -146,12 +159,12 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   });
 
   const funnel = useQuery({
-    queryKey: ["funnel-data", startDate, endDate],
+    queryKey: ["funnel-data", startDate, endDate, campaign, source],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_funnel_data", {
+      const { data, error } = await supabase.rpc("get_funnel_data" as any, rpcParams({
         start_date: startDate,
         end_date: endDate,
-      });
+      }));
       if (error) throw error;
       return (data as unknown as FunnelData[])?.[0] ?? { leads: 0, mql: 0, sql_count: 0, ra: 0, rr: 0, won: 0 };
     },

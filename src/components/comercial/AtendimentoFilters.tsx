@@ -2,7 +2,7 @@ import { useState } from "react";
 import PeriodFilter from "./PeriodFilter";
 import { DateRange } from "react-day-picker";
 import { Usuario } from "@/hooks/useUsuarios";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown, X, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +22,7 @@ interface AtendimentoFiltersProps {
   sdrs?: Usuario[];
   selectedSdrIds?: number[];
   onSdrChange?: (ids: number[]) => void;
+  onClearAll?: () => void;
 }
 
 const AtendimentoFilters = ({
@@ -30,6 +31,7 @@ const AtendimentoFilters = ({
   sdrs = [],
   selectedSdrIds = [],
   onSdrChange,
+  onClearAll,
 }: AtendimentoFiltersProps) => {
   const [open, setOpen] = useState(false);
 
@@ -140,6 +142,18 @@ const AtendimentoFilters = ({
               </Badge>
             ))}
         </div>
+      )}
+
+      {selectedSdrIds.length > 0 && onClearAll && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          onClick={onClearAll}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Limpar Filtros
+        </Button>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { RotateCcw } from "lucide-react";
 import PeriodFilter from "./PeriodFilter";
 import {
   Select,
@@ -8,6 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DateRange } from "react-day-picker";
+import { Button } from "@/components/ui/button";
 import { MetaAdRow } from "@/hooks/useMetaAds";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -26,6 +28,7 @@ interface CustosFiltersProps {
   filters?: CustosFilterValues;
   onFiltersChange?: (filters: CustosFilterValues) => void;
   hideCloser?: boolean;
+  onClearAll?: () => void;
 }
 
 const CustosFilters = ({
@@ -36,6 +39,7 @@ const CustosFilters = ({
   filters = { campanha: "all", conjunto: "all", anuncio: "all", closer: "all" },
   onFiltersChange,
   hideCloser = false,
+  onClearAll,
 }: CustosFiltersProps) => {
   const campaigns = useMemo(
     () => [...new Set(metaAds.map((a) => a.campaign_name))].sort(),
@@ -127,6 +131,18 @@ const CustosFilters = ({
             <SelectItem value="lucas">Lucas Silva</SelectItem>
           </SelectContent>
         </Select>
+      )}
+
+      {onClearAll && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          onClick={onClearAll}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Limpar Filtros
+        </Button>
       )}
     </div>
   );

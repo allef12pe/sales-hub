@@ -468,17 +468,34 @@ export type Database = {
           won_count_xp: number
         }[]
       }
-      get_funnel_data: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          leads: number
-          mql: number
-          ra: number
-          rr: number
-          sql_count: number
-          won: number
-        }[]
-      }
+      get_funnel_data:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              leads: number
+              mql: number
+              ra: number
+              rr: number
+              sql_count: number
+              won: number
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              leads: number
+              mql: number
+              ra: number
+              rr: number
+              sql_count: number
+              won: number
+            }[]
+          }
       get_leads_by_campaign_classified: {
         Args: { end_date: string; start_date: string }
         Returns: {
@@ -490,31 +507,74 @@ export type Database = {
           total: number
         }[]
       }
-      get_leads_by_date: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          date: string
-          descarte: number
-          mql1: number
-          mql2: number
-          mql3: number
-          total: number
-        }[]
-      }
-      get_leads_by_faturamento: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          count: number
-          faturamento: string
-        }[]
-      }
-      get_leads_by_hour: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          count: number
-          hour: number
-        }[]
-      }
+      get_leads_by_date:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              date: string
+              descarte: number
+              mql1: number
+              mql2: number
+              mql3: number
+              total: number
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              date: string
+              descarte: number
+              mql1: number
+              mql2: number
+              mql3: number
+              total: number
+            }[]
+          }
+      get_leads_by_faturamento:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              count: number
+              faturamento: string
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              count: number
+              faturamento: string
+            }[]
+          }
+      get_leads_by_hour:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              count: number
+              hour: number
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              count: number
+              hour: number
+            }[]
+          }
       get_leads_distinct_campaigns: {
         Args: never
         Returns: {
@@ -528,23 +588,52 @@ export type Database = {
           source_name: string
         }[]
       }
-      get_leads_summary: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          descarte: number
-          mql1: number
-          mql2: number
-          mql3: number
-          total: number
-        }[]
-      }
-      get_leads_top_campaigns: {
-        Args: { end_date: string; start_date: string }
-        Returns: {
-          campaign: string
-          count: number
-        }[]
-      }
+      get_leads_summary:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              descarte: number
+              mql1: number
+              mql2: number
+              mql3: number
+              total: number
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              descarte: number
+              mql1: number
+              mql2: number
+              mql3: number
+              total: number
+            }[]
+          }
+      get_leads_top_campaigns:
+        | {
+            Args: { end_date: string; start_date: string }
+            Returns: {
+              campaign: string
+              count: number
+            }[]
+          }
+        | {
+            Args: {
+              end_date: string
+              p_campaign?: string
+              p_source?: string
+              start_date: string
+            }
+            Returns: {
+              campaign: string
+              count: number
+            }[]
+          }
       get_leads_top_sources: {
         Args: { end_date: string; start_date: string }
         Returns: {
