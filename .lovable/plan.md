@@ -1,37 +1,21 @@
 
 
-# Refinamentos da Sidebar
+# Fix: Botão X do filtro SDR não limpa seleção
+
+## Problema
+O ícone X no botão do filtro de SDRs não limpa a seleção porque o `PopoverTrigger` intercepta o clique mesmo com `stopPropagation`. Além disso, os badges individuais (com X para remover) só aparecem quando há 2+ SDRs selecionados — devem aparecer também com 1.
 
 ## Mudanças
 
-### 1. Borda cinza em subitens folha inativos (`LeafItem`)
-Adicionar `border-l-2 border-muted-foreground/20` nos itens folha que **não** estão ativos, para que todos tenham a borda lateral visível (cinza claro quando inativo, amarela quando ativo). Referência: imagem do usuário.
+### `src/components/comercial/AtendimentoFilters.tsx`
 
-### 2. Botão de minimizar o Secondary Panel
-Adicionar um botão (ícone `PanelLeftClose`/`PanelLeft`) no topo do painel secundário que permite colapsar/expandir. Estado controlado via `useState` em `AppSidebar`. Quando minimizado, o painel fica oculto (width 0) mas o Icon Rail continua visível.
+1. **Corrigir o X no botão**: Adicionar `e.preventDefault()` junto ao `e.stopPropagation()` no onClick do ícone X (linha 76) para impedir que o Popover capture o evento.
 
-### 3. Background mais forte nos itens pai ativos
-Alterar de `bg-primary/15` para `bg-primary/90 text-primary-foreground font-bold` nos `ParentItem` ativos, garantindo destaque forte com texto escuro/preto.
+2. **Mostrar badge com 1 SDR selecionado**: Alterar a condição de `selectedSdrIds.length > 1` para `selectedSdrIds.length >= 1` (linha 126), para que o badge com X apareça mesmo com apenas 1 SDR selecionado.
 
-## Detalhes técnicos
+## Arquivo
 
 | Arquivo | Ação |
 |---------|------|
-| `src/components/AppSidebar.tsx` | Todas as 3 mudanças |
-
-### LeafItem (linhas 47-52)
-```
-// inativo: adicionar border-l-2 border-muted-foreground/20
-// ativo: manter border-l-2 border-primary (sem mudança)
-```
-
-### ParentItem (linhas 81-85)
-```
-// ativo: bg-primary/90 text-primary-foreground font-bold
-// (antes: bg-primary/15 text-sidebar-foreground)
-```
-
-### SecondaryPanel (linha 121)
-- Adicionar estado `collapsed` e botão toggle no header
-- Condicionar renderização com transição de largura
+| `src/components/comercial/AtendimentoFilters.tsx` | Adicionar `preventDefault` no X e mostrar badges com 1+ selecionados |
 
