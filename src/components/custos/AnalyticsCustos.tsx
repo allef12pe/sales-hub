@@ -63,20 +63,6 @@ const CUSTO_CLASSIFICACAO = [
   { periodo: "Jun", mql1: 230, precoMql1: 6.3, mql2: 155, precoMql2: 9.3, mql3: 78, precoMql3: 18.5 },
 ];
 
-const TICKET_CLOSER = [
-  { periodo: "Jan", closer: "Carlos Silva", ticket: 4250.0 },
-  { periodo: "Jan", closer: "Ana Costa", ticket: 3890.0 },
-  { periodo: "Fev", closer: "Carlos Silva", ticket: 4580.0 },
-  { periodo: "Fev", closer: "Ana Costa", ticket: 4120.0 },
-  { periodo: "Mar", closer: "Carlos Silva", ticket: 4100.0 },
-  { periodo: "Mar", closer: "Ana Costa", ticket: 3950.0 },
-  { periodo: "Abr", closer: "Carlos Silva", ticket: 5200.0 },
-  { periodo: "Abr", closer: "Ana Costa", ticket: 4680.0 },
-  { periodo: "Mai", closer: "Carlos Silva", ticket: 4850.0 },
-  { periodo: "Mai", closer: "Ana Costa", ticket: 4320.0 },
-  { periodo: "Jun", closer: "Carlos Silva", ticket: 5500.0 },
-  { periodo: "Jun", closer: "Ana Costa", ticket: 4950.0 },
-];
 
 const CUSTO_STATUS = [
   { periodo: "Jan", qtdNoshow: 28, custoNoshow: 35.7, qtdRR: 45, custoRR: 22.2, qtdRA: 62, custoRA: 16.1, qtdWon: 38, custoWon: 26.3 },
