@@ -17,11 +17,30 @@ export interface AtendimentoData {
   avg_lead_to_bant_days: number;
 }
 
+export interface AtendimentoReunioesBySdr {
+  date: string;
+  sdr_id: number;
+  sdr_nome: string;
+  ra_count: number;
+  rr_count: number;
+  won_count: number;
+}
+
+export interface AtendimentoContatoBySdr {
+  date: string;
+  sdr_id: number;
+  sdr_nome: string;
+  leads_total: number;
+  contato: number;
+  sem_contato: number;
+  avg_tempo_horas: number;
+}
+
 export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNutshellIds?: number[] | null) {
   const startDate = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
   const endDate = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
 
-  return useQuery({
+  const mainQuery = useQuery({
     queryKey: ["atendimento-data", startDate, endDate, sdrNutshellIds ?? null],
     queryFn: async (): Promise<AtendimentoData> => {
       const params: any = {
@@ -50,4 +69,55 @@ export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNut
     },
     enabled: !!startDate && !!endDate,
   });
+
+  const reunioesQuery = useQuery({
+    queryKey: ["atendimento-reunioes-sdr", startDate, endDate, sdrNutshellIds ?? null],
+    queryFn: async (): Promise<AtendimentoReunioesBySdr[]> => {
+      const params: any = { start_date: startDate, end_date: endDate };
+      if (sdrNutshellIds && sdrNutshellIds.length > 0) {
+        params.p_sdr_nutshell_ids = sdrNutshellIds;
+      }
+      const { data, error } = await supabase.rpc("get_atendimento_reunioes_by_sdr" as any, params);
+      if (error) throw error;
+      return ((data as any[]) ?? []).map((r: any) => ({
+        date: String(r.date),
+        sdr_id: Number(r.sdr_id),
+        sdr_nome: String(r.sdr_nome),
+        ra_count: Number(r.ra_count),
+        rr_count: Number(r.rr_count),
+        won_count: Number(r.won_count),
+      }));
+    },
+    enabled: !!startDate && !!endDate,
+  });
+
+  const contatoQuery = useQuery({
+    queryKey: ["atendimento-contato-sdr", startDate, endDate, sdrNutshellIds ?? null],
+    queryFn: async (): Promise<AtendimentoContatoBySdr[]> => {
+      const params: any = { start_date: startDate, end_date: endDate };
+      if (sdrNutshellIds && sdrNutshellIds.length > 0) {
+        params.p_sdr_nutshell_ids = sdrNutshellIds;
+      }
+      const { data, error } = await supabase.rpc("get_atendimento_contato_by_sdr" as any, params);
+      if (error) throw error;
+      return ((data as any[]) ?? []).map((r: any) => ({
+        date: String(r.date),
+        sdr_id: Number(r.sdr_id),
+        sdr_nome: String(r.sdr_nome),
+        leads_total: Number(r.leads_total),
+        contato: Number(r.contato),
+        sem_contato: Number(r.sem_contato),
+        avg_tempo_horas: Number(r.avg_tempo_horas),
+      }));
+    },
+    enabled: !!startDate && !!endDate,
+  });
+
+  return {
+    data: mainQuery.data,
+    isLoading: mainQuery.isLoading,
+    reunioesBySdr: reunioesQuery.data,
+    contatoBySdr: contatoQuery.data,
+    isLoadingAnalytics: reunioesQuery.isLoading || contatoQuery.isLoading,
+  };
 }

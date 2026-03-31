@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -14,43 +15,31 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeftRight } from "lucide-react";
+import { format, startOfWeek, startOfMonth } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import type { AtendimentoReunioesBySdr, AtendimentoContatoBySdr } from "@/hooks/useAtendimentoDashboard";
 
-/* ── Mock Data ── */
+type Granularity = "day" | "week" | "month";
 
-const REUNIOES_SDR = [
-  { periodo: "Jan", sdr: "Bob Silva", ra: 45, rr: 32, wons: 12, taxa: "26,7%" },
-  { periodo: "Jan", sdr: "Carlos Lima", ra: 38, rr: 28, wons: 9, taxa: "23,7%" },
-  { periodo: "Fev", sdr: "Bob Silva", ra: 52, rr: 40, wons: 15, taxa: "28,8%" },
-  { periodo: "Fev", sdr: "Carlos Lima", ra: 41, rr: 30, wons: 11, taxa: "26,8%" },
-  { periodo: "Mar", sdr: "Bob Silva", ra: 48, rr: 35, wons: 14, taxa: "29,2%" },
-  { periodo: "Mar", sdr: "Carlos Lima", ra: 44, rr: 33, wons: 10, taxa: "22,7%" },
-  { periodo: "Abr", sdr: "Bob Silva", ra: 55, rr: 42, wons: 18, taxa: "32,7%" },
-  { periodo: "Abr", sdr: "Carlos Lima", ra: 47, rr: 36, wons: 13, taxa: "27,7%" },
-];
+interface AnalyticsAtendimentoProps {
+  reunioesBySdr?: AtendimentoReunioesBySdr[];
+  contatoBySdr?: AtendimentoContatoBySdr[];
+  isLoading?: boolean;
+}
 
-const CONTATO_SDR = [
-  { periodo: "Jan", sdr: "Bob Silva", semContato: 18, contato: 72, taxa: "80,0%", tempoMedio: "2h 15m" },
-  { periodo: "Jan", sdr: "Carlos Lima", semContato: 25, contato: 60, taxa: "70,6%", tempoMedio: "3h 40m" },
-  { periodo: "Fev", sdr: "Bob Silva", semContato: 15, contato: 85, taxa: "85,0%", tempoMedio: "1h 50m" },
-  { periodo: "Fev", sdr: "Carlos Lima", semContato: 22, contato: 68, taxa: "75,6%", tempoMedio: "2h 55m" },
-  { periodo: "Mar", sdr: "Bob Silva", semContato: 12, contato: 78, taxa: "86,7%", tempoMedio: "1h 30m" },
-  { periodo: "Mar", sdr: "Carlos Lima", semContato: 20, contato: 65, taxa: "76,5%", tempoMedio: "3h 10m" },
-  { periodo: "Abr", sdr: "Bob Silva", semContato: 10, contato: 90, taxa: "90,0%", tempoMedio: "1h 20m" },
-  { periodo: "Abr", sdr: "Carlos Lima", semContato: 19, contato: 71, taxa: "78,9%", tempoMedio: "2h 45m" },
-];
+const bucketKey = (dateStr: string, g: Granularity): string => {
+  const d = new Date(dateStr + "T00:00:00");
+  if (g === "day") return format(d, "dd/MM/yy", { locale: ptBR });
+  if (g === "week") return format(startOfWeek(d, { weekStartsOn: 1 }), "'Sem' dd/MM", { locale: ptBR });
+  return format(startOfMonth(d), "MMM/yy", { locale: ptBR });
+};
 
-const REUNIAO_CLOSER = [
-  { periodo: "Jan", closer: "David Alves", rr: 28, wons: 10, taxa: "35,7%" },
-  { periodo: "Jan", closer: "Eduardo Santos", rr: 32, wons: 11, taxa: "34,4%" },
-  { periodo: "Fev", closer: "David Alves", rr: 35, wons: 14, taxa: "40,0%" },
-  { periodo: "Fev", closer: "Eduardo Santos", rr: 35, wons: 12, taxa: "34,3%" },
-  { periodo: "Mar", closer: "David Alves", rr: 30, wons: 12, taxa: "40,0%" },
-  { periodo: "Mar", closer: "Eduardo Santos", rr: 38, wons: 14, taxa: "36,8%" },
-  { periodo: "Abr", closer: "David Alves", rr: 38, wons: 16, taxa: "42,1%" },
-  { periodo: "Abr", closer: "Eduardo Santos", rr: 40, wons: 15, taxa: "37,5%" },
-];
-
-/* ── Reusable Components ── */
+const bucketOrder = (dateStr: string, g: Granularity): string => {
+  const d = new Date(dateStr + "T00:00:00");
+  if (g === "day") return dateStr;
+  if (g === "week") return format(startOfWeek(d, { weekStartsOn: 1 }), "yyyy-MM-dd");
+  return format(startOfMonth(d), "yyyy-MM-dd");
+};
 
 const SectionHeader = ({ title }: { title: string }) => (
   <div className="flex items-center justify-between w-full">
@@ -61,14 +50,113 @@ const SectionHeader = ({ title }: { title: string }) => (
   </div>
 );
 
-const AnalyticsAtendimento = () => {
+const GranularityToggle = ({ value, onChange }: { value: Granularity; onChange: (g: Granularity) => void }) => (
+  <div className="flex gap-1">
+    {([
+      { value: "day" as const, label: "Dia" },
+      { value: "week" as const, label: "Semana" },
+      { value: "month" as const, label: "Mês" },
+    ]).map((g) => (
+      <Badge
+        key={g.value}
+        variant={value === g.value ? "default" : "outline"}
+        className="cursor-pointer text-[10px] px-2 py-0.5"
+        onClick={(e) => { e.stopPropagation(); onChange(g.value); }}
+      >
+        {g.label}
+      </Badge>
+    ))}
+  </div>
+);
+
+const formatTempo = (hours: number): string => {
+  if (hours <= 0) return "—";
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  if (h === 0) return `${m}m`;
+  return `${h}h ${m}m`;
+};
+
+const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: AnalyticsAtendimentoProps) => {
+  const [reunioesGran, setReunioesGran] = useState<Granularity>("month");
+  const [contatoGran, setContatoGran] = useState<Granularity>("month");
+
+  // Aggregate reunioes by granularity + SDR
+  const reunioesRows = useMemo(() => {
+    if (!reunioesBySdr?.length) return [];
+    const map = new Map<string, { periodo: string; sdr: string; ra: number; rr: number; wons: number; order: string }>();
+    for (const r of reunioesBySdr) {
+      const bk = bucketKey(r.date, reunioesGran);
+      const bo = bucketOrder(r.date, reunioesGran);
+      const key = `${bo}|${r.sdr_nome}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.ra += r.ra_count;
+        existing.rr += r.rr_count;
+        existing.wons += r.won_count;
+      } else {
+        map.set(key, { periodo: bk, sdr: r.sdr_nome, ra: r.ra_count, rr: r.rr_count, wons: r.won_count, order: bo });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.order.localeCompare(b.order) || a.sdr.localeCompare(b.sdr));
+  }, [reunioesBySdr, reunioesGran]);
+
+  // Aggregate contato by granularity + SDR
+  const contatoRows = useMemo(() => {
+    if (!contatoBySdr?.length) return [];
+    const map = new Map<string, { periodo: string; sdr: string; semContato: number; contato: number; leadsTotal: number; tempoSum: number; tempoCount: number; order: string }>();
+    for (const r of contatoBySdr) {
+      const bk = bucketKey(r.date, contatoGran);
+      const bo = bucketOrder(r.date, contatoGran);
+      const key = `${bo}|${r.sdr_nome}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.semContato += r.sem_contato;
+        existing.contato += r.contato;
+        existing.leadsTotal += r.leads_total;
+        if (r.avg_tempo_horas > 0) {
+          existing.tempoSum += r.avg_tempo_horas * r.contato;
+          existing.tempoCount += r.contato;
+        }
+      } else {
+        map.set(key, {
+          periodo: bk,
+          sdr: r.sdr_nome,
+          semContato: r.sem_contato,
+          contato: r.contato,
+          leadsTotal: r.leads_total,
+          tempoSum: r.avg_tempo_horas > 0 ? r.avg_tempo_horas * r.contato : 0,
+          tempoCount: r.avg_tempo_horas > 0 ? r.contato : 0,
+          order: bo,
+        });
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => a.order.localeCompare(b.order) || a.sdr.localeCompare(b.sdr))
+      .map((r) => ({
+        periodo: r.periodo,
+        sdr: r.sdr,
+        semContato: r.semContato,
+        contato: r.contato,
+        taxa: r.leadsTotal > 0 ? ((r.contato / r.leadsTotal) * 100).toFixed(1) + "%" : "—",
+        tempoMedio: r.tempoCount > 0 ? formatTempo(r.tempoSum / r.tempoCount) : "—",
+      }));
+  }, [contatoBySdr, contatoGran]);
+
+  if (isLoading) {
+    return <div className="text-sm text-muted-foreground py-8 text-center">Carregando dados...</div>;
+  }
+
   return (
     <div className="space-y-4">
       <Accordion type="multiple" defaultValue={["reunioes-sdr"]} className="space-y-3">
         {/* 1. Reuniões por SDR */}
         <AccordionItem value="reunioes-sdr" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
-            <SectionHeader title="Reuniões por SDR" />
+            <div className="flex items-center justify-between w-full pr-2">
+              <SectionHeader title="Reuniões por SDR" />
+              <GranularityToggle value={reunioesGran} onChange={setReunioesGran} />
+            </div>
           </AccordionTrigger>
           <AccordionContent className="px-6 pb-6">
             <div className="rounded-md border border-border/30 overflow-hidden">
@@ -83,14 +171,18 @@ const AnalyticsAtendimento = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {REUNIOES_SDR.map((row, idx) => (
+                  {reunioesRows.length === 0 ? (
+                    <TableRow><TableCell colSpan={6} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
+                  ) : reunioesRows.map((row, idx) => (
                     <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
                       <TableCell className="text-xs py-3 text-foreground">{row.sdr}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.ra}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.rr}</TableCell>
                       <TableCell className="text-xs py-3 text-primary font-bold">{row.wons}</TableCell>
-                      <TableCell className="text-xs py-3 text-primary font-bold">{row.taxa}</TableCell>
+                      <TableCell className="text-xs py-3 text-primary font-bold">
+                        {row.ra > 0 ? ((row.wons / row.ra) * 100).toFixed(1) + "%" : "—"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -102,14 +194,17 @@ const AnalyticsAtendimento = () => {
         {/* 2. Contato por SDR */}
         <AccordionItem value="contato-sdr" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
-            <SectionHeader title="Contato por SDR" />
+            <div className="flex items-center justify-between w-full pr-2">
+              <SectionHeader title="Contato por SDR" />
+              <GranularityToggle value={contatoGran} onChange={setContatoGran} />
+            </div>
           </AccordionTrigger>
           <AccordionContent className="px-6 pb-6">
             <div className="rounded-md border border-border/30 overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "SDR", "QTD Sem Contato", "QTD Contato", "Taxa Efetividade", "Tempo Médio p/ Agendamento"].map((col, i) => (
+                    {["Período", "SDR", "Sem Contato", "Contato", "Taxa Efetividade", "Tempo Médio p/ Contato"].map((col, i) => (
                       <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i <= 1 ? "w-[120px]" : ""}`}>
                         {col}
                       </TableHead>
@@ -117,7 +212,9 @@ const AnalyticsAtendimento = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {CONTATO_SDR.map((row, idx) => (
+                  {contatoRows.length === 0 ? (
+                    <TableRow><TableCell colSpan={6} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
+                  ) : contatoRows.map((row, idx) => (
                     <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
                       <TableCell className="text-xs py-3 text-foreground">{row.sdr}</TableCell>
@@ -125,39 +222,6 @@ const AnalyticsAtendimento = () => {
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.contato}</TableCell>
                       <TableCell className="text-xs py-3 text-primary font-bold">{row.taxa}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.tempoMedio}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-
-        {/* 3. Reunião por Closer */}
-        <AccordionItem value="reuniao-closer" className="border border-border/30 rounded-lg overflow-hidden bg-card">
-          <AccordionTrigger className="px-6 py-4 hover:no-underline">
-            <SectionHeader title="Reunião por Closer" />
-          </AccordionTrigger>
-          <AccordionContent className="px-6 pb-6">
-            <div className="rounded-md border border-border/30 overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "Closer", "QTD RR", "Wons", "Taxa de Conversão"].map((col, i) => (
-                      <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i <= 1 ? "w-[120px]" : ""}`}>
-                        {col}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {REUNIAO_CLOSER.map((row, idx) => (
-                    <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
-                      <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
-                      <TableCell className="text-xs py-3 text-foreground">{row.closer}</TableCell>
-                      <TableCell className="text-xs py-3 text-muted-foreground">{row.rr}</TableCell>
-                      <TableCell className="text-xs py-3 text-primary font-bold">{row.wons}</TableCell>
-                      <TableCell className="text-xs py-3 text-primary font-bold">{row.taxa}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
