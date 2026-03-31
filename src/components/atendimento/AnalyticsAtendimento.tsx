@@ -208,11 +208,10 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
                 </TableHeader>
                 <TableBody>
                   {contatoRows.length === 0 ? (
-                    <TableRow><TableCell colSpan={6} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
                   ) : contatoRows.map((row, idx) => (
                     <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
-                      <TableCell className="text-xs py-3 text-foreground">{row.sdr}</TableCell>
                       <TableCell className="text-xs py-3 text-destructive font-bold">{row.semContato}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.contato}</TableCell>
                       <TableCell className="text-xs py-3 text-primary font-bold">{row.taxa}</TableCell>
