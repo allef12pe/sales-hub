@@ -115,9 +115,9 @@ function metricsToKpis(m: SdrMetrics | null | undefined) {
     { label: "RA", value: String(m.ra_count), icon: Users },
     { label: "No-Show", value: `${noshowRate}%`, icon: AlertTriangle },
     { label: "Assistência", value: String(m.won_count), icon: Star },
-    { label: "TEMPO - FECHAMENTO", value: `${m.avg_tempo_fechamento}h`, icon: Clock },
-    { label: "TEMPO - AGENDAMENTO", value: `${m.avg_tempo_agendamento}h`, icon: Clock },
-    { label: "TEMPO - 1° CONTATO", value: `${m.avg_tempo_contato}h`, icon: Clock },
+    { label: "TEMPO - FECHAMENTO", value: `${(m.avg_tempo_fechamento / 24).toFixed(1)}d`, icon: Clock },
+    { label: "TEMPO - AGENDAMENTO", value: `${(m.avg_tempo_agendamento / 24).toFixed(1)}d`, icon: Clock },
+    { label: "TEMPO - 1° CONTATO", value: `${(m.avg_tempo_contato / 24).toFixed(1)}d`, icon: Clock },
   ];
 }
 
