@@ -159,8 +159,8 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "SDR", "QTD RA", "QTD RR", "Wons", "Taxa de Conversão"].map((col, i) => (
-                      <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i <= 1 ? "w-[120px]" : ""}`}>
+                    {["Período", "QTD RA", "QTD RR", "Wons", "Taxa de Conversão"].map((col, i) => (
+                      <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i === 0 ? "w-[120px]" : ""}`}>
                         {col}
                       </TableHead>
                     ))}
