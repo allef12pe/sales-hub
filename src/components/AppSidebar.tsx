@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
@@ -44,9 +44,15 @@ import {
 const DASHBOARD_ROLES = ["ADMIN", "SDR_LEADER", "CLOSER_LEADER", "GROWTH_LEADER"];
 const CLOSER_ROLES = ["ADMIN", "CLOSER_LEADER"];
 
-const menuBtnBase = "hover:bg-sidebar-accent/50 rounded-none";
-const activeStyle = "text-sidebar-foreground font-bold border-l-2 border-primary";
-const inactiveStyle = "text-muted-foreground font-normal";
+// Parent items (have children): bg highlight when active
+const parentActiveStyle = "bg-primary/15 text-sidebar-foreground font-semibold rounded-md";
+const parentInactiveStyle = "text-muted-foreground font-normal rounded-md";
+const parentBtnBase = "hover:bg-sidebar-accent/50 rounded-md transition-colors";
+
+// Leaf items (no children): border-l when active
+const leafActiveStyle = "text-sidebar-foreground font-bold border-l-2 border-primary rounded-none";
+const leafInactiveStyle = "text-muted-foreground font-normal";
+const leafBtnBase = "hover:bg-sidebar-accent/50 rounded-none";
 
 function SubNavLink({ to, label }: { to: string; label: string }) {
   return (
@@ -56,8 +62,8 @@ function SubNavLink({ to, label }: { to: string; label: string }) {
           <TooltipTrigger asChild>
             <NavLink
               to={to}
-              className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-              activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+              className={cn("min-w-0 w-full h-9 px-4 ml-4 flex items-center", leafBtnBase, leafInactiveStyle)}
+              activeClassName={leafActiveStyle}
             >
               <span className="truncate">{label}</span>
             </NavLink>
@@ -89,12 +95,19 @@ function CollapsibleSection({
             <TooltipTrigger asChild>
               <SidebarMenuSubButton
                 className={cn(
-                  "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-4",
-                  isActive ? activeStyle : inactiveStyle
+                  "cursor-pointer min-w-0 h-9 px-4 ml-4",
+                  parentBtnBase,
+                  isActive ? parentActiveStyle : parentInactiveStyle
                 )}
                 onClick={() => navigate(navigateTo)}
               >
                 <span className="flex-1 truncate">{label}</span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-transform duration-200",
+                    isActive ? "rotate-180" : "rotate-0"
+                  )}
+                />
               </SidebarMenuSubButton>
             </TooltipTrigger>
             <TooltipContent side="right">{label}</TooltipContent>
@@ -169,8 +182,8 @@ function CollapsedComercialPopover({
       <PopoverTrigger asChild>
         <SidebarMenuButton
           className={cn(
-            menuBtnBase,
-            isComercialActive ? activeStyle : inactiveStyle
+            parentBtnBase,
+            isComercialActive ? parentActiveStyle : parentInactiveStyle
           )}
         >
           <BarChart3 className="h-4 w-4" />
@@ -183,11 +196,7 @@ function CollapsedComercialPopover({
         className="w-56 p-2 bg-sidebar border-sidebar-border text-sidebar-foreground"
       >
         <PopoverSectionLabel>Comercial</PopoverSectionLabel>
-
-        {/* Funil */}
         <PopoverLink to="/comercial/funil" label="Funil" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
-
-        {/* Pré-Vendas */}
         <PopoverSectionLabel>Pré-Vendas</PopoverSectionLabel>
         <PopoverLink to="/comercial/prevendas/gerencial" label="Gerencial" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
         <PopoverLink to="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
@@ -195,8 +204,6 @@ function CollapsedComercialPopover({
         <PopoverLink to="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
         <PopoverLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={handleNavigate} indent={2} />
         <PopoverLink to="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} onNavigate={handleNavigate} indent={1} />
-
-        {/* Closers */}
         {showClosers && (
           <>
             <PopoverSectionLabel>Closers</PopoverSectionLabel>
@@ -212,6 +219,7 @@ function CollapsedComercialPopover({
     </Popover>
   );
 }
+
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
@@ -256,14 +264,14 @@ export function AppSidebar() {
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {/* Home */}
+                {/* Home - leaf */}
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
                     <NavLink
                       to="/home"
                       end
-                      className="hover:bg-sidebar-accent/50"
-                      activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                      className={cn(leafBtnBase, "hover:bg-sidebar-accent/50")}
+                      activeClassName={leafActiveStyle}
                     >
                       <Home className="h-4 w-4" />
                       {!collapsed && <span className="truncate">Home</span>}
@@ -271,7 +279,7 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
 
-                {/* Comercial */}
+                {/* Comercial - parent (collapsed) */}
                 {showDashboards && collapsed && (
                   <SidebarMenuItem>
                     <CollapsedComercialPopover
@@ -282,25 +290,35 @@ export function AppSidebar() {
                     />
                   </SidebarMenuItem>
                 )}
+
+                {/* Comercial - parent (expanded) */}
                 {showDashboards && !collapsed && (
                   <Collapsible open={isComercialActive} className="group/collapsible">
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                           className={cn(
-                            menuBtnBase,
-                            isComercialActive ? activeStyle : inactiveStyle
+                            parentBtnBase,
+                            isComercialActive ? parentActiveStyle : parentInactiveStyle
                           )}
                           onClick={() => navigate("/comercial")}
                         >
                           <BarChart3 className="h-4 w-4" />
                           <span className="flex-1 truncate">Comercial</span>
+                          <ChevronDown
+                            className={cn(
+                              "h-4 w-4 shrink-0 transition-transform duration-200",
+                              isComercialActive ? "rotate-180" : "rotate-0"
+                            )}
+                          />
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                         <SidebarMenuSub className="ml-0 pl-0 border-l-0">
-                          {/* Funil */}
+                          {/* Funil - leaf */}
                           <SubNavLink to="/comercial/funil" label="Funil" />
+
+                          {/* Pré-Vendas - parent */}
                           <Collapsible open={isPreVendasActive}>
                             <SidebarMenuSubItem>
                               <CollapsibleTrigger asChild>
@@ -308,12 +326,19 @@ export function AppSidebar() {
                                   <TooltipTrigger asChild>
                                     <SidebarMenuSubButton
                                       className={cn(
-                                        "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
-                                        isPreVendasActive ? activeStyle : inactiveStyle
+                                        "cursor-pointer min-w-0 h-9 px-4 ml-2",
+                                        parentBtnBase,
+                                        isPreVendasActive ? parentActiveStyle : parentInactiveStyle
                                       )}
                                       onClick={() => navigate("/comercial/prevendas")}
                                     >
                                       <span className="flex-1 truncate">Pré-Vendas</span>
+                                      <ChevronDown
+                                        className={cn(
+                                          "h-4 w-4 shrink-0 transition-transform duration-200",
+                                          isPreVendasActive ? "rotate-180" : "rotate-0"
+                                        )}
+                                      />
                                     </SidebarMenuSubButton>
                                   </TooltipTrigger>
                                   <TooltipContent side="right">Pré-Vendas</TooltipContent>
@@ -321,6 +346,7 @@ export function AppSidebar() {
                               </CollapsibleTrigger>
                               <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                 <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+                                  {/* Gerencial - parent */}
                                   <CollapsibleSection
                                     label="Gerencial"
                                     isActive={isPreVendasGerencialActive}
@@ -332,14 +358,15 @@ export function AppSidebar() {
                                     <SubNavLink to="/comercial/prevendas/gerencial/weekly" label="Weekly" />
                                   </CollapsibleSection>
 
+                                  {/* Individual - leaf */}
                                   <SidebarMenuSubItem>
                                     <SidebarMenuSubButton asChild className="p-0">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <NavLink
                                             to="/comercial/prevendas/individual"
-                                            className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                            activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                            className={cn("min-w-0 w-full h-9 px-4 ml-4 flex items-center", leafBtnBase, leafInactiveStyle)}
+                                            activeClassName={leafActiveStyle}
                                           >
                                             <span className="truncate">Individual</span>
                                           </NavLink>
@@ -353,7 +380,7 @@ export function AppSidebar() {
                             </SidebarMenuSubItem>
                           </Collapsible>
 
-                          {/* Closers */}
+                          {/* Closers - parent */}
                           {hasRole(CLOSER_ROLES) && (
                             <Collapsible open={isCloserActive}>
                               <SidebarMenuSubItem>
@@ -362,12 +389,19 @@ export function AppSidebar() {
                                     <TooltipTrigger asChild>
                                       <SidebarMenuSubButton
                                         className={cn(
-                                          "hover:bg-sidebar-accent/50 cursor-pointer rounded-none min-w-0 h-9 px-4 ml-2",
-                                          isCloserActive ? activeStyle : inactiveStyle
+                                          "cursor-pointer min-w-0 h-9 px-4 ml-2",
+                                          parentBtnBase,
+                                          isCloserActive ? parentActiveStyle : parentInactiveStyle
                                         )}
                                         onClick={() => navigate("/comercial/closer")}
                                       >
                                         <span className="flex-1 truncate">Closers</span>
+                                        <ChevronDown
+                                          className={cn(
+                                            "h-4 w-4 shrink-0 transition-transform duration-200",
+                                            isCloserActive ? "rotate-180" : "rotate-0"
+                                          )}
+                                        />
                                       </SidebarMenuSubButton>
                                     </TooltipTrigger>
                                     <TooltipContent side="right">Closers</TooltipContent>
@@ -375,6 +409,7 @@ export function AppSidebar() {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent className="data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up overflow-hidden">
                                   <SidebarMenuSub className="ml-0 pl-0 border-l-0">
+                                    {/* Gerencial - parent */}
                                     <CollapsibleSection
                                       label="Gerencial"
                                       isActive={isCloserGerencialActive}
@@ -386,14 +421,15 @@ export function AppSidebar() {
                                       <SubNavLink to="/comercial/closer/gerencial/weekly" label="Weekly" />
                                     </CollapsibleSection>
 
+                                    {/* Individual - leaf */}
                                     <SidebarMenuSubItem>
                                       <SidebarMenuSubButton asChild className="p-0">
                                         <Tooltip>
                                           <TooltipTrigger asChild>
                                             <NavLink
                                               to="/comercial/closer/individual"
-                                              className="hover:bg-sidebar-accent/50 min-w-0 w-full h-9 px-4 ml-4 flex items-center font-normal text-muted-foreground"
-                                              activeClassName="text-sidebar-foreground font-bold border-l-2 border-primary rounded-none"
+                                              className={cn("min-w-0 w-full h-9 px-4 ml-4 flex items-center", leafBtnBase, leafInactiveStyle)}
+                                              activeClassName={leafActiveStyle}
                                             >
                                               <span className="truncate">Individual</span>
                                             </NavLink>
