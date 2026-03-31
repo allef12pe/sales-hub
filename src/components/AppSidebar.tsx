@@ -344,6 +344,7 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [secondaryCollapsed, setSecondaryCollapsed] = useState(false);
 
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
