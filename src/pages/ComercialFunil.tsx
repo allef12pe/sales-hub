@@ -83,7 +83,6 @@ const ComercialFunil = () => {
       isLoadingMeta={isLoadingMeta}
       filters={filters}
       onFiltersChange={setFilters}
-      hideCloser
     />
   );
 
