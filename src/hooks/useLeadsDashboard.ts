@@ -29,6 +29,31 @@ export interface LeadsByFaturamento {
   count: number;
 }
 
+export interface LeadsCampaignClassified {
+  campaign: string;
+  mql1: number;
+  mql2: number;
+  mql3: number;
+  desqualificado: number;
+  total: number;
+}
+
+export interface LeadsFaturamentoByDate {
+  date: string;
+  nao_tem: number;
+  menos_30k: number;
+  f_30_50k: number;
+  f_50_100k: number;
+  f_100_250k: number;
+  f_250_500k: number;
+  f_500k_1m: number;
+  f_1_5m: number;
+  f_5_25m: number;
+  f_25_50m: number;
+  f_50m_mais: number;
+  sem_info: number;
+}
+
 export interface LeadsTopCampaign {
   campaign: string;
   count: number;
@@ -158,6 +183,32 @@ export function useLeadsDashboard(dateRange: DateRange | undefined, campaign?: s
     enabled,
   });
 
+  const campaignClassified = useQuery({
+    queryKey: ["leads-campaign-classified", startDate, endDate],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_by_campaign_classified" as any, {
+        start_date: startDate,
+        end_date: endDate,
+      });
+      if (error) throw error;
+      return (data as unknown as LeadsCampaignClassified[]) ?? [];
+    },
+    enabled,
+  });
+
+  const faturamentoByDate = useQuery({
+    queryKey: ["leads-faturamento-by-date", startDate, endDate, campaign, source],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_faturamento_by_date" as any, rpcParams({
+        start_date: startDate,
+        end_date: endDate,
+      }));
+      if (error) throw error;
+      return (data as unknown as LeadsFaturamentoByDate[]) ?? [];
+    },
+    enabled,
+  });
+
   const funnel = useQuery({
     queryKey: ["funnel-data", startDate, endDate, campaign, source],
     queryFn: async () => {
@@ -198,6 +249,8 @@ export function useLeadsDashboard(dateRange: DateRange | undefined, campaign?: s
     byFaturamento: byFaturamento.data,
     topCampaigns: topCampaigns.data,
     topSources: topSources.data,
+    campaignClassified: campaignClassified.data,
+    faturamentoByDate: faturamentoByDate.data,
     funnel: funnel.data,
     distinctCampaigns: distinctCampaigns.data,
     distinctSources: distinctSources.data,

@@ -75,7 +75,7 @@ const ComercialLeads = () => {
   const [selectedCampaign, setSelectedCampaign] = useState<string | undefined>();
   const [selectedSource, setSelectedSource] = useState<string | undefined>();
 
-  const { summary, byDate, byHour, byFaturamento, topCampaigns, topSources, funnel, distinctCampaigns, distinctSources, isLoading } = useLeadsDashboard(
+  const { summary, byDate, byHour, byFaturamento, topCampaigns, topSources, campaignClassified, faturamentoByDate, funnel, distinctCampaigns, distinctSources, isLoading } = useLeadsDashboard(
     dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined,
     selectedCampaign,
     selectedSource,
@@ -170,7 +170,7 @@ const ComercialLeads = () => {
         />
       }
       dashboardContent={dashboardContent}
-      analyticsContent={<AnalyticsLeads />}
+      analyticsContent={<AnalyticsLeads byDate={byDate} campaignClassified={campaignClassified} faturamentoByDate={faturamentoByDate} isLoading={isLoading} />}
       comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} availableMetrics={LEADS_METRICS} />}
     />
   );
