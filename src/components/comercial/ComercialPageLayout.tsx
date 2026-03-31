@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ComercialPageLayoutProps {
@@ -17,11 +17,12 @@ const ComercialPageLayout = ({
   analyticsContent,
   comparacaoContent,
   filtersContent,
-  activeTab,
+  activeTab: controlledTab,
   onTabChange,
 }: ComercialPageLayoutProps) => {
-  const tab = activeTab ?? "metricas";
-  const setTab = onTabChange ?? (() => {});
+  const [internalTab, setInternalTab] = useState("metricas");
+  const tab = controlledTab ?? internalTab;
+  const setTab = onTabChange ?? setInternalTab;
 
   return (
     <div className="space-y-6">
