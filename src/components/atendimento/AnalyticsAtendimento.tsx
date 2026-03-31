@@ -14,17 +14,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, AlertCircle } from "lucide-react";
 import { format, startOfWeek, startOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import type { AtendimentoReunioesBySdr, AtendimentoContatoBySdr } from "@/hooks/useAtendimentoDashboard";
+import type { AtendimentoReunioesRow, AtendimentoContatoRow } from "@/hooks/useAtendimentoDashboard";
 
 type Granularity = "day" | "week" | "month";
 
 interface AnalyticsAtendimentoProps {
-  reunioesBySdr?: AtendimentoReunioesBySdr[];
-  contatoBySdr?: AtendimentoContatoBySdr[];
+  reunioesRows?: AtendimentoReunioesRow[];
+  contatoRows?: AtendimentoContatoRow[];
   isLoading?: boolean;
+  error?: Error | null;
 }
 
 const bucketKey = (dateStr: string, g: Granularity): string => {
@@ -42,11 +43,9 @@ const bucketOrder = (dateStr: string, g: Granularity): string => {
 };
 
 const SectionHeader = ({ title }: { title: string }) => (
-  <div className="flex items-center justify-between w-full">
-    <div className="flex items-center gap-2">
-      <ArrowLeftRight className="h-4 w-4 text-primary" />
-      <span className="text-sm font-bold text-foreground">{title}</span>
-    </div>
+  <div className="flex items-center gap-2">
+    <ArrowLeftRight className="h-4 w-4 text-primary" />
+    <span className="text-sm font-bold text-foreground">{title}</span>
   </div>
 );
 
@@ -77,15 +76,14 @@ const formatTempo = (hours: number): string => {
   return `${h}h ${m}m`;
 };
 
-const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: AnalyticsAtendimentoProps) => {
+const AnalyticsAtendimento = ({ reunioesRows, contatoRows, isLoading, error }: AnalyticsAtendimentoProps) => {
   const [reunioesGran, setReunioesGran] = useState<Granularity>("month");
   const [contatoGran, setContatoGran] = useState<Granularity>("month");
 
-  // Aggregate reunioes by granularity + SDR
-  const reunioesRows = useMemo(() => {
-    if (!reunioesBySdr?.length) return [];
+  const aggregatedReunioes = useMemo(() => {
+    if (!reunioesRows?.length) return [];
     const map = new Map<string, { periodo: string; ra: number; rr: number; wons: number; order: string }>();
-    for (const r of reunioesBySdr) {
+    for (const r of reunioesRows) {
       const bk = bucketKey(r.date, reunioesGran);
       const bo = bucketOrder(r.date, reunioesGran);
       const existing = map.get(bo);
@@ -98,13 +96,12 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
       }
     }
     return Array.from(map.values()).sort((a, b) => a.order.localeCompare(b.order));
-  }, [reunioesBySdr, reunioesGran]);
+  }, [reunioesRows, reunioesGran]);
 
-  // Aggregate contato by granularity + SDR
-  const contatoRows = useMemo(() => {
-    if (!contatoBySdr?.length) return [];
+  const aggregatedContato = useMemo(() => {
+    if (!contatoRows?.length) return [];
     const map = new Map<string, { periodo: string; semContato: number; contato: number; leadsTotal: number; tempoSum: number; tempoCount: number; order: string }>();
-    for (const r of contatoBySdr) {
+    for (const r of contatoRows) {
       const bk = bucketKey(r.date, contatoGran);
       const bo = bucketOrder(r.date, contatoGran);
       const existing = map.get(bo);
@@ -137,7 +134,16 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
         taxa: r.leadsTotal > 0 ? ((r.contato / r.leadsTotal) * 100).toFixed(1) + "%" : "—",
         tempoMedio: r.tempoCount > 0 ? formatTempo(r.tempoSum / r.tempoCount) : "—",
       }));
-  }, [contatoBySdr, contatoGran]);
+  }, [contatoRows, contatoGran]);
+
+  if (error) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-destructive py-8 justify-center">
+        <AlertCircle className="h-4 w-4" />
+        <span>Erro ao carregar dados de Analytics. Tente novamente.</span>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return <div className="text-sm text-muted-foreground py-8 text-center">Carregando dados...</div>;
@@ -146,7 +152,6 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
   return (
     <div className="space-y-4">
       <Accordion type="multiple" defaultValue={["reunioes-sdr"]} className="space-y-3">
-        {/* 1. Reuniões por SDR */}
         <AccordionItem value="reunioes-sdr" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
             <div className="flex items-center justify-between w-full pr-2">
@@ -167,9 +172,9 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reunioesRows.length === 0 ? (
+                  {aggregatedReunioes.length === 0 ? (
                     <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
-                  ) : reunioesRows.map((row, idx) => (
+                  ) : aggregatedReunioes.map((row, idx) => (
                     <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
                       <TableCell className="text-xs py-3 text-muted-foreground">{row.ra}</TableCell>
@@ -186,7 +191,6 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
           </AccordionContent>
         </AccordionItem>
 
-        {/* 2. Contato por SDR */}
         <AccordionItem value="contato-sdr" className="border border-border/30 rounded-lg overflow-hidden bg-card">
           <AccordionTrigger className="px-6 py-4 hover:no-underline">
             <div className="flex items-center justify-between w-full pr-2">
@@ -207,9 +211,9 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {contatoRows.length === 0 ? (
+                  {aggregatedContato.length === 0 ? (
                     <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-4">Sem dados</TableCell></TableRow>
-                  ) : contatoRows.map((row, idx) => (
+                  ) : aggregatedContato.map((row, idx) => (
                     <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
                       <TableCell className="text-xs py-3 font-medium text-foreground">{row.periodo}</TableCell>
                       <TableCell className="text-xs py-3 text-destructive font-bold">{row.semContato}</TableCell>

@@ -63,6 +63,7 @@ const ATENDIMENTO_METRICS: ComparableMetric[] = [
 ];
 
 const ComercialAtendimento = () => {
+  const [activeTab, setActiveTab] = useState("metricas");
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 30),
     to: new Date(),
@@ -79,7 +80,8 @@ const ComercialAtendimento = () => {
           .filter((id): id is number => id != null)
       : null;
 
-  const { data, isLoading, reunioesBySdr, contatoBySdr, isLoadingAnalytics } = useAtendimentoDashboard(dateRange, sdrNutshellIds);
+  const { data, isLoading, reunioesRows, contatoRows, isLoadingAnalytics, analyticsError } =
+    useAtendimentoDashboard(dateRange, sdrNutshellIds, activeTab === "analytics");
 
   const clearFilters = () => {
     setDateRange({ from: subDays(new Date(), 30), to: new Date() });
@@ -138,13 +140,16 @@ const ComercialAtendimento = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Atendimento"
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       filtersContent={filtersEl}
       dashboardContent={dashboardContent}
       analyticsContent={
         <AnalyticsAtendimento
-          reunioesBySdr={reunioesBySdr}
-          contatoBySdr={contatoBySdr}
+          reunioesRows={reunioesRows}
+          contatoRows={contatoRows}
           isLoading={isLoadingAnalytics}
+          error={analyticsError}
         />
       }
       comparacaoContent={<ComparacaoPaineis panelFilters={filtersEl} availableMetrics={ATENDIMENTO_METRICS} />}

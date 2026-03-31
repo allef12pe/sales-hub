@@ -17,26 +17,26 @@ export interface AtendimentoData {
   avg_lead_to_bant_days: number;
 }
 
-export interface AtendimentoReunioesBySdr {
+export interface AtendimentoReunioesRow {
   date: string;
-  sdr_id: number;
-  sdr_nome: string;
   ra_count: number;
   rr_count: number;
   won_count: number;
 }
 
-export interface AtendimentoContatoBySdr {
+export interface AtendimentoContatoRow {
   date: string;
-  sdr_id: number;
-  sdr_nome: string;
   leads_total: number;
   contato: number;
   sem_contato: number;
   avg_tempo_horas: number;
 }
 
-export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNutshellIds?: number[] | null) {
+export function useAtendimentoDashboard(
+  dateRange: DateRange | undefined,
+  sdrNutshellIds?: number[] | null,
+  enableAnalytics: boolean = false
+) {
   const startDate = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
   const endDate = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
 
@@ -71,8 +71,8 @@ export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNut
   });
 
   const reunioesQuery = useQuery({
-    queryKey: ["atendimento-reunioes-sdr", startDate, endDate, sdrNutshellIds ?? null],
-    queryFn: async (): Promise<AtendimentoReunioesBySdr[]> => {
+    queryKey: ["atendimento-reunioes", startDate, endDate, sdrNutshellIds ?? null],
+    queryFn: async (): Promise<AtendimentoReunioesRow[]> => {
       const params: any = { start_date: startDate, end_date: endDate };
       if (sdrNutshellIds && sdrNutshellIds.length > 0) {
         params.p_sdr_nutshell_ids = sdrNutshellIds;
@@ -81,19 +81,17 @@ export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNut
       if (error) throw error;
       return ((data as any[]) ?? []).map((r: any) => ({
         date: String(r.date),
-        sdr_id: Number(r.sdr_id),
-        sdr_nome: String(r.sdr_nome),
         ra_count: Number(r.ra_count),
         rr_count: Number(r.rr_count),
         won_count: Number(r.won_count),
       }));
     },
-    enabled: !!startDate && !!endDate,
+    enabled: !!startDate && !!endDate && enableAnalytics,
   });
 
   const contatoQuery = useQuery({
-    queryKey: ["atendimento-contato-sdr", startDate, endDate, sdrNutshellIds ?? null],
-    queryFn: async (): Promise<AtendimentoContatoBySdr[]> => {
+    queryKey: ["atendimento-contato", startDate, endDate, sdrNutshellIds ?? null],
+    queryFn: async (): Promise<AtendimentoContatoRow[]> => {
       const params: any = { start_date: startDate, end_date: endDate };
       if (sdrNutshellIds && sdrNutshellIds.length > 0) {
         params.p_sdr_nutshell_ids = sdrNutshellIds;
@@ -102,22 +100,21 @@ export function useAtendimentoDashboard(dateRange: DateRange | undefined, sdrNut
       if (error) throw error;
       return ((data as any[]) ?? []).map((r: any) => ({
         date: String(r.date),
-        sdr_id: Number(r.sdr_id),
-        sdr_nome: String(r.sdr_nome),
         leads_total: Number(r.leads_total),
         contato: Number(r.contato),
         sem_contato: Number(r.sem_contato),
         avg_tempo_horas: Number(r.avg_tempo_horas),
       }));
     },
-    enabled: !!startDate && !!endDate,
+    enabled: !!startDate && !!endDate && enableAnalytics,
   });
 
   return {
     data: mainQuery.data,
     isLoading: mainQuery.isLoading,
-    reunioesBySdr: reunioesQuery.data,
-    contatoBySdr: contatoQuery.data,
+    reunioesRows: reunioesQuery.data,
+    contatoRows: contatoQuery.data,
     isLoadingAnalytics: reunioesQuery.isLoading || contatoQuery.isLoading,
+    analyticsError: reunioesQuery.error || contatoQuery.error,
   };
 }
