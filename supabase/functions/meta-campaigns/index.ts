@@ -43,12 +43,13 @@ serve(async (req) => {
       limit: "500",
     });
 
-    // Second request: daily spend (aggregated across all ads)
+    // Second request: daily spend with ad-level breakdown
     const dailyParams = new URLSearchParams({
       access_token: accessToken,
-      fields: "spend",
+      fields: "campaign_name,adset_name,ad_name,spend",
       time_range: JSON.stringify({ since: date_from, until: date_to }),
       time_increment: "1",
+      level: "ad",
       limit: "500",
     });
 
@@ -120,15 +121,14 @@ serve(async (req) => {
       nextDailyUrl = dJson.paging?.next || null;
     }
 
-    // Aggregate daily spend by date
-    const byDate: Record<string, number> = {};
-    for (const row of dailyData) {
-      const d = row.date_start;
-      byDate[d] = (byDate[d] || 0) + parseFloat(row.spend || "0");
-    }
-    const daily = Object.entries(byDate)
-      .map(([date, spend]) => ({ date, spend }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    // Return daily rows with ad-level breakdown
+    const daily = dailyData.map((row: any) => ({
+      date: row.date_start,
+      campaign_name: row.campaign_name ?? "(sem campanha)",
+      adset_name: row.adset_name ?? "(sem conjunto)",
+      ad_name: row.ad_name ?? "(sem anúncio)",
+      spend: parseFloat(row.spend || "0"),
+    }));
 
     return new Response(JSON.stringify({ ads, daily }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

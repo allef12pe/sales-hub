@@ -12,6 +12,9 @@ export interface MetaAdRow {
 
 export interface MetaDailySpend {
   date: string;
+  campaign_name: string;
+  adset_name: string;
+  ad_name: string;
   spend: number;
 }
 
@@ -42,6 +45,9 @@ async function fetchMetaAds(dateFrom: string, dateTo: string): Promise<MetaAdsRe
   const daily = Array.isArray(data?.daily)
     ? data.daily.map((d: any) => ({
         date: d.date,
+        campaign_name: d.campaign_name ?? '(sem campanha)',
+        adset_name: d.adset_name ?? '(sem conjunto)',
+        ad_name: d.ad_name ?? '(sem anúncio)',
         spend: Number(d.spend ?? 0),
       }))
     : [];
