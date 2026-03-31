@@ -161,7 +161,7 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
   const distinctCampaigns = useQuery({
     queryKey: ["leads-distinct-campaigns"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leads_distinct_campaigns" as any);
+      const { data, error } = await supabase.rpc("get_leads_distinct_campaigns");
       if (error) throw error;
       return ((data as unknown as { campaign: string }[]) ?? []).map((d) => d.campaign);
     },
