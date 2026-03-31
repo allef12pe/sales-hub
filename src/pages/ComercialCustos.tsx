@@ -41,12 +41,11 @@ const ComercialCustos = () => {
     campanha: "all",
     conjunto: "all",
     anuncio: "all",
-    closer: "all",
   });
 
   const clearFilters = () => {
     setDateRange({ from: subDays(new Date(), 30), to: new Date() });
-    setFilters({ campanha: "all", conjunto: "all", anuncio: "all", closer: "all" });
+    setFilters({ campanha: "all", conjunto: "all", anuncio: "all" });
   };
 
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
