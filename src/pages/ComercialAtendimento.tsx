@@ -79,7 +79,7 @@ const ComercialAtendimento = () => {
           .filter((id): id is number => id != null)
       : null;
 
-  const { data, isLoading } = useAtendimentoDashboard(dateRange, sdrNutshellIds);
+  const { data, isLoading, reunioesBySdr, contatoBySdr, isLoadingAnalytics } = useAtendimentoDashboard(dateRange, sdrNutshellIds);
 
   const clearFilters = () => {
     setDateRange({ from: subDays(new Date(), 30), to: new Date() });
@@ -140,7 +140,13 @@ const ComercialAtendimento = () => {
       title="Métricas de Atendimento"
       filtersContent={filtersEl}
       dashboardContent={dashboardContent}
-      analyticsContent={<AnalyticsAtendimento />}
+      analyticsContent={
+        <AnalyticsAtendimento
+          reunioesBySdr={reunioesBySdr}
+          contatoBySdr={contatoBySdr}
+          isLoading={isLoadingAnalytics}
+        />
+      }
       comparacaoContent={<ComparacaoPaineis panelFilters={filtersEl} availableMetrics={ATENDIMENTO_METRICS} />}
     />
   );
