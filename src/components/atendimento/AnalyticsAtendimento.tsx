@@ -84,21 +84,20 @@ const AnalyticsAtendimento = ({ reunioesBySdr, contatoBySdr, isLoading }: Analyt
   // Aggregate reunioes by granularity + SDR
   const reunioesRows = useMemo(() => {
     if (!reunioesBySdr?.length) return [];
-    const map = new Map<string, { periodo: string; sdr: string; ra: number; rr: number; wons: number; order: string }>();
+    const map = new Map<string, { periodo: string; ra: number; rr: number; wons: number; order: string }>();
     for (const r of reunioesBySdr) {
       const bk = bucketKey(r.date, reunioesGran);
       const bo = bucketOrder(r.date, reunioesGran);
-      const key = `${bo}|${r.sdr_nome}`;
-      const existing = map.get(key);
+      const existing = map.get(bo);
       if (existing) {
         existing.ra += r.ra_count;
         existing.rr += r.rr_count;
         existing.wons += r.won_count;
       } else {
-        map.set(key, { periodo: bk, sdr: r.sdr_nome, ra: r.ra_count, rr: r.rr_count, wons: r.won_count, order: bo });
+        map.set(bo, { periodo: bk, ra: r.ra_count, rr: r.rr_count, wons: r.won_count, order: bo });
       }
     }
-    return Array.from(map.values()).sort((a, b) => a.order.localeCompare(b.order) || a.sdr.localeCompare(b.sdr));
+    return Array.from(map.values()).sort((a, b) => a.order.localeCompare(b.order));
   }, [reunioesBySdr, reunioesGran]);
 
   // Aggregate contato by granularity + SDR
