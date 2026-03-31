@@ -188,8 +188,11 @@ const SdrIndividualDetail = () => {
 
   if (!monthLoading && !sdrInfo) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
         <p className="text-muted-foreground">SDR não encontrado.</p>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/comercial/prevendas/individual")} className="gap-1.5 text-muted-foreground">
+          <ArrowLeft className="h-4 w-4" /> Voltar
+        </Button>
       </div>
     );
   }
