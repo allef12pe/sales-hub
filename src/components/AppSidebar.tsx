@@ -111,14 +111,15 @@ function SecondaryPanel({
   showClosers,
   panelMode,
   onSetMode,
+  hovered,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
   showClosers: boolean;
   panelMode: PanelMode;
   onSetMode: (mode: PanelMode) => void;
+  hovered: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
   const isPreVendasActive = currentPath.startsWith("/comercial/prevendas");
   const isPreVendasGerencialActive = currentPath.startsWith("/comercial/prevendas/gerencial");
   const isCloserActive = currentPath.startsWith("/comercial/closer");
@@ -139,8 +140,6 @@ function SecondaryPanel({
         "bg-sidebar border-r border-sidebar-border flex flex-col h-full transition-all duration-200 overflow-hidden",
         isExpanded ? "w-56" : "w-10"
       )}
-      onMouseEnter={() => panelMode === "hover" && setHovered(true)}
-      onMouseLeave={() => panelMode === "hover" && setHovered(false)}
     >
       {/* Header */}
       <div className={cn("p-4 pb-2 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
@@ -347,7 +346,7 @@ function MobileNav({
             <>
               <Separator className="my-2" />
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-3 py-1">Comercial</p>
-              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} />
+              <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} hovered={false} />
             </>
           )}
         </nav>
@@ -373,6 +372,7 @@ export function AppSidebar() {
   const { user, logout } = useAuth();
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [panelMode, setPanelMode] = useState<PanelMode>("hover");
+  const [sidebarHovered, setSidebarHovered] = useState(false);
 
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
@@ -413,7 +413,11 @@ export function AppSidebar() {
   return (
     <TooltipProvider delayDuration={300}>
       {/* Desktop */}
-      <div className="hidden md:flex h-screen sticky top-0">
+      <div
+        className="hidden md:flex h-screen sticky top-0"
+        onMouseEnter={() => panelMode === "hover" && setSidebarHovered(true)}
+        onMouseLeave={() => panelMode === "hover" && setSidebarHovered(false)}
+      >
         <IconRail
           activeSection={activeSection}
           onSectionClick={handleSectionClick}
@@ -429,6 +433,7 @@ export function AppSidebar() {
             showClosers={showClosers}
             panelMode={panelMode}
             onSetMode={setPanelMode}
+            hovered={sidebarHovered}
           />
         )}
       </div>
