@@ -1,33 +1,74 @@
 
 
-# Fix: Filtros de Custos não refletem nos dados
+# Analytics Atendimento: Dados Reais + Granularidade
 
-## Problema
-Os filtros de campanha/conjunto/anúncio na página de custos não afetam os gráficos porque:
-1. **`CustoCampanhaChart`**: usa `dailySpend` que é o gasto diário agregado de TODA a conta Meta, sem breakdown por campanha. Impossível filtrar client-side.
-2. **`CustoLeadsQualChart` e `CustoRaRrWonChart`**: usam `totalSpend` filtrado (correto), mas os denominadores (leads, RA, RR, WON) vêm do Supabase sem relação com campanhas Meta — isso é esperado e correto.
+## Resumo
+Remover a tabela "Reunião por Closer", conectar as duas tabelas restantes (Reuniões por SDR e Contato por SDR) a dados reais via novas RPCs, e adicionar toggle de granularidade (Dia/Semana/Mês).
 
-O problema principal é o gráfico de "Custo por Lead/No-Show" que ignora completamente os filtros.
+## Novas RPCs
 
-## Solução
+### 1. `get_atendimento_reunioes_by_sdr`
+Retorna dados por SDR por data para a tabela "Reuniões por SDR":
+```sql
+-- Para cada SDR, por data: RA, RR, Wons
+SELECT
+  (ra.agendada_para AT TIME ZONE 'America/Sao_Paulo')::date AS date,
+  ra.sdr_id,
+  u.nome AS sdr_nome,
+  count(DISTINCT ra.id) AS ra_count,
+  count(DISTINCT r.id) AS rr_count,
+  count(DISTINCT w.id) AS won_count
+FROM analytics.reuniao_agendada ra
+JOIN analytics.usuarios_provisorio u ON ra.sdr_id = u.nutshell_id
+LEFT JOIN analytics.reuniao r ON r.lead_id = ra.lead_id
+LEFT JOIN analytics.wons w ON w.lead_id::bigint = ra.lead_id
+WHERE ra.agendada_para BETWEEN start..end
+  AND (p_sdr_nutshell_ids IS NULL OR ra.sdr_id = ANY(p_sdr_nutshell_ids))
+GROUP BY date, ra.sdr_id, u.nome
+ORDER BY date, u.nome
+```
 
-### 1. Edge Function `meta-campaigns` — retornar daily com breakdown
-Alterar o segundo request (daily) para incluir `level: "ad"` e campos `campaign_name,adset_name,ad_name,spend` com `time_increment: "1"`. Retornar como array de `{ date, campaign_name, adset_name, ad_name, spend }`.
+### 2. `get_atendimento_contato_by_sdr`
+Retorna dados por SDR por data para a tabela "Contato por SDR":
+```sql
+-- leads_total por SDR (do leads_formulario), bant_total por SDR, tempo médio lead→bant
+SELECT
+  (lf.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS date,
+  lf.sdr_id,
+  u.nome AS sdr_nome,
+  count(*) AS leads_total,
+  count(*) FILTER (WHERE EXISTS bant for lead) AS contato,
+  -- sem_contato = leads_total - contato
+  avg(tempo lead→bant) AS avg_tempo_agendamento
+FROM analytics.leads_formulario lf
+JOIN analytics.usuarios_provisorio u ON lf.sdr_id = u.nutshell_id
+WHERE lf.created_at BETWEEN start..end
+  AND (p_sdr_nutshell_ids IS NULL OR lf.sdr_id = ANY(p_sdr_nutshell_ids))
+GROUP BY date, lf.sdr_id, u.nome
+```
 
-### 2. Hook `useMetaAds` — atualizar tipo `MetaDailySpend`
-Adicionar `campaign_name`, `adset_name`, `ad_name` ao tipo `MetaDailySpend`.
+## Alterações Frontend
 
-### 3. Página `ComercialCustos` — filtrar `dailySpend`
-Criar `filteredDailySpend` usando `useMemo` com os mesmos filtros de campanha/conjunto/anúncio, e agregar por data para passar ao chart.
+### `src/hooks/useAtendimentoDashboard.ts`
+- Adicionar 2 novas queries com interfaces: `AtendimentoReunioesBySdr` e `AtendimentoContatoBySdr`
+- Exportar hook ou queries adicionais que recebem dateRange e sdrNutshellIds
 
-### 4. `CustoCampanhaChart` — sem mudanças na interface
-Já recebe `dailySpend` como prop, continuará funcionando normalmente.
+### `src/components/atendimento/AnalyticsAtendimento.tsx`
+- Receber dados reais como props (mesmo padrão do `AnalyticsLeads`)
+- Remover todo mock data e a seção "Reunião por Closer"
+- Adicionar `GranularityToggle` (Dia/Semana/Mês) em cada tabela
+- Agregar dados client-side por granularidade usando `bucketKey`/`bucketOrder` (mesmo padrão de AnalyticsLeads)
+
+### `src/pages/ComercialAtendimento.tsx`
+- Chamar as novas queries do hook
+- Passar dados para `AnalyticsAtendimento` como props
 
 ## Arquivos
 
 | Arquivo | Ação |
 |---------|------|
-| `supabase/functions/meta-campaigns/index.ts` | Daily request com level=ad e campos de campanha |
-| `src/hooks/useMetaAds.ts` | Atualizar tipo e parsing do daily |
-| `src/pages/ComercialCustos.tsx` | Filtrar dailySpend antes de passar ao chart |
+| Migration SQL | 2 novas RPCs |
+| `src/hooks/useAtendimentoDashboard.ts` | 2 novas queries + tipos |
+| `src/components/atendimento/AnalyticsAtendimento.tsx` | Reescrever com dados reais + granularidade |
+| `src/pages/ComercialAtendimento.tsx` | Passar dados ao componente |
 
