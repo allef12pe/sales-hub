@@ -43,12 +43,13 @@ serve(async (req) => {
       limit: "500",
     });
 
-    // Second request: daily spend (aggregated across all ads)
+    // Second request: daily spend with ad-level breakdown
     const dailyParams = new URLSearchParams({
       access_token: accessToken,
-      fields: "spend",
+      fields: "campaign_name,adset_name,ad_name,spend",
       time_range: JSON.stringify({ since: date_from, until: date_to }),
       time_increment: "1",
+      level: "ad",
       limit: "500",
     });
 
