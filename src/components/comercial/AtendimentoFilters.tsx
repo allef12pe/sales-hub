@@ -31,6 +31,7 @@ const AtendimentoFilters = ({
   sdrs = [],
   selectedSdrIds = [],
   onSdrChange,
+  onClearAll,
 }: AtendimentoFiltersProps) => {
   const [open, setOpen] = useState(false);
 
