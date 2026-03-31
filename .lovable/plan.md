@@ -1,121 +1,101 @@
 
-# Fix de performance na aba Analytics de Atendimento
 
-## Diagnóstico
-O problema principal está confirmado na RPC `get_atendimento_contato_by_sdr`:
+# Conectar Dados Reais na Página Individual do SDR
 
-- ela retorna `500` com `statement timeout` quando roda sem filtro de SDR
-- com 1 ou 2 SDRs ela responde, então o gargalo é volume + SQL ineficiente
-- hoje a função faz subqueries correlacionadas repetidas para cada lead:
-  - `EXISTS (...)` em `analytics.bant`
-  - `NOT EXISTS (...)` em `analytics.bant`
-  - `SELECT min(logado_em)` em `analytics.bant`
-- isso explode o custo quando a página consulta o período inteiro
+## Contexto
+A página `/comercial/prevendas/individual/:id` usa 100% dados mock. O `:id` vem de `usuarios_provisorio.id`. Precisamos do `nutshell_id` do usuário para consultar as tabelas de analytics.
 
-Além disso, o frontend dispara as queries de Analytics junto com o restante da página, então a tela fica lenta mesmo antes de o usuário realmente focar na aba Analytics.
+## Estrutura dos Dados
 
-## O que vou implementar
+### Dados disponíveis no banco (por SDR via `nutshell_id`):
+- **Reuniões Agendadas (RA)**: `analytics.reuniao_agendada` (campo `sdr_id`)
+- **Reuniões Realizadas (RR)**: `analytics.reuniao` (campo `sdr_id`)
+- **No-Shows**: `analytics.noshow` (campo `sdr_id`)
+- **Wons**: `analytics.wons` (campo `sdr_id`)
+- **BANTs**: `analytics.bant` (campo `sdr_id`)
+- **Leads**: `analytics.leads_formulario` (campo `sdr_id`)
+- **Tempos médios**: calculados via JOINs entre leads, bant, reuniao_agendada, wons
+- **Info do usuário**: `analytics.usuarios_provisorio` (nome, foto, cargo, data_admissao)
 
-### 1. Reescrever a função SQL pesada
-Atualizar `get_atendimento_contato_by_sdr` para uma versão otimizada, usando CTEs e um único join com a primeira ocorrência de BANT por lead.
+### Dados que ficarão mock:
+- **Metas trimestrais** (Performance Center): RR meta, RA meta, Assistência meta, No-Show meta
+- **Gráficos históricos**: manter mock por enquanto (requerem dados de vários meses)
 
-Estratégia:
-- filtrar primeiro os leads do período + SDRs selecionados
-- montar uma CTE com `first_bant` por `lead_id` usando `MIN(logado_em)`
-- fazer `LEFT JOIN` dessa CTE nos leads filtrados
-- calcular:
-  - `contato` = `first_bant is not null`
-  - `sem_contato` = `first_bant is null`
-  - `avg_tempo_horas` = diferença entre `first_bant` e `created_at`
-- eliminar os `EXISTS`/subselects repetidos
+## Nova RPC: `get_sdr_individual_metrics`
 
-Isso deve remover os `500` por timeout.
+Uma única RPC que retorna todas as métricas do SDR para um período:
 
-### 2. Reduzir o volume retornado pelas tabelas de Analytics
-Como você já pediu para tirar a coluna SDR das duas tabelas, vou aproveitar isso para deixar a resposta do banco mais enxuta:
+```sql
+CREATE FUNCTION public.get_sdr_individual_metrics(
+  p_user_id integer,          -- usuarios_provisorio.id
+  start_date text,
+  end_date text
+) RETURNS TABLE(
+  nutshell_id integer,
+  nome text,
+  cargo text,
+  photo_url text,
+  data_admissao date,
+  rr_count bigint,
+  ra_count bigint,
+  noshow_count bigint,
+  won_count bigint,
+  leads_total bigint,
+  bant_total bigint,
+  avg_tempo_agendamento numeric,  -- horas: lead→RA
+  avg_tempo_contato numeric,      -- horas: lead→BANT
+  avg_tempo_fechamento numeric    -- horas: lead→Won
+)
+```
 
-- agregar no SQL por `date`
-- manter o filtro opcional por SDR apenas no `WHERE`
-- não retornar mais linhas por SDR quando a UI não precisa disso
+Lógica:
+1. Busca o `nutshell_id` do usuário pelo `p_user_id`
+2. Filtra todas as tabelas de analytics pelo `sdr_id = nutshell_id` e período
+3. Calcula tempos médios via JOINs com `leads_formulario`
 
-Resultado:
-- menos linhas trafegando
-- menos trabalho no frontend
-- carregamento mais rápido
+## Seção "Indicadores do Mês Atual"
 
-### 3. Ajustar também a query de reuniões
-A `get_atendimento_reunioes_by_sdr` não está quebrando, mas ainda traz muitas linhas por SDR/dia.
+- Calcula automaticamente `start_date = primeiro dia do mês` e `end_date = hoje`
+- Chama a mesma RPC com essas datas
+- Sem comparação com mês anterior por enquanto (remover badges de change, ou deixar mock)
 
-Vou alinhar a mesma lógica:
-- filtrar por SDR no banco
-- agregar por dia no SQL
-- retornar só os campos necessários para a tabela geral
+## Seção "Indicadores do Período"
 
-### 4. Evitar carregar Analytics antes da hora
-Hoje `useAtendimentoDashboard` executa as queries da aba Analytics sempre que a página monta.
+- Usa o `PeriodFilter` já existente
+- Chama a RPC com as datas selecionadas
+- Remove filtros de Equipe e Canal (conforme solicitado)
 
-Vou ajustar o fluxo para:
-- controlar a aba ativa em `src/pages/ComercialAtendimento.tsx`
-- passar um `enableAnalytics` para o hook
-- só rodar `reunioes` e `contato` quando a aba ativa for `"analytics"`
+## Seção "Efetividade + Conversão + No-Show"
 
-Arquivos envolvidos:
-- `src/pages/ComercialAtendimento.tsx`
-- `src/components/comercial/ComercialPageLayout.tsx`
-- `src/hooks/useAtendimentoDashboard.ts`
+- **Efetividade**: usa `leads_total` e `bant_total` da RPC (já existe o componente)
+- **Conversão de Leads**: calcula `bant_total / leads_total * 100`
+- **No-Show**: calcula `noshow_count / ra_count * 100`
 
-### 5. Melhorar estado de erro no frontend
-Se a query de Analytics falhar, a UI não deve só ficar “Carregando dados...”.
-
-Vou ajustar para:
-- expor `error` separado no hook
-- mostrar mensagem clara na aba Analytics quando houver falha
-- manter Métricas funcionando mesmo se uma query analítica falhar
-
-## Arquivos que devem mudar
+## Alterações
 
 | Arquivo | Ação |
-|---|---|
-| Migration SQL | Reescrever `get_atendimento_contato_by_sdr` |
-| Migration SQL | Otimizar `get_atendimento_reunioes_by_sdr` para retorno agregado |
-| `src/hooks/useAtendimentoDashboard.ts` | Adicionar `enableAnalytics`, estados de erro e novos tipos agregados |
-| `src/pages/ComercialAtendimento.tsx` | Controlar aba ativa e disparo condicional das queries |
-| `src/components/comercial/ComercialPageLayout.tsx` | Permitir controlar a aba ativa externamente |
-| `src/components/atendimento/AnalyticsAtendimento.tsx` | Ajustar para novo shape agregado + estado de erro |
+|---------|------|
+| Migration SQL | Criar `get_sdr_individual_metrics` |
+| `src/hooks/useSdrIndividual.ts` | Novo hook que chama a RPC (mensal + período) |
+| `src/pages/SdrIndividualDetail.tsx` | Reescrever: buscar dados reais, manter metas mock, remover MOCK_SDRS |
 
-## Detalhe técnico
-A causa real do timeout não parece ser React nem renderização; é a função SQL atual. O padrão abaixo é o gargalo:
+## Detalhes do Hook `useSdrIndividual`
 
-```sql
-count(*) FILTER (WHERE EXISTS (... bant ...))
-count(*) FILTER (WHERE NOT EXISTS (... bant ...))
-SELECT min(logado_em) FROM analytics.bant ...
+```ts
+function useSdrIndividual(userId: string) {
+  // Query 1: dados do mês atual (auto-calculado)
+  // Query 2: dados do período selecionado (dateRange state)
+  // Query 3: info do usuário via useUsuarios ou query direta
+}
 ```
 
-Isso é executado repetidamente para cada linha de `analytics.leads_formulario`.
+## Detalhes da Página Refatorada
 
-A correção ideal é transformar isso em algo próximo de:
+1. **Header**: busca nome/cargo/foto do `useUsuarios` + calcula tenure a partir de `data_admissao`
+2. **Performance Center (barras)**: metas ficam hardcoded, valores atuais vêm da query mensal
+3. **Indicadores do Mês**: 7 KPIs com dados reais da query mensal
+4. **Filtro de Período**: `PeriodFilter` controlando `dateRange` state
+5. **Indicadores do Período**: 7 KPIs com dados reais da query de período
+6. **Efetividade/Conversão/No-Show**: dados reais
+7. **Gráficos históricos**: mantém mock (dados mensais de vários meses requerem lógica adicional)
 
-```sql
-WITH leads_filtrados AS (...),
-first_bant AS (
-  SELECT lead_id, MIN(logado_em) AS first_logado_em
-  FROM analytics.bant
-  GROUP BY lead_id
-)
-SELECT ...
-FROM leads_filtrados lf
-LEFT JOIN first_bant fb ON fb.lead_id = lf.nutshell_lead_id
-GROUP BY ...
-```
-
-Se necessário, complemento com índices de apoio nas colunas usadas no filtro/join:
-- `analytics.leads_formulario(created_at, sdr_id, nutshell_lead_id)`
-- `analytics.bant(lead_id, logado_em)`
-
-## Resultado esperado
-Depois dessa implementação:
-- a aba deixa de gerar vários `500`
-- o carregamento inicial da página fica mais leve
-- a Analytics só consulta quando aberta
-- as duas tabelas passam a usar dados gerais, coerentes com a UI atual
