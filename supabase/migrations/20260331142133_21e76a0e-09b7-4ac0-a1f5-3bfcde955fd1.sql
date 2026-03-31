@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public.get_atendimento_data(text, text);
