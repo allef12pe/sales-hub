@@ -156,7 +156,6 @@ const AtendimentoFilters = ({
         </Button>
       )}
     </div>
-    </div>
   );
 };
 
