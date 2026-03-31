@@ -79,7 +79,7 @@ function ParentItem({
         <button
           onClick={() => onNavigate(navigateTo)}
           className={cn(
-            "w-full flex items-center justify-between text-sm py-2 px-3 rounded-md transition-colors",
+            "w-full flex items-center justify-between text-sm py-2 px-3 rounded-sm transition-colors",
             isActive
               ? "bg-primary/90 text-primary-foreground font-bold opacity-100"
               : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
