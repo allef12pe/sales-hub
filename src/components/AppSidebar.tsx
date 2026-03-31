@@ -140,8 +140,6 @@ function SecondaryPanel({
         "bg-sidebar border-r border-sidebar-border flex flex-col h-full transition-all duration-200 overflow-hidden",
         isExpanded ? "w-56" : "w-10"
       )}
-      onMouseEnter={() => panelMode === "hover" && setHovered(true)}
-      onMouseLeave={() => panelMode === "hover" && setHovered(false)}
     >
       {/* Header */}
       <div className={cn("p-4 pb-2 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
