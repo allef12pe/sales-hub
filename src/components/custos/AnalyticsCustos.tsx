@@ -224,36 +224,6 @@ const AnalyticsCustos = () => {
           </AccordionContent>
         </AccordionItem>
 
-        {/* 4. Ticket Médio por Closer */}
-        <AccordionItem value="ticket-closer" className="border border-border/30 rounded-lg overflow-hidden bg-card">
-          <AccordionTrigger className="px-6 py-4 hover:no-underline">
-            <SectionHeader title="Ticket Médio por Closer" />
-          </AccordionTrigger>
-          <AccordionContent className="px-6 pb-6">
-            <div className="rounded-md border border-border/30 overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-border/30 hover:bg-transparent">
-                    {["Período", "Closer", "Ticket Médio"].map((col, i) => (
-                      <TableHead key={col} className={`text-[10px] uppercase tracking-widest text-muted-foreground font-semibold ${i === 0 ? "w-[120px]" : ""}`}>
-                        {col}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {TICKET_CLOSER.map((r, idx) => (
-                    <TableRow key={idx} className="border-b border-border/30 hover:bg-muted/10">
-                      <TableCell className="text-xs py-3 font-medium text-foreground">{r.periodo}</TableCell>
-                      <TableCell className="text-xs py-3 text-muted-foreground">{r.closer}</TableCell>
-                      <TableCell className="text-xs py-3 text-primary font-bold">{fmt(r.ticket)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
 
         {/* 5. Custo por No-show, RR, RA, WON */}
         <AccordionItem value="custo-status" className="border border-border/30 rounded-lg overflow-hidden bg-card">
