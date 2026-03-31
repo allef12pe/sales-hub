@@ -67,20 +67,27 @@ const ComercialAtendimento = () => {
     from: subDays(new Date(), 30),
     to: new Date(),
   });
-  const [selectedSdrId, setSelectedSdrId] = useState<number | null>(null);
+  const [selectedSdrIds, setSelectedSdrIds] = useState<number[]>([]);
 
   const { data: sdrs = [] } = useUsuarios("SDR");
-  const selectedSdr = sdrs.find((s) => s.id === selectedSdrId);
-  const sdrNutshellId = selectedSdr?.nutshellId ?? null;
-  const { data, isLoading } = useAtendimentoDashboard(dateRange, sdrNutshellId);
+
+  const sdrNutshellIds =
+    selectedSdrIds.length > 0
+      ? sdrs
+          .filter((s) => selectedSdrIds.includes(s.id))
+          .map((s) => s.nutshellId)
+          .filter((id): id is number => id != null)
+      : null;
+
+  const { data, isLoading } = useAtendimentoDashboard(dateRange, sdrNutshellIds);
 
   const filtersEl = (
     <AtendimentoFilters
       dateRange={dateRange}
       onDateRangeChange={setDateRange}
       sdrs={sdrs}
-      selectedSdrId={selectedSdrId}
-      onSdrChange={setSelectedSdrId}
+      selectedSdrIds={selectedSdrIds}
+      onSdrChange={setSelectedSdrIds}
     />
   );
 
