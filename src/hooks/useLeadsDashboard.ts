@@ -34,6 +34,16 @@ export interface LeadsTopCampaign {
   count: number;
 }
 
+export interface LeadsTopSource {
+  source: string;
+  count: number;
+}
+
+export interface LeadsDistinctSource {
+  source_id: string;
+  source_name: string;
+}
+
 export interface FunnelData {
   leads: number;
   mql: number;
@@ -122,6 +132,19 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
     enabled,
   });
 
+  const topSources = useQuery({
+    queryKey: ["leads-top-sources", startDate, endDate],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_top_sources" as any, {
+        start_date: startDate,
+        end_date: endDate,
+      });
+      if (error) throw error;
+      return (data as unknown as LeadsTopSource[]) ?? [];
+    },
+    enabled,
+  });
+
   const funnel = useQuery({
     queryKey: ["funnel-data", startDate, endDate],
     queryFn: async () => {
@@ -135,13 +158,36 @@ export function useLeadsDashboard(dateRange: DateRange | undefined) {
     enabled,
   });
 
+  const distinctCampaigns = useQuery({
+    queryKey: ["leads-distinct-campaigns"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_distinct_campaigns" as any);
+      if (error) throw error;
+      return ((data as unknown as { campaign: string }[]) ?? []).map((d) => d.campaign);
+    },
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const distinctSources = useQuery({
+    queryKey: ["leads-distinct-sources"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_distinct_sources" as any);
+      if (error) throw error;
+      return (data as unknown as LeadsDistinctSource[]) ?? [];
+    },
+    staleTime: 1000 * 60 * 10,
+  });
+
   return {
     summary: summary.data,
     byDate: byDate.data,
     byHour: byHour.data,
     byFaturamento: byFaturamento.data,
     topCampaigns: topCampaigns.data,
+    topSources: topSources.data,
     funnel: funnel.data,
+    distinctCampaigns: distinctCampaigns.data,
+    distinctSources: distinctSources.data,
     isLoading:
       summary.isLoading ||
       byDate.isLoading ||

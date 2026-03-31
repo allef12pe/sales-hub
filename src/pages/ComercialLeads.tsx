@@ -72,8 +72,10 @@ const ComercialLeads = () => {
     from: subDays(new Date(), 30),
     to: new Date(),
   });
+  const [selectedCampaign, setSelectedCampaign] = useState<string | undefined>();
+  const [selectedSource, setSelectedSource] = useState<string | undefined>();
 
-  const { summary, byDate, byHour, byFaturamento, topCampaigns, funnel, isLoading } = useLeadsDashboard(
+  const { summary, byDate, byHour, byFaturamento, topCampaigns, topSources, funnel, distinctCampaigns, distinctSources, isLoading } = useLeadsDashboard(
     dateRange?.from && dateRange?.to ? { from: dateRange.from, to: dateRange.to } : undefined
   );
 
@@ -137,7 +139,7 @@ const ComercialLeads = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TopCampaigns data={topCampaigns} isLoading={isLoading} />
+        <TopCampaigns data={topCampaigns} sourceData={topSources} isLoading={isLoading} />
         <RevenueDonut data={byFaturamento} isLoading={isLoading} />
       </div>
     </>
@@ -146,7 +148,18 @@ const ComercialLeads = () => {
   return (
     <ComercialPageLayout
       title="Métricas de Leads"
-      filtersContent={<LeadsFilters dateRange={dateRange} onDateRangeChange={setDateRange} />}
+      filtersContent={
+        <LeadsFilters
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          campaigns={distinctCampaigns}
+          sources={distinctSources}
+          selectedCampaign={selectedCampaign}
+          onCampaignChange={setSelectedCampaign}
+          selectedSource={selectedSource}
+          onSourceChange={setSelectedSource}
+        />
+      }
       dashboardContent={dashboardContent}
       analyticsContent={<AnalyticsLeads />}
       comparacaoContent={<ComparacaoPaineis panelFilters={<LeadsFilters />} availableMetrics={LEADS_METRICS} />}
