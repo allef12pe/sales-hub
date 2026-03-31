@@ -41,12 +41,11 @@ const ComercialCustos = () => {
     campanha: "all",
     conjunto: "all",
     anuncio: "all",
-    closer: "all",
   });
 
   const clearFilters = () => {
     setDateRange({ from: subDays(new Date(), 30), to: new Date() });
-    setFilters({ campanha: "all", conjunto: "all", anuncio: "all", closer: "all" });
+    setFilters({ campanha: "all", conjunto: "all", anuncio: "all" });
   };
 
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : undefined;
@@ -78,7 +77,7 @@ const ComercialCustos = () => {
 
   const isLoading = isLoadingCustos || isLoadingMeta;
 
-  const hasActiveFilters = filters.campanha !== "all" || filters.conjunto !== "all" || filters.anuncio !== "all" || filters.closer !== "all";
+  const hasActiveFilters = filters.campanha !== "all" || filters.conjunto !== "all" || filters.anuncio !== "all";
 
   const filtersContent = (
     <CustosFilters

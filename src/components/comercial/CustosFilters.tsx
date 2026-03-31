@@ -17,7 +17,6 @@ export interface CustosFilterValues {
   campanha: string;
   conjunto: string;
   anuncio: string;
-  closer: string;
 }
 
 interface CustosFiltersProps {
@@ -27,7 +26,6 @@ interface CustosFiltersProps {
   isLoadingMeta?: boolean;
   filters?: CustosFilterValues;
   onFiltersChange?: (filters: CustosFilterValues) => void;
-  hideCloser?: boolean;
   onClearAll?: () => void;
 }
 
@@ -36,9 +34,8 @@ const CustosFilters = ({
   onDateRangeChange,
   metaAds = [],
   isLoadingMeta = false,
-  filters = { campanha: "all", conjunto: "all", anuncio: "all", closer: "all" },
+  filters = { campanha: "all", conjunto: "all", anuncio: "all" },
   onFiltersChange,
-  hideCloser = false,
   onClearAll,
 }: CustosFiltersProps) => {
   const campaigns = useMemo(
@@ -66,7 +63,6 @@ const CustosFilters = ({
   const update = (key: keyof CustosFilterValues, value: string) => {
     if (!onFiltersChange) return;
     const next = { ...filters, [key]: value };
-    // cascade reset
     if (key === "campanha") {
       next.conjunto = "all";
       next.anuncio = "all";
@@ -79,6 +75,7 @@ const CustosFilters = ({
 
   const renderSelect = (
     label: string,
+    allLabel: string,
     options: string[],
     value: string,
     key: keyof CustosFilterValues
@@ -88,7 +85,7 @@ const CustosFilters = ({
         <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">Todas</SelectItem>
+        <SelectItem value="all">{allLabel}</SelectItem>
         {options.map((opt) => (
           <SelectItem key={opt} value={opt}>
             {opt}
@@ -110,27 +107,10 @@ const CustosFilters = ({
         </>
       ) : (
         <>
-          {renderSelect("Campanha", campaigns, filters.campanha, "campanha")}
-          {renderSelect("Conjunto de Anúncios", adsets, filters.conjunto, "conjunto")}
-          {renderSelect("Anúncios", ads, filters.anuncio, "anuncio")}
+          {renderSelect("Campanha", "Todas as campanhas", campaigns, filters.campanha, "campanha")}
+          {renderSelect("Conjunto de Anúncios", "Todos os conjuntos", adsets, filters.conjunto, "conjunto")}
+          {renderSelect("Anúncios", "Todos os anúncios", ads, filters.anuncio, "anuncio")}
         </>
-      )}
-
-      {!hideCloser && (
-        <Select
-          value={filters.closer}
-          onValueChange={(v) => update("closer", v)}
-        >
-          <SelectTrigger className="w-[160px] h-9 text-xs">
-            <SelectValue placeholder="Closer" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="alex">Alex Thompson</SelectItem>
-            <SelectItem value="sarah">Sarah Miller</SelectItem>
-            <SelectItem value="lucas">Lucas Silva</SelectItem>
-          </SelectContent>
-        </Select>
       )}
 
       {onClearAll && (
