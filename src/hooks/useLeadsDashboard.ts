@@ -183,6 +183,32 @@ export function useLeadsDashboard(dateRange: DateRange | undefined, campaign?: s
     enabled,
   });
 
+  const campaignClassified = useQuery({
+    queryKey: ["leads-campaign-classified", startDate, endDate],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_by_campaign_classified" as any, {
+        start_date: startDate,
+        end_date: endDate,
+      });
+      if (error) throw error;
+      return (data as unknown as LeadsCampaignClassified[]) ?? [];
+    },
+    enabled,
+  });
+
+  const faturamentoByDate = useQuery({
+    queryKey: ["leads-faturamento-by-date", startDate, endDate, campaign, source],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_leads_faturamento_by_date" as any, rpcParams({
+        start_date: startDate,
+        end_date: endDate,
+      }));
+      if (error) throw error;
+      return (data as unknown as LeadsFaturamentoByDate[]) ?? [];
+    },
+    enabled,
+  });
+
   const funnel = useQuery({
     queryKey: ["funnel-data", startDate, endDate, campaign, source],
     queryFn: async () => {
@@ -223,6 +249,8 @@ export function useLeadsDashboard(dateRange: DateRange | undefined, campaign?: s
     byFaturamento: byFaturamento.data,
     topCampaigns: topCampaigns.data,
     topSources: topSources.data,
+    campaignClassified: campaignClassified.data,
+    faturamentoByDate: faturamentoByDate.data,
     funnel: funnel.data,
     distinctCampaigns: distinctCampaigns.data,
     distinctSources: distinctSources.data,
