@@ -29,6 +29,31 @@ export interface LeadsByFaturamento {
   count: number;
 }
 
+export interface LeadsCampaignClassified {
+  campaign: string;
+  mql1: number;
+  mql2: number;
+  mql3: number;
+  desqualificado: number;
+  total: number;
+}
+
+export interface LeadsFaturamentoByDate {
+  date: string;
+  nao_tem: number;
+  menos_30k: number;
+  f_30_50k: number;
+  f_50_100k: number;
+  f_100_250k: number;
+  f_250_500k: number;
+  f_500k_1m: number;
+  f_1_5m: number;
+  f_5_25m: number;
+  f_25_50m: number;
+  f_50m_mais: number;
+  sem_info: number;
+}
+
 export interface LeadsTopCampaign {
   campaign: string;
   count: number;

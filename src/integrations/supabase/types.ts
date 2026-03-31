@@ -548,6 +548,29 @@ export type Database = {
           source_name: string
         }[]
       }
+      get_leads_faturamento_by_date: {
+        Args: {
+          end_date: string
+          p_campaign?: string
+          p_source?: string
+          start_date: string
+        }
+        Returns: {
+          date: string
+          f_1_5m: number
+          f_100_250k: number
+          f_25_50m: number
+          f_250_500k: number
+          f_30_50k: number
+          f_5_25m: number
+          f_50_100k: number
+          f_500k_1m: number
+          f_50m_mais: number
+          menos_30k: number
+          nao_tem: number
+          sem_info: number
+        }[]
+      }
       get_leads_summary: {
         Args: {
           end_date: string
