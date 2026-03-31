@@ -70,7 +70,9 @@ const ComercialAtendimento = () => {
   const [selectedSdrId, setSelectedSdrId] = useState<number | null>(null);
 
   const { data: sdrs = [] } = useUsuarios("SDR");
-  const { data, isLoading } = useAtendimentoDashboard(dateRange);
+  const selectedSdr = sdrs.find((s) => s.id === selectedSdrId);
+  const sdrNutshellId = selectedSdr?.nutshellId ?? null;
+  const { data, isLoading } = useAtendimentoDashboard(dateRange, sdrNutshellId);
 
   const filtersEl = (
     <AtendimentoFilters
