@@ -515,6 +515,13 @@ export type Database = {
           hour: number
         }[]
       }
+      get_leads_distinct_sources: {
+        Args: never
+        Returns: {
+          source_id: string
+          source_name: string
+        }[]
+      }
       get_leads_summary: {
         Args: { end_date: string; start_date: string }
         Returns: {
@@ -530,6 +537,13 @@ export type Database = {
         Returns: {
           campaign: string
           count: number
+        }[]
+      }
+      get_leads_top_sources: {
+        Args: { end_date: string; start_date: string }
+        Returns: {
+          count: number
+          source: string
         }[]
       }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
