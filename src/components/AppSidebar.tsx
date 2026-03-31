@@ -107,36 +107,55 @@ function SecondaryPanel({
   currentPath,
   onNavigate,
   showClosers,
+  collapsed,
+  onToggleCollapse,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
   showClosers: boolean;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }) {
   const isPreVendasActive = currentPath.startsWith("/comercial/prevendas");
   const isPreVendasGerencialActive = currentPath.startsWith("/comercial/prevendas/gerencial");
   const isCloserActive = currentPath.startsWith("/comercial/closer");
   const isCloserGerencialActive = currentPath.startsWith("/comercial/closer/gerencial");
 
+  if (collapsed) {
+    return (
+      <div className="w-10 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full">
+        <button
+          onClick={onToggleCollapse}
+          className="h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+        >
+          <PanelLeft className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="w-56 bg-sidebar border-r border-sidebar-border flex flex-col h-full">
-      <div className="p-4 pb-2">
+      <div className="p-4 pb-2 flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           Comercial
         </h2>
+        <button
+          onClick={onToggleCollapse}
+          className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+        >
+          <PanelLeftClose className="h-3.5 w-3.5" />
+        </button>
       </div>
       <Separator className="mb-2" />
       <nav className="flex-1 overflow-y-auto px-2 space-y-1">
-        {/* Funil - leaf */}
         <LeafItem to="/comercial/funil" label="Funil" currentPath={currentPath} onNavigate={onNavigate} />
-
-        {/* Pré-Vendas - parent */}
         <ParentItem
           label="Pré-Vendas"
           isActive={isPreVendasActive}
           navigateTo="/comercial/prevendas"
           onNavigate={onNavigate}
         >
-          {/* Gerencial - parent */}
           <ParentItem
             label="Gerencial"
             isActive={isPreVendasGerencialActive}
@@ -148,11 +167,8 @@ function SecondaryPanel({
             <LeafItem to="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} onNavigate={onNavigate} />
             <LeafItem to="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} onNavigate={onNavigate} />
           </ParentItem>
-          {/* Individual - leaf */}
           <LeafItem to="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} onNavigate={onNavigate} />
         </ParentItem>
-
-        {/* Closers - parent */}
         {showClosers && (
           <ParentItem
             label="Closers"
