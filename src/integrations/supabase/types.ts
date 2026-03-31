@@ -515,6 +515,12 @@ export type Database = {
           hour: number
         }[]
       }
+      get_leads_distinct_campaigns: {
+        Args: never
+        Returns: {
+          campaign: string
+        }[]
+      }
       get_leads_distinct_sources: {
         Args: never
         Returns: {
