@@ -2,7 +2,7 @@ import { useState } from "react";
 import PeriodFilter from "./PeriodFilter";
 import { DateRange } from "react-day-picker";
 import { Usuario } from "@/hooks/useUsuarios";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown, X, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
