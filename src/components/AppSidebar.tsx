@@ -45,10 +45,10 @@ function LeafItem({
     <button
       onClick={() => onNavigate(to)}
       className={cn(
-        "w-full text-left text-sm py-2 px-3 transition-colors",
+        "w-full text-left text-sm py-2 px-3 transition-colors border-l-2",
         isActive
-          ? "border-l-2 border-primary text-sidebar-foreground font-bold"
-          : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
+          ? "border-primary text-sidebar-foreground font-bold"
+          : "border-muted-foreground/20 text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
         className
       )}
     >
