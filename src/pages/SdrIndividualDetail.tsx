@@ -1,53 +1,21 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Phone, Clock, Users, AlertTriangle, Star, CalendarDays } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Users, AlertTriangle, Star, Clock, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import PeriodFilter from "@/components/comercial/PeriodFilter";
 import EfetividadeContatoChart from "@/components/atendimento/EfetividadeContatoChart";
 import { cn } from "@/lib/utils";
+import { useSdrIndividual, SdrMetrics } from "@/hooks/useSdrIndividual";
 import {
   AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, PieChart, Pie, Cell
+  Tooltip, ResponsiveContainer,
 } from "recharts";
 
-// ── Mock SDR Data ──
-const MOCK_SDRS: Record<string, {
-  name: string; role: string; team: string; since: string; status: string;
-  quarterly: { rr: [number, number]; ra: [number, number]; assist: [number, number]; noshow: [number, number] };
-}> = {
-  "1": { name: "Lucas Almeida", role: "SDR - Assistente 1", team: "Alpha", since: "Mar 2024", status: "ACTIVE",
-    quarterly: { rr: [55, 50], ra: [60, 60], assist: [18, 15], noshow: [12, 15] } },
-  "2": { name: "Bia Lindus", role: "SDR - Assistente 2", team: "Alpha", since: "Jun 2024", status: "ACTIVE",
-    quarterly: { rr: [30, 50], ra: [40, 60], assist: [8, 15], noshow: [18, 15] } },
-  "3": { name: "Roberto Biancos", role: "SDR - Assistente 1", team: "Beta", since: "Jan 2025", status: "ACTIVE",
-    quarterly: { rr: [50, 50], ra: [35, 60], assist: [15, 15], noshow: [10, 15] } },
-  "4": { name: "Julia M.", role: "SDR - Estagiário", team: "Beta", since: "Set 2025", status: "ACTIVE",
-    quarterly: { rr: [15, 50], ra: [20, 60], assist: [5, 15], noshow: [20, 15] } },
-};
-
-const MONTHLY_KPIS = [
-  { label: "RR", value: "142", change: "+12%", type: "positive" as const, icon: Users },
-  { label: "RA", value: "194", change: "+5%", type: "positive" as const, icon: Users },
-  { label: "No-Show", value: "14%", change: "-2%", type: "positive" as const, icon: AlertTriangle },
-  { label: "Assistência", value: "38", change: "+8%", type: "positive" as const, icon: Star },
-  { label: "TEMPO - FECHAMENTO", value: "6.2h", change: "-10%", type: "positive" as const, icon: Clock },
-  { label: "TEMPO - AGENDAMENTO", value: "4.2h", change: "-15%", type: "positive" as const, icon: Clock },
-  { label: "TEMPO - 1° CONTATO", value: "1.8h", change: "-22%", type: "positive" as const, icon: Clock },
-];
-
-const PERIOD_KPIS = [
-  { label: "RR", value: "87", change: "+9%", type: "positive" as const },
-  { label: "RA", value: "112", change: "+3%", type: "positive" as const },
-  { label: "No-Show", value: "11%", change: "-5%", type: "positive" as const },
-  { label: "Assistência", value: "22", change: "+12%", type: "positive" as const },
-  { label: "TEMPO - FECHAMENTO", value: "5.8h", change: "-8%", type: "positive" as const },
-  { label: "TEMPO - AGENDAMENTO", value: "3.8h", change: "-18%", type: "positive" as const },
-  { label: "TEMPO - 1° CONTATO", value: "1.5h", change: "-25%", type: "positive" as const },
-];
+// ── Mock data (metas + histórico) ──
+const MOCK_GOALS = { rr: 50, ra: 60, assist: 15, noshow: 15 };
 
 const PERF_HISTORY = [
   { month: "Jan", ra: 28, rr: 18 },
@@ -76,22 +44,16 @@ const TEMPOS_HISTORY = [
   { month: "Jun", agendamento: 4.2, contato: 1.8, fechamento: 6.2 },
 ];
 
-// ── Sub-components ──
-
+// ── Helpers ──
 function getInitials(name: string) {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
 }
 
-function formatTenure(sinceStr: string): string {
-  const monthMap: Record<string, number> = {
-    "Jan": 0, "Fev": 1, "Mar": 2, "Abr": 3, "Mai": 4, "Jun": 5,
-    "Jul": 6, "Ago": 7, "Set": 8, "Out": 9, "Nov": 10, "Dez": 11,
-  };
-  const [monthStr, yearStr] = sinceStr.split(" ");
-  const startMonth = monthMap[monthStr] ?? 0;
-  const startYear = parseInt(yearStr);
+function formatTenure(admissao: string | null): string {
+  if (!admissao) return "—";
+  const start = new Date(admissao);
   const now = new Date();
-  let months = (now.getFullYear() - startYear) * 12 + (now.getMonth() - startMonth);
+  let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
   if (months < 0) months = 0;
   const years = Math.floor(months / 12);
   const rem = months % 12;
@@ -100,22 +62,21 @@ function formatTenure(sinceStr: string): string {
   return `${years} ${years === 1 ? "ano" : "anos"} e ${rem} ${rem === 1 ? "mês" : "meses"}`;
 }
 
+// ── Sub-components ──
 const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: {
   label: string; current: number; target: number; unit?: string; isInverse?: boolean;
 }) => {
   const pct = Math.min((current / target) * 100, 100);
   const ratio = current / target;
-
   let barColor: string;
   let valueColor: string;
   if (isInverse) {
-    barColor = ratio > 1 ? "bg-destructive" : ratio === 1 ? "bg-emerald-500" : "bg-emerald-500";
-    valueColor = ratio > 1 ? "text-destructive" : ratio === 1 ? "text-emerald-400" : "text-foreground";
+    barColor = ratio > 1 ? "bg-destructive" : "bg-emerald-500";
+    valueColor = ratio > 1 ? "text-destructive" : "text-emerald-400";
   } else {
     barColor = ratio > 1 ? "bg-yellow-500" : ratio === 1 ? "bg-emerald-500" : "bg-muted-foreground/40";
     valueColor = ratio > 1 ? "text-yellow-400" : ratio === 1 ? "text-emerald-400" : "text-foreground";
   }
-
   return (
     <div className="space-y-1">
       <div className="flex justify-between items-center">
@@ -132,8 +93,8 @@ const QuarterlyBar = ({ label, current, target, unit = "", isInverse = false }: 
   );
 };
 
-const KpiMiniCard = ({ label, value, change, type, icon: Icon }: {
-  label: string; value: string; change: string; type: "positive" | "negative"; icon?: React.ElementType;
+const KpiMiniCard = ({ label, value, icon: Icon, isLoading }: {
+  label: string; value: string; icon?: React.ElementType; isLoading?: boolean;
 }) => (
   <Card className="bg-card border-border/30">
     <CardContent className="p-4 space-y-1.5">
@@ -141,66 +102,68 @@ const KpiMiniCard = ({ label, value, change, type, icon: Icon }: {
         {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
         <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
       </div>
-      <p className="text-xl font-black text-foreground">{value}</p>
-      <Badge
-        variant={type === "positive" ? "default" : "destructive"}
-        className="text-[10px] px-1.5 py-0 gap-0.5"
-      >
-        {type === "positive" ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-        {change}
-      </Badge>
+      {isLoading ? <Skeleton className="h-7 w-16" /> : <p className="text-xl font-black text-foreground">{value}</p>}
     </CardContent>
   </Card>
 );
 
-const ConversaoLeadsCard = () => {
-  const convertidos = 68;
-  const total = 100;
+function metricsToKpis(m: SdrMetrics | null | undefined) {
+  if (!m) return [];
+  const noshowRate = m.ra_count > 0 ? Math.round((m.noshow_count / m.ra_count) * 100) : 0;
+  return [
+    { label: "RR", value: String(m.rr_count), icon: Users },
+    { label: "RA", value: String(m.ra_count), icon: Users },
+    { label: "No-Show", value: `${noshowRate}%`, icon: AlertTriangle },
+    { label: "Assistência", value: String(m.won_count), icon: Star },
+    { label: "TEMPO - FECHAMENTO", value: `${m.avg_tempo_fechamento}h`, icon: Clock },
+    { label: "TEMPO - AGENDAMENTO", value: `${m.avg_tempo_agendamento}h`, icon: Clock },
+    { label: "TEMPO - 1° CONTATO", value: `${m.avg_tempo_contato}h`, icon: Clock },
+  ];
+}
+
+const ConversaoLeadsCard = ({ leadsTotal, bantTotal, isLoading }: { leadsTotal: number; bantTotal: number; isLoading?: boolean }) => {
+  const convertidos = leadsTotal > 0 ? Math.round((bantTotal / leadsTotal) * 100) : 0;
   return (
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
-        <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest text-center mb-4">
-          Conversão de Leads
-        </h4>
-        <div className="space-y-3">
-          <div className="flex justify-between text-xs">
-            <span className="text-emerald-400 font-semibold">Convertidos {convertidos}%</span>
-            <span className="text-muted-foreground">Não Convertidos {total - convertidos}%</span>
+        <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest text-center mb-4">Conversão de Leads</h4>
+        {isLoading ? <Skeleton className="h-16 w-full" /> : (
+          <div className="space-y-3">
+            <div className="flex justify-between text-xs">
+              <span className="text-emerald-400 font-semibold">Convertidos {convertidos}%</span>
+              <span className="text-muted-foreground">Não Convertidos {100 - convertidos}%</span>
+            </div>
+            <div className="h-3 w-full rounded-full bg-muted/30 overflow-hidden flex">
+              <div className="h-full bg-emerald-500 rounded-l-full" style={{ width: `${convertidos}%` }} />
+              <div className="h-full bg-muted/50 rounded-r-full" style={{ width: `${100 - convertidos}%` }} />
+            </div>
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span>{bantTotal} leads convertidos</span>
+              <span>{leadsTotal - bantTotal} não convertidos</span>
+            </div>
           </div>
-          <div className="h-3 w-full rounded-full bg-muted/30 overflow-hidden flex">
-            <div className="h-full bg-emerald-500 rounded-l-full" style={{ width: `${convertidos}%` }} />
-            <div className="h-full bg-muted/50 rounded-r-full" style={{ width: `${total - convertidos}%` }} />
-          </div>
-          <div className="flex justify-between text-[10px] text-muted-foreground">
-            <span>156 leads convertidos</span>
-            <span>73 não convertidos</span>
-          </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
 };
 
-const NoShowRateCard = () => {
-  const rate = 12;
+const NoShowRateCard = ({ noshowCount, raCount, isLoading }: { noshowCount: number; raCount: number; isLoading?: boolean }) => {
+  const rate = raCount > 0 ? Math.round((noshowCount / raCount) * 100) : 0;
   const limit = 15;
   const belowLimit = rate <= limit;
   return (
     <Card className="bg-card border-border/30">
       <CardContent className="p-6">
-        <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest text-center mb-4">
-          Taxa de No-Show
-        </h4>
-        <div className="text-center space-y-2">
-          <p className="text-4xl font-black text-foreground">{rate}%</p>
-          <Badge variant={belowLimit ? "default" : "destructive"} className="text-[10px]">
-            {belowLimit ? "ABAIXO DO LIMITE" : "ACIMA DO LIMITE"} ({limit}%)
-          </Badge>
-          <div className="pt-2 border-t border-border/30 mt-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Oportunidade Perdida</p>
-            <p className="text-lg font-bold text-destructive">R$ 24.500</p>
+        <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest text-center mb-4">Taxa de No-Show</h4>
+        {isLoading ? <Skeleton className="h-16 w-full" /> : (
+          <div className="text-center space-y-2">
+            <p className="text-4xl font-black text-foreground">{rate}%</p>
+            <Badge variant={belowLimit ? "default" : "destructive"} className="text-[10px]">
+              {belowLimit ? "ABAIXO DO LIMITE" : "ACIMA DO LIMITE"} ({limit}%)
+            </Badge>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -216,13 +179,14 @@ const ChartCard = ({ title, children }: { title: string; children: React.ReactNo
 );
 
 // ── Main Page ──
-
 const SdrIndividualDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const sdr = MOCK_SDRS[id || "1"];
+  const { monthData, monthLoading, periodData, periodLoading, dateRange, setDateRange } = useSdrIndividual(id || "0");
 
-  if (!sdr) {
+  const sdrInfo = monthData || periodData;
+
+  if (!monthLoading && !sdrInfo) {
     return (
       <div className="flex items-center justify-center h-64">
         <p className="text-muted-foreground">SDR não encontrado.</p>
@@ -230,11 +194,14 @@ const SdrIndividualDetail = () => {
     );
   }
 
-  const { quarterly } = sdr;
+  const monthKpis = metricsToKpis(monthData);
+  const periodKpis = metricsToKpis(periodData);
+
+  const noshowRate = monthData && monthData.ra_count > 0
+    ? Math.round((monthData.noshow_count / monthData.ra_count) * 100) : 0;
 
   return (
     <div className="space-y-6">
-      {/* Back button */}
       <Button variant="ghost" size="sm" onClick={() => navigate("/comercial/prevendas/individual")} className="gap-1.5 text-muted-foreground">
         <ArrowLeft className="h-4 w-4" /> Voltar
       </Button>
@@ -243,34 +210,36 @@ const SdrIndividualDetail = () => {
       <Card className="bg-card border-border/30">
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row gap-6">
-            {/* Left: avatar + info */}
             <div className="flex items-center gap-4">
               <div className="flex flex-col items-center gap-1.5">
                 <Avatar className="h-16 w-16">
+                  {sdrInfo?.photo_url && <AvatarImage src={sdrInfo.photo_url} />}
                   <AvatarFallback className="bg-primary/20 text-primary text-lg font-bold">
-                    {getInitials(sdr.name)}
+                    {sdrInfo ? getInitials(sdrInfo.nome) : "??"}
                   </AvatarFallback>
                 </Avatar>
                 <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[10px]">
-                  {sdr.status}
+                  ACTIVE
                 </Badge>
               </div>
               <div>
-                <h2 className="text-lg font-bold text-foreground">{sdr.name}</h2>
-                <p className="text-sm text-muted-foreground">{sdr.role}</p>
+                {monthLoading ? <Skeleton className="h-6 w-40 mb-1" /> : (
+                  <h2 className="text-lg font-bold text-foreground">{sdrInfo?.nome}</h2>
+                )}
+                <p className="text-sm text-muted-foreground">{sdrInfo?.cargo || "SDR"}</p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <CalendarDays className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-[10px] text-muted-foreground">{formatTenure(sdr.since)}</span>
+                  <span className="text-[10px] text-muted-foreground">{formatTenure(sdrInfo?.data_admissao ?? null)}</span>
                 </div>
               </div>
             </div>
 
-            {/* Right: quarterly goals */}
+            {/* Quarterly goals (mock metas, real current values) */}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 md:pl-6 md:border-l border-border/30">
-              <QuarterlyBar label="RR" current={quarterly.rr[0]} target={quarterly.rr[1]} />
-              <QuarterlyBar label="RA" current={quarterly.ra[0]} target={quarterly.ra[1]} />
-              <QuarterlyBar label="Assistência Qual." current={quarterly.assist[0]} target={quarterly.assist[1]} />
-              <QuarterlyBar label="No-Show Rate" current={quarterly.noshow[0]} target={quarterly.noshow[1]} unit="%" isInverse />
+              <QuarterlyBar label="RR" current={monthData?.rr_count ?? 0} target={MOCK_GOALS.rr} />
+              <QuarterlyBar label="RA" current={monthData?.ra_count ?? 0} target={MOCK_GOALS.ra} />
+              <QuarterlyBar label="Assistência Qual." current={monthData?.won_count ?? 0} target={MOCK_GOALS.assist} />
+              <QuarterlyBar label="No-Show Rate" current={noshowRate} target={MOCK_GOALS.noshow} unit="%" isInverse />
             </div>
           </div>
         </CardContent>
@@ -280,47 +249,48 @@ const SdrIndividualDetail = () => {
       <div>
         <h3 className="text-sm font-semibold text-foreground mb-3">Indicadores do Mês Atual</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          {MONTHLY_KPIS.map(k => <KpiMiniCard key={k.label} {...k} />)}
+          {monthLoading
+            ? Array.from({ length: 7 }).map((_, i) => <KpiMiniCard key={i} label="..." value="" isLoading />)
+            : monthKpis.map(k => <KpiMiniCard key={k.label} {...k} />)
+          }
         </div>
       </div>
 
       {/* ─── Filtros de Período ─── */}
       <div className="flex flex-wrap items-center gap-3">
-        <PeriodFilter />
-        <Select defaultValue="all">
-          <SelectTrigger className="h-9 w-[140px] text-xs"><SelectValue placeholder="Equipe" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas Equipes</SelectItem>
-            <SelectItem value="alpha">Alpha</SelectItem>
-            <SelectItem value="beta">Beta</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select defaultValue="all">
-          <SelectTrigger className="h-9 w-[140px] text-xs"><SelectValue placeholder="Canal" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos Canais</SelectItem>
-            <SelectItem value="phone">Telefone</SelectItem>
-            <SelectItem value="whatsapp">WhatsApp</SelectItem>
-          </SelectContent>
-        </Select>
+        <PeriodFilter value={dateRange} onChange={setDateRange} />
       </div>
 
       {/* ─── KPIs do Período ─── */}
       <div>
         <h3 className="text-sm font-semibold text-foreground mb-3">Indicadores do Período</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          {PERIOD_KPIS.map(k => <KpiMiniCard key={k.label + "-period"} {...k} />)}
+          {periodLoading
+            ? Array.from({ length: 7 }).map((_, i) => <KpiMiniCard key={i} label="..." value="" isLoading />)
+            : periodKpis.map(k => <KpiMiniCard key={k.label + "-period"} {...k} />)
+          }
         </div>
       </div>
 
       {/* ─── Efetividade + Conversão + No-Show ─── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <EfetividadeContatoChart leadsTotal={229} bantTotal={174} />
-        <ConversaoLeadsCard />
-        <NoShowRateCard />
+        <EfetividadeContatoChart
+          leadsTotal={periodData?.leads_total ?? 0}
+          bantTotal={periodData?.bant_total ?? 0}
+        />
+        <ConversaoLeadsCard
+          leadsTotal={periodData?.leads_total ?? 0}
+          bantTotal={periodData?.bant_total ?? 0}
+          isLoading={periodLoading}
+        />
+        <NoShowRateCard
+          noshowCount={periodData?.noshow_count ?? 0}
+          raCount={periodData?.ra_count ?? 0}
+          isLoading={periodLoading}
+        />
       </div>
 
-      {/* ─── Charts ─── */}
+      {/* ─── Charts (mock histórico) ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="Performance Histórica">
           <ResponsiveContainer width="100%" height="100%">
