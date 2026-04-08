@@ -737,6 +737,21 @@ export type Database = {
             }
             Returns: undefined
           }
+      link_auth_user: {
+        Args: {
+          p_auth_id: string
+          p_email: string
+          p_nome: string
+          p_photo: string
+        }
+        Returns: {
+          email: string
+          funcao: string
+          id: number
+          nome: string
+          photo_url: string
+        }[]
+      }
       update_closer_won:
         | {
             Args: {

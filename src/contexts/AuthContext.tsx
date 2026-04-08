@@ -1,70 +1,122 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 export interface User {
   id: string;
   name: string;
   email: string;
   roles: string[];
+  photoUrl?: string;
+  analyticsId?: number;
 }
-
-interface MockUser extends User {
-  password: string;
-}
-
-const MOCK_USERS: MockUser[] = [
-  { id: "1", name: "Ana SDR", email: "sdr@email.com", password: "123", roles: ["SDR"] },
-  { id: "2", name: "Bruno Closer", email: "closer@email.com", password: "123", roles: ["CLOSER"] },
-  { id: "3", name: "Carla Social", email: "social.seller@email.com", password: "123", roles: ["SOCIAL_SELLER"] },
-  { id: "4", name: "Diego Líder SDR", email: "sdr.lider@email.com", password: "123", roles: ["SDR_LEADER"] },
-  { id: "5", name: "Elena Líder Closer", email: "closer.lider@email.com", password: "123", roles: ["CLOSER_LEADER"] },
-  { id: "6", name: "Felipe Growth", email: "growth@email.com", password: "123", roles: ["GROWTH_LEADER"] },
-  { id: "7", name: "Gabriel Admin", email: "admin@email.com", password: "123", roles: ["ADMIN"] },
-];
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => boolean;
-  logout: () => void;
+  loading: boolean;
+  loginWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isAuthenticated: false,
-  login: () => false,
-  logout: () => {},
+  loading: true,
+  loginWithGoogle: async () => {},
+  logout: async () => {},
 });
 
-const STORAGE_KEY = "sales_hub_user";
+async function linkAndBuildUser(supabaseUser: SupabaseUser): Promise<User> {
+  const meta = supabaseUser.user_metadata;
+  const { data, error } = await supabase.rpc("link_auth_user", {
+    p_auth_id: supabaseUser.id,
+    p_email: supabaseUser.email ?? "",
+    p_nome: meta?.full_name ?? meta?.name ?? supabaseUser.email ?? "",
+    p_photo: meta?.avatar_url ?? meta?.picture ?? "",
+  } as any);
+
+  if (error) {
+    console.error("link_auth_user error:", error);
+    // Fallback user from auth metadata
+    return {
+      id: supabaseUser.id,
+      name: meta?.full_name ?? meta?.name ?? supabaseUser.email ?? "",
+      email: supabaseUser.email ?? "",
+      roles: [],
+    };
+  }
+
+  const row = (data as any[])?.[0];
+  if (!row) {
+    return {
+      id: supabaseUser.id,
+      name: meta?.full_name ?? supabaseUser.email ?? "",
+      email: supabaseUser.email ?? "",
+      roles: [],
+    };
+  }
+
+  return {
+    id: supabaseUser.id,
+    name: row.nome ?? "",
+    email: row.email ?? "",
+    roles: row.funcao ? [row.funcao.toUpperCase()] : [],
+    photoUrl: row.photo_url ?? undefined,
+    analyticsId: row.id ? Number(row.id) : undefined,
+  };
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = useCallback((email: string, password: string): boolean => {
-    const found = MOCK_USERS.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
+  useEffect(() => {
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          // Use setTimeout to avoid Supabase deadlock on token refresh
+          setTimeout(async () => {
+            const appUser = await linkAndBuildUser(session.user);
+            setUser(appUser);
+            setLoading(false);
+          }, 0);
+        } else {
+          setUser(null);
+          setLoading(false);
+        }
+      }
     );
-    if (!found) return false;
-    const { password: _, ...safeUser } = found;
-    setUser(safeUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(safeUser));
-    return true;
+
+    // THEN check existing session
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        const appUser = await linkAndBuildUser(session.user);
+        setUser(appUser);
+      }
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const logout = useCallback(() => {
+  const loginWithGoogle = useCallback(async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+  }, []);
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     setUser(null);
-    localStorage.removeItem(STORAGE_KEY);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, loading, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );
