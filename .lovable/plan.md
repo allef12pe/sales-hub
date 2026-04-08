@@ -1,14 +1,23 @@
 
-# Autenticação Google OAuth + Vinculação analytics.usuarios
 
-## Implementado
-- RPCs `get_usuarios_by_funcao` e `get_sdr_individual_metrics` migradas de `analytics.usuarios_provisorio` para `analytics.usuarios` com JOIN em `analytics.roles`
-- RPC `link_auth_user` criada para vincular auth_id ao registro existente por email ou criar novo
-- `AuthContext` reescrito com Supabase Auth (Google OAuth)
-- Login page atualizada com botão Google real
-- ProtectedRoute com loading state
+# Corrigir Login Google no ambiente de desenvolvimento
 
-## Pré-requisito (manual)
-O Google OAuth precisa estar configurado no Supabase Dashboard:
-1. Authentication > Providers > Google — adicionar Client ID e Secret
-2. Authentication > URL Configuration — configurar Site URL e Redirect URLs
+## Problema
+O Google OAuth funciona no preview (`id-preview--*.lovable.app`) mas não no editor (`*.lovableproject.com`) porque o Supabase está redirecionando o callback para outro domínio (`indicacao.metodo12p.com.br`).
+
+## Solução (configuração manual no Supabase Dashboard)
+
+Você precisa adicionar os domínios do Lovable na configuração de Redirect URLs do Supabase:
+
+1. Acesse **Authentication > URL Configuration** no Supabase Dashboard
+2. Em **Site URL**, confirme que está configurada corretamente
+3. Em **Redirect URLs**, adicione TODAS estas URLs:
+   - `https://cf2eb086-70aa-4358-b78c-ca8158c85692.lovableproject.com/**`
+   - `https://id-preview--cf2eb086-70aa-4358-b78c-ca8158c85692.lovable.app/**`
+4. Salve as alterações
+
+Nenhuma mudança de código é necessária — o `redirectTo: window.location.origin` já está correto.
+
+## Arquivos alterados
+Nenhum — é apenas configuração no dashboard.
+
