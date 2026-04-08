@@ -385,8 +385,8 @@ export function AppSidebar() {
   // Auto-open secondary panel when on a comercial route
   const showSecondary = isComercialActive && showDashboards;
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate("/login", { replace: true });
   };
 

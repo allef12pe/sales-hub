@@ -29,7 +29,8 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const RootRedirect = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to="/home" replace />;
 };
