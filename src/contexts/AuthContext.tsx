@@ -103,13 +103,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = useCallback(async () => {
     const redirectTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    const isEmbedded = window.self !== window.top;
 
-    await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo,
+        skipBrowserRedirect: isEmbedded,
       },
     });
+
+    if (error) {
+      console.error("google_oauth_error:", error);
+      throw error;
+    }
+
+    if (isEmbedded && data?.url) {
+      try {
+        window.top?.location.assign(data.url);
+      } catch {
+        window.open(data.url, "_blank", "noopener,noreferrer");
+      }
+    }
   }, []);
 
   const logout = useCallback(async () => {
