@@ -812,6 +812,17 @@ export type Database = {
           usuario_alvo_id: number
         }[]
       }
+      get_usuario_by_email: {
+        Args: { p_email: string }
+        Returns: {
+          email: string
+          id: number
+          image_supabase_url: string
+          nome: string
+          nutshell_id: number
+          role_id: number
+        }[]
+      }
       get_usuarios_by_funcao: {
         Args: { p_funcao: string }
         Returns: {
