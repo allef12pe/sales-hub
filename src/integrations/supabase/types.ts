@@ -390,7 +390,7 @@ export type Database = {
       }
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
       delete_lead_status: { Args: { p_id: number }; Returns: undefined }
-      delete_reuniao_status: { Args: { p_chave: string }; Returns: undefined }
+      delete_reuniao_status: { Args: { p_id: number }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
       delete_segmento: { Args: { p_id: number }; Returns: undefined }
       delete_time: { Args: { p_id: number }; Returns: undefined }
@@ -512,6 +512,10 @@ export type Database = {
           won_count_black: number
           won_count_xp: number
         }[]
+      }
+      get_entidade_atributos: {
+        Args: { p_entidade_tipo: string }
+        Returns: Json
       }
       get_funnel_data: {
         Args: {
@@ -710,7 +714,7 @@ export type Database = {
       get_reuniao_statuses: {
         Args: never
         Returns: {
-          chave: string
+          id: number
           label: string
           ordem: number
         }[]
@@ -803,6 +807,7 @@ export type Database = {
           sdr_id: number
         }[]
       }
+      get_segmento_detalhes: { Args: { p_id: number }; Returns: Json }
       get_segmentos_list: {
         Args: never
         Returns: {
@@ -925,6 +930,11 @@ export type Database = {
           photo_url: string
         }[]
       }
+      reorder_lead_statuses: { Args: { p_ids: number[] }; Returns: undefined }
+      reorder_reuniao_statuses: {
+        Args: { p_ids: number[] }
+        Returns: undefined
+      }
       set_time_membros: {
         Args: { p_time_id: number; p_usuario_ids: number[] }
         Returns: undefined
@@ -974,12 +984,7 @@ export type Database = {
         Returns: undefined
       }
       upsert_reuniao_status: {
-        Args: {
-          p_chave: string
-          p_is_new?: boolean
-          p_label?: string
-          p_ordem?: number
-        }
+        Args: { p_id?: number; p_label?: string; p_ordem?: number }
         Returns: undefined
       }
       upsert_segmento: {
@@ -991,6 +996,17 @@ export type Database = {
           p_nome?: string
         }
         Returns: undefined
+      }
+      upsert_segmento_completo: {
+        Args: {
+          p_ativo?: boolean
+          p_descricao?: string
+          p_entidade_tipo?: string
+          p_grupos?: Json
+          p_id?: number
+          p_nome?: string
+        }
+        Returns: number
       }
       upsert_time: {
         Args: { p_id?: number; p_nome?: string; p_nutshell_id?: number }
