@@ -1,42 +1,39 @@
 
 
-# Plano: Corrigir salvamento de segmentação + Header fixo nas subviews
+# Plano: Header fixo em todas as views
 
-## Problema 1: Segmentação nao salva
+## Problema
+O `sticky top-0` nao funciona corretamente porque o `main` em `AppLayout` tem `p-6` que empurra o conteudo. As paginas Leads e Reunioes nao usam SubviewHeader e nao tem sticky. As subviews de config tem SubviewHeader mas o sticky nao funciona porque o padding do main interfere.
 
-**Causa raiz**: A RPC `upsert_segmento_completo` faz `INSERT INTO analytics.segmentos(nome, descricao, entidade_tipo, ativo)` mas a coluna `created_by` é NOT NULL e nao tem default. O INSERT falha com `null value in column "created_by"`.
+## Solucao
 
-**Correção**: Migration SQL para recriar a RPC adicionando `created_by = auth.uid()` no INSERT:
+### 1. AppLayout.tsx
+Remover o padding do `main` e mover para dentro de cada pagina, OU mudar para `p-0` e usar um wrapper. A abordagem mais limpa: manter `overflow-auto` no main mas remover o padding top, usando `pb-6 px-6` e colocando o header sticky com seu proprio padding.
 
-```sql
-INSERT INTO analytics.segmentos(nome, descricao, entidade_tipo, ativo, created_by)
-VALUES (p_nome, p_descricao, p_entidade_tipo, p_ativo, auth.uid())
-```
+**Abordagem escolhida**: Manter AppLayout como esta. Ajustar cada pagina para que o header fique `sticky top-0` com `bg-background` e `z-10`, e usar padding no header para compensar. Como `main` tem `overflow-auto`, sticky funciona - o header precisa ter fundo opaco para cobrir o conteudo ao scrollar.
 
-Tambem precisa usar `DROP FUNCTION` antes para evitar conflito de assinatura (conforme estrategia RPC do projeto).
+### 2. Leads.tsx
+- Envolver titulo + card de filtros em um `div` sticky com `sticky top-0 z-10 bg-background pb-4`
+- Mover o padding da pagina para segmentar: header sticky com padding, conteudo abaixo sem padding top
 
----
+### 3. Reunioes.tsx
+- Mesmo padrao: titulo + botao "Nova Reuniao" + card de filtros dentro de um `div` sticky
 
-## Problema 2: Header fixo nas subviews
+### 4. PermissaoEditorView.tsx
+- Ja usa SubviewHeader com sticky. Verificar se o `top-0` esta correto considerando que esta dentro de `Configuracoes.tsx` que tem padding. Ajustar o SubviewHeader para usar `pt` interno e negative margin para compensar o padding do pai.
 
-O `SubviewHeader` ja tem `sticky top-0` mas o container pai `Configuracoes.tsx` nao propaga altura corretamente. A pagina `ConfiguracoesPerfil.tsx` e as paginas de permissoes (`ConfiguracoesPermissoesLeads.tsx`, `ConfiguracoesPermissoesReunioes.tsx`) **nao usam** `SubviewHeader`.
+### 5. AdminUsuarios.tsx
+- Ja usa SubviewHeader. Mesmo ajuste.
 
-**Correções**:
+### 6. SubviewHeader.tsx
+- Adicionar `pt` e usar margin negativo (`-mx-4 -mt-3 md:-mx-6 md:-mt-6 px-4 md:px-6 pt-3 md:pt-6`) para que o sticky header se estenda ate as bordas do container pai e fique colado ao topo do scroll.
 
-1. **`Configuracoes.tsx`**: Adicionar `h-full` ao container para que `sticky` funcione dentro de um contexto scrollavel
-2. **`ConfiguracoesPerfil.tsx`**: Adicionar `SubviewHeader` com breadcrumb "Configuracoes > Perfil"
-3. **`ConfiguracoesPermissoesLeads.tsx`**: Adicionar `SubviewHeader` com breadcrumb "Configuracoes > Permissoes > Leads"
-4. **`ConfiguracoesPermissoesReunioes.tsx`**: Adicionar `SubviewHeader` com breadcrumb "Configuracoes > Permissoes > Reunioes"
+### Arquivos modificados
 
----
-
-## Arquivos
-
-| Arquivo | Acao |
-|---------|------|
-| Migration SQL | Recriar `upsert_segmento_completo` com `created_by = auth.uid()` |
-| `src/pages/Configuracoes.tsx` | Adicionar `h-full` ao container |
-| `src/pages/ConfiguracoesPerfil.tsx` | Adicionar SubviewHeader |
-| `src/pages/ConfiguracoesPermissoesLeads.tsx` | Adicionar SubviewHeader |
-| `src/pages/ConfiguracoesPermissoesReunioes.tsx` | Adicionar SubviewHeader |
+| Arquivo | Mudanca |
+|---------|---------|
+| `src/pages/Leads.tsx` | Envolver header+filtros em div sticky |
+| `src/pages/Reunioes.tsx` | Envolver header+filtros em div sticky |
+| `src/components/configuracoes/SubviewHeader.tsx` | Ajustar margins/padding para sticky funcional |
+| `src/pages/Configuracoes.tsx` | Garantir `relative` no container |
 
