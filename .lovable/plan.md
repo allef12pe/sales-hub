@@ -1,170 +1,108 @@
-# Plano: Reestruturar Configurações com Administração e Headers Fixos
+
+
+# Plano: Corrigir reuniao_status (id), drag-and-drop para ordem, e construtor de segmentação
 
 ## Resumo
 
-Adicionar o módulo "Administração" completo na sidebar de Configurações (Funil, Segmentos, Usuários, Times) e reestruturar Permissões com novas subseções (Reuniões expandida, Administração). Todas as subviews terão um header fixo com breadcrumb/path e ações contextuais.
+Três correções/funcionalidades:
+1. **reuniao_status usa `id` (bigint)** em vez de `chave` — corrigir RPCs, interfaces e UI
+2. **Ordem via drag-and-drop** em vez de campo editável no modal — implementar reordenação com posição visível
+3. **Construtor de condições para segmentos** — interface para montar regras baseadas em colunas de leads
 
 ---
 
-## 1. Componente reutilizável `SubviewHeader`
+## 1. Corrigir reuniao_status: `chave` → `id`
 
-**Criar:** `src/components/configuracoes/SubviewHeader.tsx`
+A tabela `analytics.reuniao_status` tem colunas `(id, label, ordem, created_at)` — sem `chave`.
 
-Header fixo sticky com:
+### Migration SQL
+- **Recriar RPCs**: `get_reuniao_statuses` retorna `(id, label, ordem)`, `upsert_reuniao_status` usa `p_id` em vez de `p_chave`, `delete_reuniao_status` usa `p_id` (bigint)
 
-- Breadcrumb/path (ex: "Configurações > Administração > Funil")
-- Slot para ações (filtros, busca, abas, botões salvar/cancelar)
-- Usado em TODAS as subviews de configurações
-
-```text
-┌─ sticky top-0 ──────────────────────────────────────┐
-│ ← Configurações > Administração > Funil             │
-│ [Aba 1] [Aba 2]         [Busca] [Filtro] [Salvar]   │
-└──────────────────────────────────────────────────────┘
-```
+### Código
+- **`useAdminCrud.ts`**: `ReuniaoStatus` interface muda para `{ id: number; label: string; ordem: number }`. Mutations usam `p_id` em vez de `p_chave`.
+- **`AdminFunil.tsx`**: `ReuniaoStatusTab` remove referências a `chave`, usa `id` como key e para edição/exclusão. Modal remove campo "Chave".
 
 ---
 
-## 2. Sidebar — Adicionar "Administração" com subitens
+## 2. Ordem via drag-and-drop (sem campo no modal)
 
-**Modificar:** `src/components/AppSidebar.tsx` (ConfiguracoesPanel)
+### Abordagem
+- Usar `@dnd-kit/core` + `@dnd-kit/sortable` para reordenação por arrastar nas tabelas de Lead Status e Reunião Status
+- Cada linha mostra o número da posição (1, 2, 3...) na coluna esquerda com ícone de grip (⠿)
+- Remover campo "Ordem" do modal de edição
+- Ao soltar, chamar uma nova RPC `reorder_lead_statuses` / `reorder_reuniao_statuses` que recebe array de IDs na nova ordem
 
-Nova estrutura do menu:
+### Migration SQL
+- Criar RPCs `reorder_lead_statuses(p_ids bigint[])` e `reorder_reuniao_statuses(p_ids bigint[])` que atualizam `ordem` baseado na posição no array
 
-```text
-Configurações
-├── Perfil
-├── Administração (colapsável)
-│   ├── Funil
-│   ├── Segmentos
-│   ├── Usuários
-│   ├── Times
-│   └── Permissões (colapsável)
-│       ├── Leads
-│       ├── Reuniões
-│       └── Administração
-```
+### Código
+- **Instalar** `@dnd-kit/core` e `@dnd-kit/sortable`
+- **`AdminFunil.tsx`**: Envolver tabelas com `DndContext` + `SortableContext`. Cada `TableRow` vira componente sortable. Coluna esquerda mostra número da posição + grip handle. Ao `onDragEnd`, reordena localmente e chama RPC.
+- **`useAdminCrud.ts`**: Adicionar `reorderLeadStatuses` e `reorderReuniaoStatuses`
 
 ---
 
-## 3. Rotas novas
+## 3. Construtor de segmentação funcional
 
-**Modificar:** `src/App.tsx`
+A infraestrutura DB já existe: `segmentos` → `segmentos_grupos` → `segmentos_condicoes` → `entidade_atributo` + `entidade_atributo_operador`. Porém `entidade_atributo` está vazio.
 
-Novas rotas dentro de `/configuracoes`:
+### Migration SQL
 
-- `/configuracoes/admin/funil` → AdminFunil
-- `/configuracoes/admin/segmentos` → AdminSegmentos
-- `/configuracoes/admin/usuarios` → AdminUsuarios
-- `/configuracoes/admin/times` → AdminTimes
-- `/configuracoes/permissoes/reunioes` (expandir com "Quem pode receber reuniões")
-- `/configuracoes/permissoes/admin` → AdminPermissoes
+**Seed de atributos de lead** na tabela `entidade_atributo` com os campos segmentáveis de `leads_formulario`:
 
----
+| code | label | dado_tipo | sql_expression |
+|------|-------|-----------|----------------|
+| faturamento | Faturamento | text | lf.faturamento |
+| possui100k | Possui 100k | boolean | lf.possui100k |
+| source | Source | text | lf.source |
+| campaign | Campanha | text | lf.campaign |
+| step_submitted | Step Submitted | integer | lf.step_submitted |
+| step_completed | Step Completed | integer | lf.step_completed |
+| duplicado | Duplicado | boolean | lf.duplicado |
 
-## 4. Página AdminFunil (Funil)
+**Seed de operadores** em `entidade_atributo_operador` para cada atributo:
+- text: `=`, `!=`, `contém`, `is_null`, `is_not_null`
+- boolean: `=`, `is_null`, `is_not_null`
+- integer: `=`, `!=`, `>`, `<`, `>=`, `<=`, `is_null`, `is_not_null`
 
-**Criar:** `src/pages/AdminFunil.tsx`
+**Criar RPCs**:
+- `get_entidade_atributos(p_entidade_tipo text)` → retorna atributos + operadores
+- `upsert_segmento_completo(p_id, p_nome, p_descricao, p_entidade_tipo, p_ativo, p_grupos jsonb)` → salva segmento + grupos + condições em transação
+- `get_segmento_detalhes(p_id bigint)` → retorna segmento com grupos e condições
 
-SubviewHeader fixo com path + abas. Duas abas:
+### Código — Novos componentes
 
-- **Editar Status de Lead**: Tabela com status existentes, botões editar/excluir por linha, botão "Adicionar" no header. Edição inline ou modal simples.
-- **Editar Status de Reunião**: Mesmo padrão.
+**`src/components/configuracoes/SegmentoConditionBuilder.tsx`**:
+- Interface visual para montar grupos de condições (AND dentro do grupo, OR entre grupos)
+- Cada condição: Select de atributo → Select de operador (filtrado por tipo) → Input de valor (adaptado ao tipo: text, number, boolean, select)
+- Botões "Adicionar condição" e "Adicionar grupo OR"
+- Preview textual da regra montada
 
-Dados virão de RPCs existentes ou novas (ex: `get_lead_statuses`, `get_reuniao_statuses`). Se não existirem, criar com migrations.
+### Código — Modificações
 
----
+**`AdminSegmentos.tsx`**:
+- Modal de edição expandido para incluir o `SegmentoConditionBuilder`
+- Ao abrir edição de segmento existente, buscar detalhes via `get_segmento_detalhes`
+- Ao salvar, chamar `upsert_segmento_completo` com grupos/condições
 
-## 5. Página AdminSegmentos
+**`useAdminCrud.ts`**:
+- Adicionar hooks `useEntidadeAtributos(tipo)`, `useSegmentoDetalhes(id)`
+- Adicionar mutation `upsertSegmentoCompleto`
 
-**Criar:** `src/pages/AdminSegmentos.tsx`
-
-SubviewHeader fixo com path + botão "Novo Segmento". Lista de segmentos (usa `useSegmentos()`) com:
-
-- Nome, descrição, tipo de entidade, status ativo/inativo
-- Botões editar/excluir por linha
-- Modal para criar/editar segmento com campos: nome, descrição, entidade_tipo, regras
-
----
-
-## 6. Página AdminUsuarios
-
-**Criar:** `src/pages/AdminUsuarios.tsx`
-
-SubviewHeader fixo com path + botão "Adicionar Usuário". Lista de usuários (usa `useAllUsuarios()`) com:
-
-- Nome, email, função (role_nome), status
-- Botões editar/excluir por linha
-- Excluir pede confirmação via AlertDialog
-- Modal para criar/editar: campos nome, email, role (select), ativo (switch)
-
----
-
-## 7. Página AdminTimes
-
-**Criar:** `src/pages/AdminTimes.tsx`
-
-SubviewHeader fixo com path + botão "Novo Time". Lista de times (usa `useTimes()` + `useTimeMembros()`) com:
-
-- Nome, nutshell_id, membros
-- Botões editar/excluir por linha
-- Excluir pede confirmação
-- Modal para criar/editar: nome, nutshell_id, multi-select de usuários (membros)
-
----
-
-## 8. Página AdminPermissoes (Permissões de Administração)
-
-**Criar:** `src/pages/AdminPermissoes.tsx`
-
-SubviewHeader fixo com path. Cards clicáveis (mesmo padrão de PermissaoSection):
-
-- Quem pode alterar permissões
-- Quem pode acessar/editar a área de administração
-
-Cada card abre o `PermissaoEditorView` existente.
-
----
-
-## 9. Expandir Permissões de Reuniões
-
-**Modificar:** `src/pages/ConfiguracoesPermissoesReunioes.tsx`
-
-Adicionar novo card:
-
-- "Quem pode receber reuniões" (`reuniao.receber`)
-
----
-
-## 10. Refatorar `PermissaoEditorView` com `SubviewHeader`
-
-**Modificar:** `src/components/configuracoes/PermissaoEditorView.tsx`
-
-Substituir o header atual pelo `SubviewHeader` reutilizável, passando o path (ex: "Permissões > Leads > Criar leads") e as ações (busca, filtros, botões).
-
----
-
-## 11. Migrations necessárias (se não existirem)
-
-- RPC para CRUD de status de leads (ou tabela `analytics.lead_status`)
-- RPC para CRUD de status de reuniões (ou tabela `analytics.reuniao_status`)
-- RPCs para CRUD de segmentos, usuários, times (upsert/delete)
+**`useAdminData.ts`**:
+- Adicionar interfaces `EntidadeAtributo`, `SegmentoGrupo`, `SegmentoCondicao`
 
 ---
 
 ## Arquivos a criar/modificar
 
+| Arquivo | Ação |
+|---------|------|
+| Migration SQL | Recriar RPCs reuniao_status, criar reorder RPCs, seed entidade_atributo, criar RPCs segmento |
+| `src/hooks/useAdminCrud.ts` | Corrigir ReuniaoStatus, adicionar reorder, adicionar segmento completo |
+| `src/hooks/useAdminData.ts` | Novas interfaces e hooks para atributos/detalhes |
+| `src/pages/AdminFunil.tsx` | Drag-and-drop com dnd-kit, remover ordem do modal, corrigir reunião para id |
+| `src/pages/AdminSegmentos.tsx` | Integrar condition builder no modal |
+| `src/components/configuracoes/SegmentoConditionBuilder.tsx` | Criar — construtor visual de condições |
+| `package.json` | Instalar `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` |
 
-| Arquivo                                                | Ação                                                      |
-| ------------------------------------------------------ | --------------------------------------------------------- |
-| `src/components/configuracoes/SubviewHeader.tsx`       | Criar — header fixo reutilizável                          |
-| `src/components/AppSidebar.tsx`                        | Modificar — adicionar Administração ao ConfiguracoesPanel |
-| `src/App.tsx`                                          | Modificar — novas rotas                                   |
-| `src/pages/AdminFunil.tsx`                             | Criar — CRUD status lead/reunião com abas                 |
-| `src/pages/AdminSegmentos.tsx`                         | Criar — CRUD segmentos                                    |
-| `src/pages/AdminUsuarios.tsx`                          | Criar — CRUD usuários                                     |
-| `src/pages/AdminTimes.tsx`                             | Criar — CRUD times                                        |
-| `src/pages/AdminPermissoes.tsx`                        | Criar — permissões de administração                       |
-| `src/pages/ConfiguracoesPermissoesReunioes.tsx`        | Modificar — adicionar "receber reuniões"                  |
-| `src/components/configuracoes/PermissaoEditorView.tsx` | Modificar — usar SubviewHeader                            |
-| Migrations SQL                                         | Criar — RPCs/tabelas para statuses se necessário          |
