@@ -390,6 +390,10 @@ function MobileNav({
               <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} hovered={false} />
             </>
           )}
+          <Separator className="my-2" />
+          <LeafItem to="/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/leads" label="Leads" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/configuracoes" label="Configurações" currentPath={currentPath} onNavigate={handleNav} />
         </nav>
         <div className="absolute bottom-4 left-0 right-0 px-2">
           <Separator className="mb-2" />
