@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,6 +27,16 @@ export default function PermissaoCustomModal({
   const [selTimes, setSelTimes] = useState<number[]>(initialTimes);
   const [selSegmentos, setSelSegmentos] = useState<number[]>(initialSegmentos);
   const [selUsuarios, setSelUsuarios] = useState<number[]>(initialUsuarios);
+
+  // Sync state when modal reopens or initial values change
+  useEffect(() => {
+    if (open) {
+      setSelRoles(initialRoles);
+      setSelTimes(initialTimes);
+      setSelSegmentos(initialSegmentos);
+      setSelUsuarios(initialUsuarios);
+    }
+  }, [open, initialRoles, initialTimes, initialSegmentos, initialUsuarios]);
 
   const toggle = (arr: number[], setArr: (v: number[]) => void, id: number) => {
     setArr(arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]);

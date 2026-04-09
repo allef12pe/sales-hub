@@ -785,6 +785,13 @@ export type Database = {
         }[]
       }
       get_signup_enabled: { Args: never; Returns: boolean }
+      get_time_membros: {
+        Args: never
+        Returns: {
+          time_id: number
+          usuario_id: number
+        }[]
+      }
       get_times_list: {
         Args: never
         Returns: {
