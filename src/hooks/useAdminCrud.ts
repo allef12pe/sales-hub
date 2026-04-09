@@ -1,0 +1,114 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+// Lead statuses
+export interface LeadStatus { id: number; status: string; ordem: number; }
+
+export function useLeadStatuses() {
+  return useQuery({
+    queryKey: ["lead-statuses"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_statuses" as any);
+      if (error) throw error;
+      return (data as unknown as LeadStatus[]) ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Reuniao statuses
+export interface ReuniaoStatus { chave: string; label: string; ordem: number; }
+
+export function useReuniaoStatuses() {
+  return useQuery({
+    queryKey: ["reuniao-statuses"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_reuniao_statuses" as any);
+      if (error) throw error;
+      return (data as unknown as ReuniaoStatus[]) ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Mutation helpers
+export function useAdminMutations() {
+  const qc = useQueryClient();
+
+  const upsertLeadStatus = async (p: { p_id?: number; p_status: string; p_ordem: number }) => {
+    const { error } = await supabase.rpc("upsert_lead_status" as any, { p_id: p.p_id ?? null, p_status: p.p_status, p_ordem: p.p_ordem });
+    if (error) { toast.error("Erro ao salvar status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["lead-statuses"] });
+  };
+
+  const deleteLeadStatus = async (id: number) => {
+    const { error } = await supabase.rpc("delete_lead_status" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["lead-statuses"] });
+  };
+
+  const upsertReuniaoStatus = async (p: { p_chave: string; p_label: string; p_ordem: number; p_is_new?: boolean }) => {
+    const { error } = await supabase.rpc("upsert_reuniao_status" as any, { p_chave: p.p_chave, p_label: p.p_label, p_ordem: p.p_ordem, p_is_new: p.p_is_new ?? false });
+    if (error) { toast.error("Erro ao salvar status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
+  };
+
+  const deleteReuniaoStatus = async (chave: string) => {
+    const { error } = await supabase.rpc("delete_reuniao_status" as any, { p_chave: chave });
+    if (error) { toast.error("Erro ao excluir status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
+  };
+
+  const upsertSegmento = async (p: { p_id?: number; p_nome: string; p_descricao: string; p_entidade_tipo: string; p_ativo: boolean }) => {
+    const { error } = await supabase.rpc("upsert_segmento" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome, p_descricao: p.p_descricao, p_entidade_tipo: p.p_entidade_tipo, p_ativo: p.p_ativo });
+    if (error) { toast.error("Erro ao salvar segmento"); throw error; }
+    qc.invalidateQueries({ queryKey: ["segmentos"] });
+  };
+
+  const deleteSegmento = async (id: number) => {
+    const { error } = await supabase.rpc("delete_segmento" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir segmento"); throw error; }
+    qc.invalidateQueries({ queryKey: ["segmentos"] });
+  };
+
+  const upsertTime = async (p: { p_id?: number; p_nome: string; p_nutshell_id?: number | null }) => {
+    const { data, error } = await supabase.rpc("upsert_time" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome, p_nutshell_id: p.p_nutshell_id ?? null });
+    if (error) { toast.error("Erro ao salvar time"); throw error; }
+    qc.invalidateQueries({ queryKey: ["times"] });
+    return data as unknown as number;
+  };
+
+  const deleteTime = async (id: number) => {
+    const { error } = await supabase.rpc("delete_time" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir time"); throw error; }
+    qc.invalidateQueries({ queryKey: ["times"] });
+    qc.invalidateQueries({ queryKey: ["time-membros"] });
+  };
+
+  const setTimeMembros = async (timeId: number, userIds: number[]) => {
+    const { error } = await supabase.rpc("set_time_membros" as any, { p_time_id: timeId, p_usuario_ids: userIds });
+    if (error) { toast.error("Erro ao atualizar membros"); throw error; }
+    qc.invalidateQueries({ queryKey: ["time-membros"] });
+  };
+
+  const upsertUsuario = async (p: { p_id?: number; p_nome: string; p_email: string; p_role_id?: number | null; p_ativo: boolean }) => {
+    const { error } = await supabase.rpc("upsert_usuario" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome, p_email: p.p_email, p_role_id: p.p_role_id ?? null, p_ativo: p.p_ativo });
+    if (error) { toast.error("Erro ao salvar usuário"); throw error; }
+    qc.invalidateQueries({ queryKey: ["all-usuarios"] });
+  };
+
+  const deleteUsuario = async (id: number) => {
+    const { error } = await supabase.rpc("delete_usuario" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir usuário"); throw error; }
+    qc.invalidateQueries({ queryKey: ["all-usuarios"] });
+  };
+
+  return {
+    upsertLeadStatus, deleteLeadStatus,
+    upsertReuniaoStatus, deleteReuniaoStatus,
+    upsertSegmento, deleteSegmento,
+    upsertTime, deleteTime, setTimeMembros,
+    upsertUsuario, deleteUsuario,
+  };
+}

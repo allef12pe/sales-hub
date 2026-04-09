@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, ArrowLeft, Minus, Pencil } from "lucide-react";
+import { Search, Minus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import AcaoMassaModal, { PermTipo } from "./AcaoMassaModal";
 import PermissaoCustomModal from "./PermissaoCustomModal";
+import SubviewHeader from "./SubviewHeader";
 
 interface Props {
   permissao: string;
@@ -307,27 +308,31 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   return (
     <div className="flex flex-col h-full">
       {/* Fixed header */}
-      <div className="sticky top-0 z-10 bg-background border-b border-border pb-3 space-y-3">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h2 className="text-sm font-semibold truncate flex-1">{title}</h2>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs"
-            disabled={selectedIds.size === 0}
-            onClick={() => setBulkOpen(true)}
-          >
-            Ação em massa {selectedIds.size > 0 && `(${selectedIds.size})`}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onBack} disabled={saving}>Cancelar</Button>
-          <Button size="sm" onClick={handleSave} disabled={saving}>
-            {saving ? "Salvando..." : "Salvar alterações"}
-          </Button>
-        </div>
-
+      <SubviewHeader
+        breadcrumbs={[
+          { label: "Configurações" },
+          { label: "Permissões", onClick: onBack },
+          { label: title },
+        ]}
+        onBack={onBack}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs"
+              disabled={selectedIds.size === 0}
+              onClick={() => setBulkOpen(true)}
+            >
+              Ação em massa {selectedIds.size > 0 && `(${selectedIds.size})`}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onBack} disabled={saving}>Cancelar</Button>
+            <Button size="sm" onClick={handleSave} disabled={saving}>
+              {saving ? "Salvando..." : "Salvar alterações"}
+            </Button>
+          </>
+        }
+      >
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -348,7 +353,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </SubviewHeader>
 
       {/* Table header */}
       <div className="sticky top-[104px] z-[9] bg-background border-b border-border">

@@ -29,6 +29,11 @@ import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
 import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
 import ConfiguracoesPermissoesLeads from "./pages/ConfiguracoesPermissoesLeads";
 import ConfiguracoesPermissoesReunioes from "./pages/ConfiguracoesPermissoesReunioes";
+import AdminFunil from "./pages/AdminFunil";
+import AdminSegmentos from "./pages/AdminSegmentos";
+import AdminUsuarios from "./pages/AdminUsuarios";
+import AdminTimes from "./pages/AdminTimes";
+import AdminPermissoes from "./pages/AdminPermissoes";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -82,10 +87,15 @@ const App = () => (
               <Route path="/configuracoes" element={<Configuracoes />}>
                 <Route index element={<ConfiguracoesPerfil />} />
                 <Route path="perfil" element={<ConfiguracoesPerfil />} />
+                <Route path="admin/funil" element={<AdminFunil />} />
+                <Route path="admin/segmentos" element={<AdminSegmentos />} />
+                <Route path="admin/usuarios" element={<AdminUsuarios />} />
+                <Route path="admin/times" element={<AdminTimes />} />
                 <Route path="permissoes" element={<ConfiguracoesPermissoes />}>
                   <Route index element={<ConfiguracoesPermissoesLeads />} />
                   <Route path="leads" element={<ConfiguracoesPermissoesLeads />} />
                   <Route path="reunioes" element={<ConfiguracoesPermissoesReunioes />} />
+                  <Route path="admin" element={<AdminPermissoes />} />
                 </Route>
               </Route>
             </Route>
