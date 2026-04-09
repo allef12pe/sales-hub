@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import SubviewHeader from "@/components/configuracoes/SubviewHeader";
@@ -11,23 +11,67 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useSegmentos, Segmento } from "@/hooks/useAdminData";
-import { useAdminMutations } from "@/hooks/useAdminCrud";
+import { useAdminMutations, useEntidadeAtributos, useSegmentoDetalhes, SegmentoGrupo } from "@/hooks/useAdminCrud";
+import SegmentoConditionBuilder from "@/components/configuracoes/SegmentoConditionBuilder";
 import { toast } from "sonner";
 
 export default function AdminSegmentos() {
   const navigate = useNavigate();
   const { data: segmentos = [], isLoading } = useSegmentos();
-  const { upsertSegmento, deleteSegmento } = useAdminMutations();
+  const { upsertSegmentoCompleto, deleteSegmento } = useAdminMutations();
   const [editing, setEditing] = useState<Segmento | null>(null);
   const [deleting, setDeleting] = useState<Segmento | null>(null);
   const [form, setForm] = useState({ nome: "", descricao: "", entidade_tipo: "lead", ativo: true });
+  const [grupos, setGrupos] = useState<SegmentoGrupo[]>([]);
+  const [loadingDetalhes, setLoadingDetalhes] = useState(false);
 
-  const openNew = () => { setForm({ nome: "", descricao: "", entidade_tipo: "lead", ativo: true }); setEditing({ id: 0, nome: "", descricao: null, entidade_tipo: "lead", ativo: true }); };
-  const openEdit = (s: Segmento) => { setForm({ nome: s.nome, descricao: s.descricao ?? "", entidade_tipo: s.entidade_tipo, ativo: s.ativo }); setEditing(s); };
+  // Fetch atributos for selected entity type
+  const { data: atributos = [] } = useEntidadeAtributos(form.entidade_tipo);
+
+  // Fetch detalhes when editing existing segment
+  const { data: detalhes, isFetching: fetchingDetalhes } = useSegmentoDetalhes(
+    editing && editing.id > 0 ? editing.id : null
+  );
+
+  // Load detalhes into form when available
+  useEffect(() => {
+    if (detalhes && editing && editing.id > 0) {
+      setGrupos(detalhes.grupos || []);
+      setLoadingDetalhes(false);
+    }
+  }, [detalhes, editing]);
+
+  const openNew = () => {
+    setForm({ nome: "", descricao: "", entidade_tipo: "lead", ativo: true });
+    setGrupos([{ ordem: 0, condicoes: [{ atributo_id: 0, operador: "=", valor: "" }] }]);
+    setEditing({ id: 0, nome: "", descricao: null, entidade_tipo: "lead", ativo: true });
+  };
+
+  const openEdit = (s: Segmento) => {
+    setForm({ nome: s.nome, descricao: s.descricao ?? "", entidade_tipo: s.entidade_tipo, ativo: s.ativo });
+    setGrupos([]);
+    setLoadingDetalhes(true);
+    setEditing(s);
+  };
 
   const handleSave = async () => {
     if (!form.nome.trim()) { toast.error("Nome obrigatório"); return; }
-    await upsertSegmento({ p_id: editing?.id || undefined, p_nome: form.nome, p_descricao: form.descricao, p_entidade_tipo: form.entidade_tipo, p_ativo: form.ativo });
+    // Filter out empty conditions
+    const cleanGrupos = grupos
+      .map(g => ({
+        ...g,
+        condicoes: g.condicoes.filter(c => c.atributo_id > 0),
+      }))
+      .filter(g => g.condicoes.length > 0);
+
+    await upsertSegmentoCompleto({
+      p_id: editing?.id || undefined,
+      p_nome: form.nome,
+      p_descricao: form.descricao,
+      p_entidade_tipo: form.entidade_tipo,
+      p_ativo: form.ativo,
+      p_grupos: cleanGrupos,
+    });
     toast.success("Segmento salvo!");
     setEditing(null);
   };
@@ -71,22 +115,37 @@ export default function AdminSegmentos() {
       </div>
 
       <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing?.id ? "Editar Segmento" : "Novo Segmento"}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <Input placeholder="Nome" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} />
-            <Input placeholder="Descrição" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} />
-            <Select value={form.entidade_tipo} onValueChange={v => setForm(f => ({ ...f, entidade_tipo: v }))}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="lead">Lead</SelectItem>
-                <SelectItem value="reuniao">Reunião</SelectItem>
-                <SelectItem value="won">Won</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="Nome" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} />
+              <Select value={form.entidade_tipo} onValueChange={v => setForm(f => ({ ...f, entidade_tipo: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="lead">Lead</SelectItem>
+                  <SelectItem value="reuniao">Reunião</SelectItem>
+                  <SelectItem value="won">Won</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Input placeholder="Descrição (ex: Leads com faturamento > 50k)" value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} />
             <div className="flex items-center gap-2">
               <Switch checked={form.ativo} onCheckedChange={v => setForm(f => ({ ...f, ativo: v }))} />
               <span className="text-sm">Ativo</span>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-medium mb-2">Condições</h4>
+              {(loadingDetalhes || fetchingDetalhes) ? (
+                <p className="text-sm text-muted-foreground py-4">Carregando condições...</p>
+              ) : (
+                <SegmentoConditionBuilder
+                  grupos={grupos}
+                  atributos={atributos}
+                  onChange={setGrupos}
+                />
+              )}
             </div>
           </div>
           <DialogFooter><Button onClick={handleSave}>Salvar</Button></DialogFooter>

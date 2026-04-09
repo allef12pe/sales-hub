@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
 import SubviewHeader from "@/components/configuracoes/SubviewHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -10,20 +10,110 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useLeadStatuses, useReuniaoStatuses, useAdminMutations, LeadStatus, ReuniaoStatus } from "@/hooks/useAdminCrud";
 import { toast } from "sonner";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+// Sortable row component for Lead Status
+function SortableLeadRow({ s, index, onEdit, onDelete }: {
+  s: LeadStatus; index: number;
+  onEdit: (s: LeadStatus) => void; onDelete: (s: LeadStatus) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: s.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <TableRow ref={setNodeRef} style={style}>
+      <TableCell className="w-12 text-center">
+        <div className="flex items-center gap-1">
+          <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+            <GripVertical className="h-4 w-4" />
+          </button>
+          <span className="text-xs text-muted-foreground font-mono w-4">{index + 1}</span>
+        </div>
+      </TableCell>
+      <TableCell className="font-medium">{s.status}</TableCell>
+      <TableCell className="flex gap-1">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(s)}><Pencil className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(s)}><Trash2 className="h-3.5 w-3.5" /></Button>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+// Sortable row component for Reunião Status
+function SortableReuniaoRow({ s, index, onEdit, onDelete }: {
+  s: ReuniaoStatus; index: number;
+  onEdit: (s: ReuniaoStatus) => void; onDelete: (s: ReuniaoStatus) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: s.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <TableRow ref={setNodeRef} style={style}>
+      <TableCell className="w-12 text-center">
+        <div className="flex items-center gap-1">
+          <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+            <GripVertical className="h-4 w-4" />
+          </button>
+          <span className="text-xs text-muted-foreground font-mono w-4">{index + 1}</span>
+        </div>
+      </TableCell>
+      <TableCell className="font-medium">{s.label}</TableCell>
+      <TableCell className="flex gap-1">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(s)}><Pencil className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(s)}><Trash2 className="h-3.5 w-3.5" /></Button>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 function LeadStatusTab() {
   const { data: statuses = [], isLoading } = useLeadStatuses();
-  const { upsertLeadStatus, deleteLeadStatus } = useAdminMutations();
+  const { upsertLeadStatus, deleteLeadStatus, reorderLeadStatuses } = useAdminMutations();
   const [editing, setEditing] = useState<LeadStatus | null>(null);
   const [deleting, setDeleting] = useState<LeadStatus | null>(null);
-  const [form, setForm] = useState({ status: "", ordem: 0 });
+  const [form, setForm] = useState({ status: "" });
+  const [items, setItems] = useState<LeadStatus[]>([]);
 
-  const openNew = () => { setForm({ status: "", ordem: statuses.length }); setEditing({ id: 0, status: "", ordem: 0 }); };
-  const openEdit = (s: LeadStatus) => { setForm({ status: s.status, ordem: s.ordem }); setEditing(s); };
+  const sortedItems = useMemo(() => {
+    const sorted = [...statuses].sort((a, b) => a.ordem - b.ordem);
+    if (items.length === 0 && sorted.length > 0) setItems(sorted);
+    return items.length > 0 ? items : sorted;
+  }, [statuses]);
+
+  // Keep items in sync when statuses change
+  useMemo(() => {
+    if (statuses.length > 0) {
+      setItems([...statuses].sort((a, b) => a.ordem - b.ordem));
+    }
+  }, [statuses]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const openNew = () => { setForm({ status: "" }); setEditing({ id: 0, status: "", ordem: 0 }); };
+  const openEdit = (s: LeadStatus) => { setForm({ status: s.status }); setEditing(s); };
 
   const handleSave = async () => {
     if (!form.status.trim()) { toast.error("Nome obrigatório"); return; }
-    await upsertLeadStatus({ p_id: editing?.id || undefined, p_status: form.status, p_ordem: form.ordem });
+    await upsertLeadStatus({ p_id: editing?.id || undefined, p_status: form.status, p_ordem: editing?.id ? editing.ordem : sortedItems.length + 1 });
     toast.success("Status salvo!");
     setEditing(null);
   };
@@ -32,36 +122,48 @@ function LeadStatusTab() {
     if (deleting) { await deleteLeadStatus(deleting.id); toast.success("Status excluído!"); setDeleting(null); }
   };
 
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = sortedItems.findIndex(i => i.id === active.id);
+    const newIndex = sortedItems.findIndex(i => i.id === over.id);
+    const newItems = arrayMove(sortedItems, oldIndex, newIndex);
+    setItems(newItems);
+    await reorderLeadStatuses(newItems.map(i => i.id));
+  };
+
   return (
     <>
       <div className="flex justify-end mb-3">
         <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
-        <Table>
-          <TableHeader><TableRow><TableHead>Status</TableHead><TableHead className="w-24">Ordem</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
-          <TableBody>
-            {statuses.length === 0 ? (
-              <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell></TableRow>
-            ) : statuses.map(s => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium">{s.status}</TableCell>
-                <TableCell>{s.ordem}</TableCell>
-                <TableCell className="flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-3.5 w-3.5" /></Button>
-                </TableCell>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12">#</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-24" />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              <SortableContext items={sortedItems.map(s => s.id)} strategy={verticalListSortingStrategy}>
+                {sortedItems.length === 0 ? (
+                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell></TableRow>
+                ) : sortedItems.map((s, i) => (
+                  <SortableLeadRow key={s.id} s={s} index={i} onEdit={openEdit} onDelete={setDeleting} />
+                ))}
+              </SortableContext>
+            </TableBody>
+          </Table>
+        </DndContext>
       )}
       <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{editing?.id ? "Editar Status" : "Novo Status"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Nome do status" value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} />
-            <Input type="number" placeholder="Ordem" value={form.ordem} onChange={e => setForm(f => ({ ...f, ordem: Number(e.target.value) }))} />
+            <Input placeholder="Nome do status" value={form.status} onChange={e => setForm({ status: e.target.value })} />
           </div>
           <DialogFooter><Button onClick={handleSave}>Salvar</Button></DialogFooter>
         </DialogContent>
@@ -78,23 +180,50 @@ function LeadStatusTab() {
 
 function ReuniaoStatusTab() {
   const { data: statuses = [], isLoading } = useReuniaoStatuses();
-  const { upsertReuniaoStatus, deleteReuniaoStatus } = useAdminMutations();
+  const { upsertReuniaoStatus, deleteReuniaoStatus, reorderReuniaoStatuses } = useAdminMutations();
   const [editing, setEditing] = useState<(ReuniaoStatus & { isNew?: boolean }) | null>(null);
   const [deleting, setDeleting] = useState<ReuniaoStatus | null>(null);
-  const [form, setForm] = useState({ chave: "", label: "", ordem: 0 });
+  const [form, setForm] = useState({ label: "" });
+  const [items, setItems] = useState<ReuniaoStatus[]>([]);
 
-  const openNew = () => { setForm({ chave: "", label: "", ordem: statuses.length }); setEditing({ chave: "", label: "", ordem: 0, isNew: true }); };
-  const openEdit = (s: ReuniaoStatus) => { setForm({ chave: s.chave, label: s.label, ordem: s.ordem }); setEditing(s); };
+  const sortedItems = useMemo(() => {
+    const sorted = [...statuses].sort((a, b) => a.ordem - b.ordem);
+    return items.length > 0 ? items : sorted;
+  }, [statuses]);
+
+  useMemo(() => {
+    if (statuses.length > 0) {
+      setItems([...statuses].sort((a, b) => a.ordem - b.ordem));
+    }
+  }, [statuses]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const openNew = () => { setForm({ label: "" }); setEditing({ id: 0, label: "", ordem: 0, isNew: true }); };
+  const openEdit = (s: ReuniaoStatus) => { setForm({ label: s.label }); setEditing(s); };
 
   const handleSave = async () => {
-    if (!form.chave.trim() || !form.label.trim()) { toast.error("Chave e nome obrigatórios"); return; }
-    await upsertReuniaoStatus({ p_chave: form.chave, p_label: form.label, p_ordem: form.ordem, p_is_new: !!(editing as any)?.isNew });
+    if (!form.label.trim()) { toast.error("Nome obrigatório"); return; }
+    await upsertReuniaoStatus({ p_id: editing?.id || undefined, p_label: form.label, p_ordem: editing?.id ? editing.ordem : sortedItems.length + 1 });
     toast.success("Status salvo!");
     setEditing(null);
   };
 
   const handleDelete = async () => {
-    if (deleting) { await deleteReuniaoStatus(deleting.chave); toast.success("Status excluído!"); setDeleting(null); }
+    if (deleting) { await deleteReuniaoStatus(deleting.id); toast.success("Status excluído!"); setDeleting(null); }
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = sortedItems.findIndex(i => i.id === active.id);
+    const newIndex = sortedItems.findIndex(i => i.id === over.id);
+    const newItems = arrayMove(sortedItems, oldIndex, newIndex);
+    setItems(newItems);
+    await reorderReuniaoStatuses(newItems.map(i => i.id));
   };
 
   return (
@@ -103,32 +232,32 @@ function ReuniaoStatusTab() {
         <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
-        <Table>
-          <TableHeader><TableRow><TableHead>Chave</TableHead><TableHead>Label</TableHead><TableHead className="w-24">Ordem</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
-          <TableBody>
-            {statuses.length === 0 ? (
-              <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell></TableRow>
-            ) : statuses.map(s => (
-              <TableRow key={s.chave}>
-                <TableCell className="font-mono text-xs">{s.chave}</TableCell>
-                <TableCell className="font-medium">{s.label}</TableCell>
-                <TableCell>{s.ordem}</TableCell>
-                <TableCell className="flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-3.5 w-3.5" /></Button>
-                </TableCell>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12">#</TableHead>
+                <TableHead>Label</TableHead>
+                <TableHead className="w-24" />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              <SortableContext items={sortedItems.map(s => s.id)} strategy={verticalListSortingStrategy}>
+                {sortedItems.length === 0 ? (
+                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell></TableRow>
+                ) : sortedItems.map((s, i) => (
+                  <SortableReuniaoRow key={s.id} s={s} index={i} onEdit={openEdit} onDelete={setDeleting} />
+                ))}
+              </SortableContext>
+            </TableBody>
+          </Table>
+        </DndContext>
       )}
       <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{(editing as any)?.isNew ? "Novo Status" : "Editar Status"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Chave (ex: agendada)" value={form.chave} onChange={e => setForm(f => ({ ...f, chave: e.target.value }))} disabled={!(editing as any)?.isNew} />
-            <Input placeholder="Label (ex: Agendada)" value={form.label} onChange={e => setForm(f => ({ ...f, label: e.target.value }))} />
-            <Input type="number" placeholder="Ordem" value={form.ordem} onChange={e => setForm(f => ({ ...f, ordem: Number(e.target.value) }))} />
+            <Input placeholder="Label (ex: Agendada)" value={form.label} onChange={e => setForm({ label: e.target.value })} />
           </div>
           <DialogFooter><Button onClick={handleSave}>Salvar</Button></DialogFooter>
         </DialogContent>

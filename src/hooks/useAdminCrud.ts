@@ -17,8 +17,8 @@ export function useLeadStatuses() {
   });
 }
 
-// Reuniao statuses
-export interface ReuniaoStatus { chave: string; label: string; ordem: number; }
+// Reuniao statuses (uses id, not chave)
+export interface ReuniaoStatus { id: number; label: string; ordem: number; }
 
 export function useReuniaoStatuses() {
   return useQuery({
@@ -31,6 +31,80 @@ export function useReuniaoStatuses() {
     staleTime: 5 * 60 * 1000,
   });
 }
+
+// Entidade atributos for segmentation
+export interface EntidadeAtributo {
+  id: number;
+  code: string;
+  label: string;
+  dado_tipo: string;
+  operadores: string[];
+}
+
+export function useEntidadeAtributos(entidadeTipo: string) {
+  return useQuery({
+    queryKey: ["entidade-atributos", entidadeTipo],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_entidade_atributos" as any, { p_entidade_tipo: entidadeTipo });
+      if (error) throw error;
+      return (data as unknown as EntidadeAtributo[]) ?? [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+// Segmento detalhes
+export interface SegmentoCondicao {
+  id?: number;
+  atributo_id: number;
+  operador: string;
+  valor: string;
+}
+
+export interface SegmentoGrupo {
+  id?: number;
+  ordem: number;
+  condicoes: SegmentoCondicao[];
+}
+
+export interface SegmentoDetalhes {
+  id: number;
+  nome: string;
+  descricao: string;
+  entidade_tipo: string;
+  ativo: boolean;
+  grupos: SegmentoGrupo[];
+}
+
+export function useSegmentoDetalhes(id: number | null) {
+  return useQuery({
+    queryKey: ["segmento-detalhes", id],
+    queryFn: async () => {
+      if (!id) return null;
+      const { data, error } = await supabase.rpc("get_segmento_detalhes" as any, { p_id: id });
+      if (error) throw error;
+      return data as unknown as SegmentoDetalhes | null;
+    },
+    enabled: !!id,
+    staleTime: 0,
+  });
+}
+
+// Operator label map
+export const OPERATOR_LABELS: Record<string, string> = {
+  "=": "Igual a",
+  "!=": "Diferente de",
+  ">": "Maior que",
+  ">=": "Maior ou igual",
+  "<": "Menor que",
+  "<=": "Menor ou igual",
+  "ilike": "Contém",
+  "in": "Está em",
+  "not in": "Não está em",
+  "between": "Entre",
+  "is null": "É vazio",
+  "is not null": "Não é vazio",
+};
 
 // Mutation helpers
 export function useAdminMutations() {
@@ -48,15 +122,27 @@ export function useAdminMutations() {
     qc.invalidateQueries({ queryKey: ["lead-statuses"] });
   };
 
-  const upsertReuniaoStatus = async (p: { p_chave: string; p_label: string; p_ordem: number; p_is_new?: boolean }) => {
-    const { error } = await supabase.rpc("upsert_reuniao_status" as any, { p_chave: p.p_chave, p_label: p.p_label, p_ordem: p.p_ordem, p_is_new: p.p_is_new ?? false });
+  const reorderLeadStatuses = async (ids: number[]) => {
+    const { error } = await supabase.rpc("reorder_lead_statuses" as any, { p_ids: ids });
+    if (error) { toast.error("Erro ao reordenar"); throw error; }
+    qc.invalidateQueries({ queryKey: ["lead-statuses"] });
+  };
+
+  const upsertReuniaoStatus = async (p: { p_id?: number; p_label: string; p_ordem: number }) => {
+    const { error } = await supabase.rpc("upsert_reuniao_status" as any, { p_id: p.p_id ?? null, p_label: p.p_label, p_ordem: p.p_ordem });
     if (error) { toast.error("Erro ao salvar status"); throw error; }
     qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
   };
 
-  const deleteReuniaoStatus = async (chave: string) => {
-    const { error } = await supabase.rpc("delete_reuniao_status" as any, { p_chave: chave });
+  const deleteReuniaoStatus = async (id: number) => {
+    const { error } = await supabase.rpc("delete_reuniao_status" as any, { p_id: id });
     if (error) { toast.error("Erro ao excluir status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
+  };
+
+  const reorderReuniaoStatuses = async (ids: number[]) => {
+    const { error } = await supabase.rpc("reorder_reuniao_statuses" as any, { p_ids: ids });
+    if (error) { toast.error("Erro ao reordenar"); throw error; }
     qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
   };
 
@@ -70,6 +156,25 @@ export function useAdminMutations() {
     const { error } = await supabase.rpc("delete_segmento" as any, { p_id: id });
     if (error) { toast.error("Erro ao excluir segmento"); throw error; }
     qc.invalidateQueries({ queryKey: ["segmentos"] });
+  };
+
+  const upsertSegmentoCompleto = async (p: {
+    p_id?: number; p_nome: string; p_descricao: string;
+    p_entidade_tipo: string; p_ativo: boolean;
+    p_grupos: { ordem: number; condicoes: { atributo_id: number; operador: string; valor: string }[] }[];
+  }) => {
+    const { data, error } = await supabase.rpc("upsert_segmento_completo" as any, {
+      p_id: p.p_id ?? null,
+      p_nome: p.p_nome,
+      p_descricao: p.p_descricao,
+      p_entidade_tipo: p.p_entidade_tipo,
+      p_ativo: p.p_ativo,
+      p_grupos: p.p_grupos,
+    });
+    if (error) { toast.error("Erro ao salvar segmento"); throw error; }
+    qc.invalidateQueries({ queryKey: ["segmentos"] });
+    qc.invalidateQueries({ queryKey: ["segmento-detalhes"] });
+    return data as unknown as number;
   };
 
   const upsertTime = async (p: { p_id?: number; p_nome: string; p_nutshell_id?: number | null }) => {
@@ -105,9 +210,9 @@ export function useAdminMutations() {
   };
 
   return {
-    upsertLeadStatus, deleteLeadStatus,
-    upsertReuniaoStatus, deleteReuniaoStatus,
-    upsertSegmento, deleteSegmento,
+    upsertLeadStatus, deleteLeadStatus, reorderLeadStatuses,
+    upsertReuniaoStatus, deleteReuniaoStatus, reorderReuniaoStatuses,
+    upsertSegmento, deleteSegmento, upsertSegmentoCompleto,
     upsertTime, deleteTime, setTimeMembros,
     upsertUsuario, deleteUsuario,
   };
