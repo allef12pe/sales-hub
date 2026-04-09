@@ -317,6 +317,17 @@ function IconRail({
 
       {/* Footer */}
       <Separator className="w-8 mb-2" />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={() => onSectionClick("configuracoes")}
+            className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+          >
+            <Settings className="h-5 w-5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">Configurações</TooltipContent>
+      </Tooltip>
       <Popover>
         <PopoverTrigger asChild>
           <button className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors">
