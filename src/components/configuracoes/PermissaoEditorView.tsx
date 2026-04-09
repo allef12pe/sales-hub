@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, ArrowLeft, Minus } from "lucide-react";
+import { Search, ArrowLeft, Minus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAllUsuarios, useTimes, useRoles, useSegmentos } from "@/hooks/useAdminData";
+import { useAllUsuarios, useTimes, useRoles, useSegmentos, useTimeMembros } from "@/hooks/useAdminData";
 import { usePermissoesByType, PermissaoRecord } from "@/hooks/usePermissoesByType";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +26,7 @@ interface UserPermState {
   times: number[];
   roles: number[];
   usuarios: number[];
+  selectedTimeId?: number; // for padrao_time with multiple teams
 }
 
 const DEFAULT_STATE: UserPermState = { enabled: false, tipo: "proprio", segmentos: [], times: [], roles: [], usuarios: [] };
@@ -41,6 +42,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   const { data: timesList = [] } = useTimes();
   const { data: rolesList = [] } = useRoles();
   const { data: segmentos = [] } = useSegmentos();
+  const { data: timeMembros = [] } = useTimeMembros();
   const { data: existingPerms = [], isLoading: permsLoading } = usePermissoesByType(permissao);
   const queryClient = useQueryClient();
 
@@ -54,6 +56,16 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   const [bulkOpen, setBulkOpen] = useState(false);
   const [customModal, setCustomModal] = useState<{ userId: number } | null>(null);
 
+  // Build user-to-teams map
+  const userTeamsMap = useMemo(() => {
+    const map: Record<number, number[]> = {};
+    timeMembros.forEach(tm => {
+      if (!map[tm.usuario_id]) map[tm.usuario_id] = [];
+      map[tm.usuario_id].push(tm.time_id);
+    });
+    return map;
+  }, [timeMembros]);
+
   // Hydrate
   useEffect(() => {
     if (permsLoading || hydrated) return;
@@ -63,17 +75,36 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
         state[p.usuario_id] = { enabled: true, tipo: "proprio", segmentos: [], times: [], roles: [], usuarios: [] };
       }
       if (p.escopo === "all") state[p.usuario_id].tipo = "todos";
+      if (p.escopo === "role" && p.role_id) {
+        // Check if it's their own role (padrao_funcao) vs personalizado
+        const user = usuarios.find(u => u.id === p.usuario_id);
+        if (user && p.role_id === user.role_id) {
+          state[p.usuario_id].tipo = "padrao_funcao";
+        } else {
+          state[p.usuario_id].roles.push(p.role_id);
+        }
+      }
+      if (p.escopo === "time" && p.time_id) {
+        // Check if it's padrao_time (single time matching user's team)
+        const userTeams = userTeamsMap[p.usuario_id] ?? [];
+        if (userTeams.includes(p.time_id) && !state[p.usuario_id].times.length) {
+          state[p.usuario_id].tipo = "padrao_time";
+          state[p.usuario_id].selectedTimeId = p.time_id;
+        } else {
+          state[p.usuario_id].times.push(p.time_id);
+        }
+      }
       if (p.segmento_id) state[p.usuario_id].segmentos.push(p.segmento_id);
-      if (p.time_id) state[p.usuario_id].times.push(p.time_id);
-      if (p.role_id) state[p.usuario_id].roles.push(p.role_id);
     });
-    // Infer tipo
-    Object.values(state).forEach(s => {
-      if (s.tipo !== "todos") s.tipo = inferTipo(s);
+    // Infer tipo for those not yet set
+    Object.entries(state).forEach(([, s]) => {
+      if (s.tipo !== "todos" && s.tipo !== "padrao_funcao" && s.tipo !== "padrao_time") {
+        s.tipo = inferTipo(s);
+      }
     });
     setUserPerms(state);
     setHydrated(true);
-  }, [permsLoading, existingPerms, hydrated]);
+  }, [permsLoading, existingPerms, hydrated, usuarios, userTeamsMap]);
 
   const activeUsuarios = useMemo(() => usuarios.filter(u => u.ativo), [usuarios]);
 
@@ -84,8 +115,13 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
       list = list.filter(u => u.nome.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     }
     if (filterRole !== "all") list = list.filter(u => u.role_id === Number(filterRole));
+    if (filterTime !== "all") {
+      const timeId = Number(filterTime);
+      const usersInTime = new Set(timeMembros.filter(tm => tm.time_id === timeId).map(tm => tm.usuario_id));
+      list = list.filter(u => usersInTime.has(u.id));
+    }
     return list;
-  }, [activeUsuarios, search, filterRole]);
+  }, [activeUsuarios, search, filterRole, filterTime, timeMembros]);
 
   const getState = useCallback((id: number): UserPermState => userPerms[id] ?? DEFAULT_STATE, [userPerms]);
 
@@ -94,7 +130,6 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   };
 
   // Selection
-  const filteredIds = useMemo(() => new Set(filteredUsuarios.map(u => u.id)), [filteredUsuarios]);
   const allFilteredSelected = filteredUsuarios.length > 0 && filteredUsuarios.every(u => selectedIds.has(u.id));
   const someFilteredSelected = filteredUsuarios.some(u => selectedIds.has(u.id));
 
@@ -124,20 +159,40 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
       setCustomModal({ userId });
       return;
     }
+    if (tipo === "padrao_time") {
+      const userTeams = userTeamsMap[userId] ?? [];
+      if (userTeams.length === 0) {
+        // Fallback to padrao_funcao
+        toast.info("Usuário não pertence a nenhum time. Aplicando padrão da função.");
+        updateUser(userId, { enabled: true, tipo: "padrao_funcao", segmentos: [], times: [], roles: [], usuarios: [] });
+        return;
+      }
+      updateUser(userId, { enabled: true, tipo, segmentos: [], times: [], roles: [], usuarios: [], selectedTimeId: userTeams[0] });
+      return;
+    }
     updateUser(userId, { enabled: true, tipo, segmentos: [], times: [], roles: [], usuarios: [] });
   };
 
   // Bulk apply
   const handleBulkApply = (enabled: boolean, tipo: PermTipo) => {
     if (tipo === "personalizado") {
-      // For bulk personalizado, open custom modal is complex - apply as proprio for now
       toast.info("Para permissões personalizadas em massa, edite individualmente.");
       return;
     }
     setUserPerms(prev => {
       const next = { ...prev };
       selectedIds.forEach(id => {
-        next[id] = { ...(next[id] ?? DEFAULT_STATE), enabled, tipo, segmentos: [], times: [], roles: [], usuarios: [] };
+        if (tipo === "padrao_time") {
+          const userTeams = userTeamsMap[id] ?? [];
+          if (userTeams.length === 0) {
+            // fallback to padrao_funcao
+            next[id] = { ...(next[id] ?? DEFAULT_STATE), enabled, tipo: "padrao_funcao", segmentos: [], times: [], roles: [], usuarios: [] };
+          } else {
+            next[id] = { ...(next[id] ?? DEFAULT_STATE), enabled, tipo, segmentos: [], times: [], roles: [], usuarios: [], selectedTimeId: userTeams[0] };
+          }
+        } else {
+          next[id] = { ...(next[id] ?? DEFAULT_STATE), enabled, tipo, segmentos: [], times: [], roles: [], usuarios: [] };
+        }
       });
       return next;
     });
@@ -180,8 +235,17 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
         switch (state.tipo) {
           case "proprio": desired.push({ escopo: "proprio" }); break;
           case "todos": desired.push({ escopo: "all" }); break;
-          case "padrao_funcao": desired.push({ role_id: user?.role_id, escopo: "role" }); break;
-          case "padrao_time": desired.push({ escopo: "time" }); break;
+          case "padrao_funcao": desired.push({ role_id: user?.role_id ?? undefined, escopo: "role" }); break;
+          case "padrao_time": {
+            const timeId = state.selectedTimeId ?? (userTeamsMap[userId]?.[0]);
+            if (timeId) {
+              desired.push({ time_id: timeId, escopo: "time" });
+            } else {
+              // fallback
+              desired.push({ role_id: user?.role_id ?? undefined, escopo: "role" });
+            }
+            break;
+          }
           case "personalizado":
             state.segmentos.forEach(id => desired.push({ segmento_id: id, escopo: "segmento" }));
             state.times.forEach(id => desired.push({ time_id: id, escopo: "time" }));
@@ -240,16 +304,6 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   const activeSegmentos = segmentos.filter(s => s.ativo);
   const customState = customModal ? getState(customModal.userId) : null;
 
-  const permTipoLabel = (tipo: PermTipo) => {
-    switch (tipo) {
-      case "proprio": return "Próprio";
-      case "padrao_funcao": return "Padrão da função";
-      case "padrao_time": return "Padrão do time";
-      case "todos": return "Todos";
-      case "personalizado": return "Personalizado";
-    }
-  };
-
   return (
     <div className="flex flex-col h-full">
       {/* Fixed header */}
@@ -298,7 +352,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
 
       {/* Table header */}
       <div className="sticky top-[104px] z-[9] bg-background border-b border-border">
-        <div className="grid grid-cols-[40px_40px_1fr_180px] items-center gap-2 px-2 py-2 text-xs font-medium text-muted-foreground">
+        <div className="grid grid-cols-[40px_40px_1fr_220px] items-center gap-2 px-2 py-2 text-xs font-medium text-muted-foreground">
           <div className="flex items-center justify-center">
             {someFilteredSelected && !allFilteredSelected ? (
               <button onClick={toggleSelectAll} className="h-4 w-4 rounded-sm border border-primary bg-primary flex items-center justify-center">
@@ -322,8 +376,10 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
           <p className="text-sm text-muted-foreground text-center py-8">Nenhum usuário encontrado.</p>
         ) : filteredUsuarios.map(u => {
           const state = getState(u.id);
+          const userTeams = userTeamsMap[u.id] ?? [];
+          const hasTeams = userTeams.length > 0;
           return (
-            <div key={u.id} className="grid grid-cols-[40px_40px_1fr_180px] items-center gap-2 px-2 py-2.5 border-b border-border/50 hover:bg-muted/30">
+            <div key={u.id} className="grid grid-cols-[40px_40px_1fr_220px] items-center gap-2 px-2 py-2.5 border-b border-border/50 hover:bg-muted/30">
               <div className="flex items-center justify-center">
                 <Checkbox checked={selectedIds.has(u.id)} onCheckedChange={() => toggleSelect(u.id)} />
               </div>
@@ -334,18 +390,47 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
                 <p className="text-sm font-medium truncate">{u.nome}</p>
                 <p className="text-xs text-muted-foreground truncate">{u.role_nome}</p>
               </div>
-              <div>
+              <div className="flex items-center gap-1">
                 {state.enabled ? (
-                  <Select value={state.tipo} onValueChange={v => handleTipoChange(u.id, v as PermTipo)}>
-                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="proprio">Próprio</SelectItem>
-                      <SelectItem value="padrao_funcao">Padrão da função</SelectItem>
-                      <SelectItem value="padrao_time">Padrão do time</SelectItem>
-                      <SelectItem value="todos">Todos</SelectItem>
-                      <SelectItem value="personalizado">Personalizado</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <>
+                    <Select value={state.tipo} onValueChange={v => handleTipoChange(u.id, v as PermTipo)}>
+                      <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="proprio">Próprio</SelectItem>
+                        <SelectItem value="padrao_funcao">Padrão da função</SelectItem>
+                        <SelectItem value="padrao_time" disabled={!hasTeams}>
+                          Padrão do time{!hasTeams ? " (sem time)" : ""}
+                        </SelectItem>
+                        <SelectItem value="todos">Todos</SelectItem>
+                        <SelectItem value="personalizado">Personalizado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {state.tipo === "personalizado" && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
+                        onClick={() => setCustomModal({ userId: u.id })}
+                        title="Editar permissão personalizada"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    {state.tipo === "padrao_time" && userTeams.length > 1 && (
+                      <Select
+                        value={String(state.selectedTimeId ?? userTeams[0])}
+                        onValueChange={v => updateUser(u.id, { selectedTimeId: Number(v) })}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-28"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {userTeams.map(tid => {
+                            const t = timesList.find(t => t.id === tid);
+                            return <SelectItem key={tid} value={String(tid)}>{t?.nome ?? `Time ${tid}`}</SelectItem>;
+                          })}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </>
                 ) : (
                   <span className="text-xs text-muted-foreground">—</span>
                 )}
