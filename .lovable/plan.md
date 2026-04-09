@@ -1,133 +1,52 @@
+# Plano: Corrigir filtro por time, edição de personalizado, padrão do time e perfil
 
+## Problemas identificados
 
-# Plano: Refatorar Editor de Permissões
-
-## Resumo das mudanças
-
-Refatorar completamente o `PermissaoEditorView` e `PermissaoSection` para implementar: barra fixa com botões de ação, lista rolável, seleção de usuários com checkbox, seletor de tipo de permissão por usuário, ação em massa e cards clicáveis.
-
----
-
-## 1. PermissaoSection — Card clicável sem Switch/botão
-
-Remover o `Switch` e o botão "Editar Permissões". O card inteiro passa a ser clicável (cursor pointer, hover state) e chama `onEditPermissions` ao clicar.
-
-**Arquivo:** `src/components/configuracoes/PermissaoSection.tsx`
+1. **Filtro por time não funciona**: O `filteredUsuarios` não filtra por `filterTime` porque `Usuario` não tem `time_id`. A relação usuario-time está em `analytics.time_membros`. Precisamos buscar essa relação.
+2. **Editar permissão personalizada existente**: Quando o tipo já é "personalizado", clicar no Select abre o modal mas o `PermissaoCustomModal` usa `useState(initialRoles)` que só inicializa uma vez (não atualiza ao reabrir).
+3. **Padrão do time com seleção de time**: Ao selecionar "Padrão do time", precisa mostrar um sub-seletor com os times do usuário. Se não tem times, desabilitar a opção e fazer fallback para "Padrão da função".
+4. **Permissões no perfil em tags**: Estão como `Badge`, precisam ser formatadas em lista legível.
 
 ---
 
-## 2. PermissaoEditorView — Reestruturação completa
+## Mudanças
 
-**Arquivo:** `src/components/configuracoes/PermissaoEditorView.tsx`
+### 1. Buscar membros de times — nova RPC + hook
 
-### Layout geral
-```text
-┌─ Barra fixa (sticky top) ──────────────────────────┐
-│ [←] Título            [Ação em massa] [Cancelar] [Salvar] │
-│ [🔍 Busca]  [Função ▼]  [Time ▼]                         │
-├─ Cabeçalho da tabela (sticky abaixo) ──────────────┤
-│ [☐ Selecionar] │ Usuários │ Permissão              │
-├─ Lista rolável ────────────────────────────────────┤
-│ [☐] João Silva  SDR     [Próprio ▼]               │
-│ [☑] Maria Costa Closer  [Padrão da função ▼]      │
-│ ...                                                 │
-└─────────────────────────────────────────────────────┘
-```
+Criar RPC `get_time_membros()` que retorna `(usuario_id, time_id)` da tabela `analytics.time_membros`. Adicionar ao `useAdminData.ts` um hook `useTimeMembros()`.
 
-### Estado por usuário (novo modelo)
-```typescript
-type PermTipo = "proprio" | "padrao_funcao" | "padrao_time" | "todos" | "personalizado";
+### 2. Filtro por time no `PermissaoEditorView`
 
-interface UserPermState {
-  enabled: boolean;
-  tipo: PermTipo;
-  // Só usado quando tipo === "personalizado"
-  segmentos: number[];
-  times: number[];
-  roles: number[];
-  usuarios: number[];  // novo: usuários-alvo
-}
-```
+Usar os dados de `time_membros` para filtrar: se `filterTime !== "all"`, manter apenas usuários que tenham uma entrada em `time_membros` com aquele `time_id`.
 
-### Seleção de usuários (checkbox)
-- Novo estado `selectedUserIds: Set<number>`
-- Checkbox "Selecionar todos" no cabeçalho:
-  - Se todos os filtrados estão selecionados → checked
-  - Se apenas alguns estão selecionados → mostrar ícone `-` (Minus) indicando seleção parcial
-  - Ao clicar: se todos selecionados → desseleciona todos filtrados; senão → seleciona todos filtrados
-  - Se filtro muda, seleções anteriores permanecem
-- Cada linha tem um `Checkbox` individual
+### 3. Botão "Editar" ao lado do seletor quando tipo é "personalizado"
 
-### Botão "Ação em massa"
-- Habilitado apenas quando `selectedUserIds.size > 0`
-- Ao clicar abre um `Dialog` com:
-  - Switch ativar/desativar (aplica `enabled` a todos selecionados)
-  - Seletor de tipo de permissão (mesmo dropdown dos usuários individuais)
-  - Botão "Aplicar" que modifica o `userPerms` de todos os selecionados
+Na coluna "Permissão", quando `state.tipo === "personalizado"`, exibir um botão de edição (ícone de lápis) ao lado do Select que abre o `PermissaoCustomModal`.
 
-### Seletor de permissão por usuário (coluna "Permissão")
-- Um `Select` com as opções:
-  - **Próprio** → escopo "proprio"
-  - **Padrão da função** → escopo "role" (usa o role_id do próprio usuário)
-  - **Padrão do time** → escopo "time" (usa o time_id do próprio usuário)  
-  - **Todos** → escopo "all"
-  - **Personalizado** → abre modal de edição granular
+### 4. `PermissaoCustomModal` — sincronizar estado com props
 
-### Barra fixa
-- Botões Cancelar e Salvar movidos do footer para a barra fixa
-- Botão "Ação em massa" ao lado, desabilitado se nenhum selecionado
-- Remover "Ativar todos" / "Desativar todos"
+Usar `useEffect` para re-sincronizar `selRoles`, `selTimes`, etc. quando `initialRoles`/`initialTimes` mudarem (ou quando o modal abrir).
 
-### Footer
-- Remover completamente (botões agora na barra fixa)
+### 5. "Padrão do time" — sub-seletor e disable
 
----
+- Modificar o seletor de permissão para desabilitar "Padrão do time" se o usuário não pertence a nenhum time (via `time_membros`).
+- Quando selecionado, se o usuário pertence a múltiplos times, mostrar um sub-seletor para escolher qual time.
+- Se o usuário estava em "Padrão do time" mas perde o time, fazer fallback automático para "Padrão da função".
+- Armazenar o `time_id` selecionado no estado do usuário para persistência.
 
-## 3. Modal "Personalizado" — novo componente
+### 6. Perfil — formatar permissões
 
-**Arquivo:** `src/components/configuracoes/PermissaoCustomModal.tsx`
-
-Um `Dialog` que abre ao selecionar "Personalizado" no seletor de permissão. Contém `Tabs` com 4 abas:
-
-- **Funções** — lista de roles com checkboxes
-- **Times** — lista de times com checkboxes
-- **Segmentos** — lista de segmentos com checkboxes
-- **Usuários** — lista de usuários com checkboxes (multi-select)
-
-Ao confirmar, atualiza o `UserPermState` do usuário com os IDs selecionados.
-
----
-
-## 4. Modal "Ação em Massa" — novo componente
-
-**Arquivo:** `src/components/configuracoes/AcaoMassaModal.tsx`
-
-`Dialog` com:
-- Switch ativar/desativar
-- Seletor de tipo de permissão (mesmo que o individual, incluindo "Personalizado" que abre nested modal)
-- Botão "Aplicar a X usuários"
-
----
-
-## 5. Persistência (handleSave)
-
-A lógica de diff existente será adaptada para o novo modelo de `tipo`:
-- `proprio` → insere com escopo "proprio"
-- `padrao_funcao` → insere com escopo "role" e `role_id` do usuário
-- `padrao_time` → insere com escopo "time" e `time_id` do usuário
-- `todos` → insere com escopo "all"
-- `personalizado` → insere N linhas (uma por segmento/time/role/usuario selecionado)
+Substituir os `Badge` por uma lista formatada com nome da permissão legível (traduzido) e escopo, em formato de tabela ou lista com ícones.
 
 ---
 
 ## Arquivos a criar/modificar
 
-| Arquivo | Ação |
-|---------|------|
-| `src/components/configuracoes/PermissaoSection.tsx` | Remover Switch e botão, card clicável |
-| `src/components/configuracoes/PermissaoEditorView.tsx` | Refatorar completo: barra fixa, checkboxes, seletor de permissão |
-| `src/components/configuracoes/PermissaoCustomModal.tsx` | Criar — modal com tabs para edição granular |
-| `src/components/configuracoes/AcaoMassaModal.tsx` | Criar — modal de ação em massa |
-| `src/pages/ConfiguracoesPermissoesLeads.tsx` | Ajustar interface do callback (remover title do handleEdit se necessário) |
-| `src/pages/ConfiguracoesPermissoesReunioes.tsx` | Mesmo ajuste |
 
+| Arquivo                                                 | Ação                                                                             |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Migration SQL                                           | Nova RPC `get_time_membros`                                                      |
+| `src/hooks/useAdminData.ts`                             | Adicionar `useTimeMembros` hook + interface `TimeMembro`                         |
+| `src/components/configuracoes/PermissaoEditorView.tsx`  | Filtro por time, botão editar personalizado, sub-seletor padrão do time, disable |
+| `src/components/configuracoes/PermissaoCustomModal.tsx` | Sincronizar estado com `useEffect` ao reabrir                                    |
+| `src/pages/ConfiguracoesPerfil.tsx`                     | Formatar permissões como lista legível                                           |
