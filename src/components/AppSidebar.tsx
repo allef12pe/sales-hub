@@ -571,6 +571,7 @@ export function AppSidebar() {
           onLogout={handleLogout}
           showDashboards={showDashboards}
           isComercialActive={isComercialActive}
+          isConfiguracoesActive={isConfiguracoesActive}
         />
         {showComercialSecondary && (
           <SecondaryPanel
