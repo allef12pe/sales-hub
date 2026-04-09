@@ -126,8 +126,9 @@ export default function Leads() {
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="sticky top-0 z-10 bg-background -mx-4 -mt-4 px-4 pt-4 pb-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 md:pb-4 space-y-4 border-b border-border">
+    <div className="flex flex-col h-full min-h-0 max-w-7xl mx-auto w-full">
+      {/* Fixed header */}
+      <div className="shrink-0 bg-background pb-4 space-y-4 border-b border-border">
         <div>
           <h1 className="text-2xl font-bold">Leads</h1>
           <p className="text-sm text-muted-foreground">Visualize e gerencie os leads do pipeline</p>
@@ -166,20 +167,23 @@ export default function Leads() {
         </Card>
       </div>
 
-      {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
-        </div>
-      ) : sorted.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <UserCircle className="h-12 w-12 mx-auto mb-3 opacity-30" />
-          <p>Nenhum lead encontrado no período selecionado.</p>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sorted.map(l => <LeadCard key={l.id} lead={l} onDetail={setSelectedLead} />)}
-        </div>
-      )}
+      {/* Scrollable content */}
+      <div className="flex-1 min-h-0 overflow-y-auto pt-4">
+        {isLoading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <UserCircle className="h-12 w-12 mx-auto mb-3 opacity-30" />
+            <p>Nenhum lead encontrado no período selecionado.</p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sorted.map(l => <LeadCard key={l.id} lead={l} onDetail={setSelectedLead} />)}
+          </div>
+        )}
+      </div>
 
       <LeadDetailModal lead={selectedLead} open={!!selectedLead} onClose={() => setSelectedLead(null)} />
     </div>

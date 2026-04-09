@@ -63,7 +63,7 @@ export default function AdminTimes() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -74,7 +74,7 @@ export default function AdminTimes() {
         actions={<Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" /> Novo Time</Button>}
       />
 
-      <div className="flex-1 overflow-y-auto mt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto mt-3">
         {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
           <Table>
             <TableHeader><TableRow><TableHead>Time</TableHead><TableHead>Nutshell ID</TableHead><TableHead>Membros</TableHead><TableHead className="w-24" /></TableRow></TableHeader>

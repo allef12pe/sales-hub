@@ -96,7 +96,6 @@ function LeadStatusTab() {
     return items.length > 0 ? items : sorted;
   }, [statuses]);
 
-  // Keep items in sync when statuses change
   useMemo(() => {
     if (statuses.length > 0) {
       setItems([...statuses].sort((a, b) => a.ordem - b.ordem));
@@ -275,7 +274,7 @@ function ReuniaoStatusTab() {
 export default function AdminFunil() {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -283,7 +282,8 @@ export default function AdminFunil() {
           { label: "Funil" },
         ]}
         onBack={() => navigate("/configuracoes/perfil")}
-      >
+      />
+      <div className="flex-1 min-h-0 overflow-y-auto mt-3">
         <Tabs defaultValue="leads" className="w-full">
           <TabsList>
             <TabsTrigger value="leads">Status de Lead</TabsTrigger>
@@ -292,7 +292,7 @@ export default function AdminFunil() {
           <TabsContent value="leads"><LeadStatusTab /></TabsContent>
           <TabsContent value="reunioes"><ReuniaoStatusTab /></TabsContent>
         </Tabs>
-      </SubviewHeader>
+      </div>
     </div>
   );
 }

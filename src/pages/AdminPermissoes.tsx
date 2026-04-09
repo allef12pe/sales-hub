@@ -21,7 +21,7 @@ export default function AdminPermissoes() {
   const handleEdit = (permissao: string, title: string) => setEditing({ permissao, title });
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -30,7 +30,7 @@ export default function AdminPermissoes() {
         ]}
         onBack={() => navigate("/configuracoes/permissoes")}
       />
-      <div className="space-y-3 mt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 mt-3">
         <PermissaoSection
           title="Quem pode alterar permissões"
           permissao="admin.permissoes"

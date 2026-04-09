@@ -25,15 +25,11 @@ export default function AdminSegmentos() {
   const [grupos, setGrupos] = useState<SegmentoGrupo[]>([]);
   const [loadingDetalhes, setLoadingDetalhes] = useState(false);
 
-  // Fetch atributos for selected entity type
   const { data: atributos = [] } = useEntidadeAtributos(form.entidade_tipo);
-
-  // Fetch detalhes when editing existing segment
   const { data: detalhes, isFetching: fetchingDetalhes } = useSegmentoDetalhes(
     editing && editing.id > 0 ? editing.id : null
   );
 
-  // Load detalhes into form when available
   useEffect(() => {
     if (detalhes && editing && editing.id > 0) {
       setGrupos(detalhes.grupos || []);
@@ -56,7 +52,6 @@ export default function AdminSegmentos() {
 
   const handleSave = async () => {
     if (!form.nome.trim()) { toast.error("Nome obrigatório"); return; }
-    // Filter out empty conditions
     const cleanGrupos = grupos
       .map(g => ({
         ...g,
@@ -81,7 +76,7 @@ export default function AdminSegmentos() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -91,7 +86,7 @@ export default function AdminSegmentos() {
         onBack={() => navigate("/configuracoes/perfil")}
         actions={<Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" /> Novo Segmento</Button>}
       />
-      <div className="flex-1 overflow-y-auto mt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto mt-3">
         {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
           <Table>
             <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Tipo</TableHead><TableHead>Status</TableHead><TableHead className="w-24" /></TableRow></TableHeader>

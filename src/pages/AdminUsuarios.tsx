@@ -42,7 +42,7 @@ export default function AdminUsuarios() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -55,7 +55,7 @@ export default function AdminUsuarios() {
         <Input placeholder="Buscar usuário..." value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm h-9" />
       </SubviewHeader>
 
-      <div className="flex-1 overflow-y-auto mt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto mt-3">
         {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
           <Table>
             <TableHeader><TableRow><TableHead>Usuário</TableHead><TableHead>Função</TableHead><TableHead>Status</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
