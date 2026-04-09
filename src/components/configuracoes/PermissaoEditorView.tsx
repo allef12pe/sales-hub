@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import AcaoMassaModal, { PermTipo } from "./AcaoMassaModal";
 import PermissaoCustomModal from "./PermissaoCustomModal";
 import SubviewHeader from "./SubviewHeader";
-import PermissaoCustomModal from "./PermissaoCustomModal";
 
 interface Props {
   permissao: string;
