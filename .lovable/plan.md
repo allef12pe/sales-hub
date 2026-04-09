@@ -1,92 +1,122 @@
 
 
-# Plano: Seletor completo de escopo + persistência de permissões
+# Plano: Refatorar Editor de Permissões
 
-## Contexto
+## Resumo das mudanças
 
-A tabela `analytics.usuarios_permissoes` suporta diferentes escopos de atribuição:
-- **Escopo** (enum `permissao_escopo`): `all`, `proprio`, `usuario`, `time`, `role`, `segmento`
-- **Relação** (enum `permissao_relacao`): `none`, `creator`, `assignee`, `owner`
-- Colunas opcionais: `usuario_alvo_id`, `time_id`, `role_id`, `segmento_id`
-
-Atualmente o editor só mostra badges de segmentos. Precisa também permitir selecionar **usuários alvo**, **times** e **funções (roles)** como alvos da permissão, e persistir tudo ao salvar.
+Refatorar completamente o `PermissaoEditorView` e `PermissaoSection` para implementar: barra fixa com botões de ação, lista rolável, seleção de usuários com checkbox, seletor de tipo de permissão por usuário, ação em massa e cards clicáveis.
 
 ---
 
-## Mudanças
+## 1. PermissaoSection — Card clicável sem Switch/botão
 
-### 1. Expandir o seletor por usuário no `PermissaoEditorModal`
+Remover o `Switch` e o botão "Editar Permissões". O card inteiro passa a ser clicável (cursor pointer, hover state) e chama `onEditPermissions` ao clicar.
 
-Cada usuário na lista terá, além do Switch, um seletor de escopo com as seguintes opções em badges/chips clicáveis:
+**Arquivo:** `src/components/configuracoes/PermissaoSection.tsx`
 
-- **Segmentos** — multi-select com os segmentos ativos (já existe)
-- **Times** — multi-select com os times disponíveis
-- **Funções** — multi-select com as roles disponíveis
+---
 
-O estado por usuário passa a ser:
+## 2. PermissaoEditorView — Reestruturação completa
+
+**Arquivo:** `src/components/configuracoes/PermissaoEditorView.tsx`
+
+### Layout geral
+```text
+┌─ Barra fixa (sticky top) ──────────────────────────┐
+│ [←] Título            [Ação em massa] [Cancelar] [Salvar] │
+│ [🔍 Busca]  [Função ▼]  [Time ▼]                         │
+├─ Cabeçalho da tabela (sticky abaixo) ──────────────┤
+│ [☐ Selecionar] │ Usuários │ Permissão              │
+├─ Lista rolável ────────────────────────────────────┤
+│ [☐] João Silva  SDR     [Próprio ▼]               │
+│ [☑] Maria Costa Closer  [Padrão da função ▼]      │
+│ ...                                                 │
+└─────────────────────────────────────────────────────┘
+```
+
+### Estado por usuário (novo modelo)
 ```typescript
+type PermTipo = "proprio" | "padrao_funcao" | "padrao_time" | "todos" | "personalizado";
+
 interface UserPermState {
   enabled: boolean;
-  segmentos: number[];  // segmento_ids selecionados
-  times: number[];      // time_ids selecionados
-  roles: number[];      // role_ids selecionados
+  tipo: PermTipo;
+  // Só usado quando tipo === "personalizado"
+  segmentos: number[];
+  times: number[];
+  roles: number[];
+  usuarios: number[];  // novo: usuários-alvo
 }
 ```
 
-Layout visual por usuário:
-```text
-[Switch] João Silva  SDR   | Segmentos: [MQL] [SQL] | Times: [Vendas] | Funções: [SDR]
-```
+### Seleção de usuários (checkbox)
+- Novo estado `selectedUserIds: Set<number>`
+- Checkbox "Selecionar todos" no cabeçalho:
+  - Se todos os filtrados estão selecionados → checked
+  - Se apenas alguns estão selecionados → mostrar ícone `-` (Minus) indicando seleção parcial
+  - Ao clicar: se todos selecionados → desseleciona todos filtrados; senão → seleciona todos filtrados
+  - Se filtro muda, seleções anteriores permanecem
+- Cada linha tem um `Checkbox` individual
 
-Cada grupo (Segmentos, Times, Funções) será uma seção de badges agrupada com um label pequeno.
+### Botão "Ação em massa"
+- Habilitado apenas quando `selectedUserIds.size > 0`
+- Ao clicar abre um `Dialog` com:
+  - Switch ativar/desativar (aplica `enabled` a todos selecionados)
+  - Seletor de tipo de permissão (mesmo dropdown dos usuários individuais)
+  - Botão "Aplicar" que modifica o `userPerms` de todos os selecionados
 
-### 2. Carregar estado atual ao abrir o modal
+### Seletor de permissão por usuário (coluna "Permissão")
+- Um `Select` com as opções:
+  - **Próprio** → escopo "proprio"
+  - **Padrão da função** → escopo "role" (usa o role_id do próprio usuário)
+  - **Padrão do time** → escopo "time" (usa o time_id do próprio usuário)  
+  - **Todos** → escopo "all"
+  - **Personalizado** → abre modal de edição granular
 
-Ao abrir, buscar as permissões existentes para a `permissao` atual via RPC `get_user_permissions` ou query direta. Hidratar o `userPerms` com os registros existentes para que o admin veja o estado real.
+### Barra fixa
+- Botões Cancelar e Salvar movidos do footer para a barra fixa
+- Botão "Ação em massa" ao lado, desabilitado se nenhum selecionado
+- Remover "Ativar todos" / "Desativar todos"
 
-Nova RPC ou query para carregar permissões de todos os usuários para uma permissão específica:
-```sql
--- Pode usar a RPC existente get_user_permissions iterando, ou criar uma nova:
-SELECT usuario_id, segmento_id, time_id, role_id, escopo, relacao_tipo
-FROM analytics.usuarios_permissoes
-WHERE permissao = 'lead.criar';
-```
+### Footer
+- Remover completamente (botões agora na barra fixa)
 
-Criar um novo hook `usePermissoesByPermissao(permissao: string)` que busca essas linhas.
+---
 
-### 3. Persistir ao salvar — lógica de diff
+## 3. Modal "Personalizado" — novo componente
 
-Ao clicar "Salvar alterações":
+**Arquivo:** `src/components/configuracoes/PermissaoCustomModal.tsx`
 
-1. Buscar todas as linhas existentes para a `permissao` atual
-2. Comparar com o estado local (`userPerms`)
-3. Para cada usuário **habilitado**: inserir linhas que não existem (uma por segmento, time ou role selecionado) usando `upsert_usuario_permissao`
-4. Para cada usuário **desabilitado** ou itens removidos: deletar linhas que existiam usando `delete_usuario_permissao`
-5. Se um usuário está habilitado mas sem nenhum segmento/time/role selecionado, inserir uma linha com escopo `proprio` e sem alvos
+Um `Dialog` que abre ao selecionar "Personalizado" no seletor de permissão. Contém `Tabs` com 4 abas:
 
-RPCs existentes que serão usadas:
-- `upsert_usuario_permissao(p_usuario_id, p_permissao, p_escopo, p_relacao_tipo, p_usuario_alvo_id, p_time_id, p_role_id, p_segmento_id)`
-- `delete_usuario_permissao(p_id)`
+- **Funções** — lista de roles com checkboxes
+- **Times** — lista de times com checkboxes
+- **Segmentos** — lista de segmentos com checkboxes
+- **Usuários** — lista de usuários com checkboxes (multi-select)
 
-### 4. Nova RPC para buscar permissões por tipo
+Ao confirmar, atualiza o `UserPermState` do usuário com os IDs selecionados.
 
-Criar migração com função:
-```sql
-CREATE FUNCTION public.get_permissoes_by_type(p_permissao text)
-RETURNS TABLE(id bigint, usuario_id bigint, segmento_id bigint, time_id bigint, role_id bigint, escopo text, relacao_tipo text)
-```
+---
 
-### 5. Novo hook `usePermissoesByType`
+## 4. Modal "Ação em Massa" — novo componente
 
-```typescript
-// src/hooks/usePermissoesByType.ts
-export function usePermissoesByType(permissao: string) {
-  return useQuery({
-    queryKey: ["permissoes-by-type", permissao],
-    queryFn: () => supabase.rpc("get_permissoes_by_type", { p_permissao: permissao })
-  });
-}
-```
+**Arquivo:** `src/components/configuracoes/AcaoMassaModal.tsx`
+
+`Dialog` com:
+- Switch ativar/desativar
+- Seletor de tipo de permissão (mesmo que o individual, incluindo "Personalizado" que abre nested modal)
+- Botão "Aplicar a X usuários"
+
+---
+
+## 5. Persistência (handleSave)
+
+A lógica de diff existente será adaptada para o novo modelo de `tipo`:
+- `proprio` → insere com escopo "proprio"
+- `padrao_funcao` → insere com escopo "role" e `role_id` do usuário
+- `padrao_time` → insere com escopo "time" e `time_id` do usuário
+- `todos` → insere com escopo "all"
+- `personalizado` → insere N linhas (uma por segmento/time/role/usuario selecionado)
 
 ---
 
@@ -94,7 +124,10 @@ export function usePermissoesByType(permissao: string) {
 
 | Arquivo | Ação |
 |---------|------|
-| Migration SQL | Nova RPC `get_permissoes_by_type` |
-| `src/hooks/usePermissoesByType.ts` | Novo hook |
-| `src/components/configuracoes/PermissaoEditorModal.tsx` | Expandir seletor (segmentos + times + roles), carregar estado existente, implementar save com diff |
+| `src/components/configuracoes/PermissaoSection.tsx` | Remover Switch e botão, card clicável |
+| `src/components/configuracoes/PermissaoEditorView.tsx` | Refatorar completo: barra fixa, checkboxes, seletor de permissão |
+| `src/components/configuracoes/PermissaoCustomModal.tsx` | Criar — modal com tabs para edição granular |
+| `src/components/configuracoes/AcaoMassaModal.tsx` | Criar — modal de ação em massa |
+| `src/pages/ConfiguracoesPermissoesLeads.tsx` | Ajustar interface do callback (remover title do handleEdit se necessário) |
+| `src/pages/ConfiguracoesPermissoesReunioes.tsx` | Mesmo ajuste |
 
