@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings } from "lucide-react";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
 import { cn } from "@/lib/utils";
@@ -502,14 +503,17 @@ export function AppSidebar() {
 
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
+  const isConfiguracoesActive = p.startsWith("/configuracoes");
+
+  const { canAdminister } = usePermissoes();
 
   const hasRole = (roles: string[]) =>
     user?.roles.some((r) => roles.includes(r)) ?? false;
   const showDashboards = hasRole(DASHBOARD_ROLES);
   const showClosers = hasRole(CLOSER_ROLES);
 
-  // Auto-open secondary panel when on a comercial route
-  const showSecondary = isComercialActive && showDashboards;
+  const showComercialSecondary = isComercialActive && showDashboards;
+  const showConfiguracoesSecondary = isConfiguracoesActive;
 
   const handleLogout = async () => {
     await logout();
@@ -529,8 +533,8 @@ export function AppSidebar() {
       setActiveSection("leads");
       navigate("/leads");
     } else if (section === "configuracoes") {
-      setActiveSection(null);
-      navigate("/configuracoes");
+      setActiveSection("configuracoes");
+      navigate("/configuracoes/perfil");
     } else if (activeSection === section && !isComercialActive) {
       setActiveSection(null);
     } else {
@@ -561,11 +565,21 @@ export function AppSidebar() {
           showDashboards={showDashboards}
           isComercialActive={isComercialActive}
         />
-        {showSecondary && (
+        {showComercialSecondary && (
           <SecondaryPanel
             currentPath={p}
             onNavigate={handleNavigate}
             showClosers={showClosers}
+            panelMode={panelMode}
+            onSetMode={setPanelMode}
+            hovered={sidebarHovered}
+          />
+        )}
+        {showConfiguracoesSecondary && (
+          <ConfiguracoesPanel
+            currentPath={p}
+            onNavigate={handleNavigate}
+            canAdminister={canAdminister}
             panelMode={panelMode}
             onSetMode={setPanelMode}
             hovered={sidebarHovered}
