@@ -25,6 +25,10 @@ import SdrIndividualDetail from "./pages/SdrIndividualDetail";
 import Reunioes from "./pages/Reunioes";
 import Leads from "./pages/Leads";
 import Configuracoes from "./pages/Configuracoes";
+import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
+import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
+import ConfiguracoesPermissoesLeads from "./pages/ConfiguracoesPermissoesLeads";
+import ConfiguracoesPermissoesReunioes from "./pages/ConfiguracoesPermissoesReunioes";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -75,7 +79,15 @@ const App = () => (
               <Route path="/comercial/closer/individual" element={<CloserIndividual />} />
               <Route path="/reunioes" element={<Reunioes />} />
               <Route path="/leads" element={<Leads />} />
-              <Route path="/configuracoes" element={<Configuracoes />} />
+              <Route path="/configuracoes" element={<Configuracoes />}>
+                <Route index element={<ConfiguracoesPerfil />} />
+                <Route path="perfil" element={<ConfiguracoesPerfil />} />
+                <Route path="permissoes" element={<ConfiguracoesPermissoes />}>
+                  <Route index element={<ConfiguracoesPermissoesLeads />} />
+                  <Route path="leads" element={<ConfiguracoesPermissoesLeads />} />
+                  <Route path="reunioes" element={<ConfiguracoesPermissoesReunioes />} />
+                </Route>
+              </Route>
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

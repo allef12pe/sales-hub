@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings } from "lucide-react";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
 import { cn } from "@/lib/utils";
@@ -222,6 +223,87 @@ function SecondaryPanel({
   );
 }
 
+/* ── Secondary Panel (Configurações tree) ── */
+function ConfiguracoesPanel({
+  currentPath,
+  onNavigate,
+  canAdminister,
+  panelMode,
+  onSetMode,
+  hovered,
+}: {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  canAdminister: boolean;
+  panelMode: PanelMode;
+  onSetMode: (mode: PanelMode) => void;
+  hovered: boolean;
+}) {
+  const isPermissoesActive = currentPath.startsWith("/configuracoes/permissoes");
+  const isExpanded = panelMode === "expanded" || (panelMode === "hover" && hovered);
+
+  const modeOptions: { value: PanelMode; label: string }[] = [
+    { value: "expanded", label: "Expandido" },
+    { value: "collapsed", label: "Colapsado" },
+    { value: "hover", label: "Expandir ao passar o mouse" },
+  ];
+
+  return (
+    <div
+      className={cn(
+        "bg-sidebar border-r border-sidebar-border flex flex-col h-full transition-all duration-200 overflow-hidden",
+        isExpanded ? "w-56" : "w-10"
+      )}
+    >
+      <div className={cn("p-4 pb-2 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
+        {isExpanded && (
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Configurações
+          </h2>
+        )}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors">
+              {isExpanded ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeft className="h-3.5 w-3.5" />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="right" align="start" sideOffset={8} className="w-52 p-1 bg-sidebar border-sidebar-border">
+            {modeOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => onSetMode(opt.value)}
+                className="w-full flex items-center gap-2 text-sm text-muted-foreground hover:bg-sidebar-accent/50 rounded-md px-2 py-1.5 transition-colors"
+              >
+                <Check className={cn("h-3.5 w-3.5 shrink-0", panelMode === opt.value ? "opacity-100" : "opacity-0")} />
+                {opt.label}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
+      </div>
+      {isExpanded && (
+        <>
+          <Separator className="mb-2" />
+          <nav className="flex-1 overflow-y-auto px-2 space-y-1">
+            <LeafItem to="/configuracoes/perfil" label="Perfil" currentPath={currentPath} onNavigate={onNavigate} />
+            {canAdminister && (
+              <ParentItem
+                label="Permissões"
+                isActive={isPermissoesActive}
+                navigateTo="/configuracoes/permissoes"
+                onNavigate={onNavigate}
+              >
+                <LeafItem to="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} onNavigate={onNavigate} />
+                <LeafItem to="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={onNavigate} />
+              </ParentItem>
+            )}
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
+
 /* ── Icon Rail ── */
 function IconRail({
   activeSection,
@@ -230,6 +312,7 @@ function IconRail({
   onLogout,
   showDashboards,
   isComercialActive,
+  isConfiguracoesActive,
 }: {
   activeSection: string | null;
   onSectionClick: (section: string) => void;
@@ -237,6 +320,7 @@ function IconRail({
   onLogout: () => void;
   showDashboards: boolean;
   isComercialActive: boolean;
+  isConfiguracoesActive: boolean;
 }) {
   return (
     <div className="w-14 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full shrink-0">
@@ -254,7 +338,7 @@ function IconRail({
               onClick={onHomeClick}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                !isComercialActive
+                !isComercialActive && !isConfiguracoesActive
                   ? "bg-sidebar-accent text-sidebar-foreground"
                   : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
@@ -321,7 +405,12 @@ function IconRail({
         <TooltipTrigger asChild>
           <button
             onClick={() => onSectionClick("configuracoes")}
-            className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+            className={cn(
+              "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+              isConfiguracoesActive
+                ? "bg-sidebar-accent text-sidebar-foreground"
+                : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+            )}
           >
             <Settings className="h-5 w-5" />
           </button>
@@ -421,14 +510,17 @@ export function AppSidebar() {
 
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
+  const isConfiguracoesActive = p.startsWith("/configuracoes");
+
+  const { canAdminister } = usePermissoes();
 
   const hasRole = (roles: string[]) =>
     user?.roles.some((r) => roles.includes(r)) ?? false;
   const showDashboards = hasRole(DASHBOARD_ROLES);
   const showClosers = hasRole(CLOSER_ROLES);
 
-  // Auto-open secondary panel when on a comercial route
-  const showSecondary = isComercialActive && showDashboards;
+  const showComercialSecondary = isComercialActive && showDashboards;
+  const showConfiguracoesSecondary = isConfiguracoesActive;
 
   const handleLogout = async () => {
     await logout();
@@ -448,8 +540,8 @@ export function AppSidebar() {
       setActiveSection("leads");
       navigate("/leads");
     } else if (section === "configuracoes") {
-      setActiveSection(null);
-      navigate("/configuracoes");
+      setActiveSection("configuracoes");
+      navigate("/configuracoes/perfil");
     } else if (activeSection === section && !isComercialActive) {
       setActiveSection(null);
     } else {
@@ -479,12 +571,23 @@ export function AppSidebar() {
           onLogout={handleLogout}
           showDashboards={showDashboards}
           isComercialActive={isComercialActive}
+          isConfiguracoesActive={isConfiguracoesActive}
         />
-        {showSecondary && (
+        {showComercialSecondary && (
           <SecondaryPanel
             currentPath={p}
             onNavigate={handleNavigate}
             showClosers={showClosers}
+            panelMode={panelMode}
+            onSetMode={setPanelMode}
+            hovered={sidebarHovered}
+          />
+        )}
+        {showConfiguracoesSecondary && (
+          <ConfiguracoesPanel
+            currentPath={p}
+            onNavigate={handleNavigate}
+            canAdminister={canAdminister}
             panelMode={panelMode}
             onSetMode={setPanelMode}
             hovered={sidebarHovered}

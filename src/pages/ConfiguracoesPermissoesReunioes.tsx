@@ -1,6 +1,6 @@
-import PermissaoSection from "./PermissaoSection";
+import PermissaoSection from "@/components/configuracoes/PermissaoSection";
 
-export default function AdminReunioesSettings() {
+export default function ConfiguracoesPermissoesReunioes() {
   return (
     <div className="space-y-3">
       <PermissaoSection
