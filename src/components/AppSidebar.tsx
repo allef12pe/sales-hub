@@ -312,6 +312,7 @@ function IconRail({
   onLogout,
   showDashboards,
   isComercialActive,
+  isConfiguracoesActive,
 }: {
   activeSection: string | null;
   onSectionClick: (section: string) => void;
@@ -319,6 +320,7 @@ function IconRail({
   onLogout: () => void;
   showDashboards: boolean;
   isComercialActive: boolean;
+  isConfiguracoesActive: boolean;
 }) {
   return (
     <div className="w-14 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full shrink-0">
@@ -336,7 +338,7 @@ function IconRail({
               onClick={onHomeClick}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                !isComercialActive
+                !isComercialActive && !isConfiguracoesActive
                   ? "bg-sidebar-accent text-sidebar-foreground"
                   : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
@@ -403,7 +405,12 @@ function IconRail({
         <TooltipTrigger asChild>
           <button
             onClick={() => onSectionClick("configuracoes")}
-            className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+            className={cn(
+              "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+              isConfiguracoesActive
+                ? "bg-sidebar-accent text-sidebar-foreground"
+                : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+            )}
           >
             <Settings className="h-5 w-5" />
           </button>
