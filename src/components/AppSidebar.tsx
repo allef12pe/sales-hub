@@ -437,7 +437,16 @@ export function AppSidebar() {
   };
 
   const handleSectionClick = (section: string) => {
-    if (activeSection === section && !isComercialActive) {
+    if (section === "reunioes") {
+      setActiveSection("reunioes");
+      navigate("/reunioes");
+    } else if (section === "leads") {
+      setActiveSection("leads");
+      navigate("/leads");
+    } else if (section === "configuracoes") {
+      setActiveSection(null);
+      navigate("/configuracoes");
+    } else if (activeSection === section && !isComercialActive) {
       setActiveSection(null);
     } else {
       setActiveSection(section);
