@@ -306,7 +306,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
   const customState = customModal ? getState(customModal.userId) : null;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Fixed header */}
       <SubviewHeader
         breadcrumbs={[
