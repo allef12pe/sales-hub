@@ -66,6 +66,23 @@ export function useRoles() {
   });
 }
 
+export interface TimeMembro {
+  usuario_id: number;
+  time_id: number;
+}
+
+export function useTimeMembros() {
+  return useQuery({
+    queryKey: ["time-membros"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_time_membros" as any);
+      if (error) throw error;
+      return (data as unknown as TimeMembro[]) ?? [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
 export function useAllUsuarios() {
   return useQuery({
     queryKey: ["all-usuarios"],
