@@ -222,6 +222,87 @@ function SecondaryPanel({
   );
 }
 
+/* ── Secondary Panel (Configurações tree) ── */
+function ConfiguracoesPanel({
+  currentPath,
+  onNavigate,
+  canAdminister,
+  panelMode,
+  onSetMode,
+  hovered,
+}: {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  canAdminister: boolean;
+  panelMode: PanelMode;
+  onSetMode: (mode: PanelMode) => void;
+  hovered: boolean;
+}) {
+  const isPermissoesActive = currentPath.startsWith("/configuracoes/permissoes");
+  const isExpanded = panelMode === "expanded" || (panelMode === "hover" && hovered);
+
+  const modeOptions: { value: PanelMode; label: string }[] = [
+    { value: "expanded", label: "Expandido" },
+    { value: "collapsed", label: "Colapsado" },
+    { value: "hover", label: "Expandir ao passar o mouse" },
+  ];
+
+  return (
+    <div
+      className={cn(
+        "bg-sidebar border-r border-sidebar-border flex flex-col h-full transition-all duration-200 overflow-hidden",
+        isExpanded ? "w-56" : "w-10"
+      )}
+    >
+      <div className={cn("p-4 pb-2 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
+        {isExpanded && (
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Configurações
+          </h2>
+        )}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="h-6 w-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors">
+              {isExpanded ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeft className="h-3.5 w-3.5" />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="right" align="start" sideOffset={8} className="w-52 p-1 bg-sidebar border-sidebar-border">
+            {modeOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => onSetMode(opt.value)}
+                className="w-full flex items-center gap-2 text-sm text-muted-foreground hover:bg-sidebar-accent/50 rounded-md px-2 py-1.5 transition-colors"
+              >
+                <Check className={cn("h-3.5 w-3.5 shrink-0", panelMode === opt.value ? "opacity-100" : "opacity-0")} />
+                {opt.label}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
+      </div>
+      {isExpanded && (
+        <>
+          <Separator className="mb-2" />
+          <nav className="flex-1 overflow-y-auto px-2 space-y-1">
+            <LeafItem to="/configuracoes/perfil" label="Perfil" currentPath={currentPath} onNavigate={onNavigate} />
+            {canAdminister && (
+              <ParentItem
+                label="Permissões"
+                isActive={isPermissoesActive}
+                navigateTo="/configuracoes/permissoes"
+                onNavigate={onNavigate}
+              >
+                <LeafItem to="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} onNavigate={onNavigate} />
+                <LeafItem to="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={onNavigate} />
+              </ParentItem>
+            )}
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
+
 /* ── Icon Rail ── */
 function IconRail({
   activeSection,
