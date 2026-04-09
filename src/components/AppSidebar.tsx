@@ -283,6 +283,36 @@ function IconRail({
             <TooltipContent side="right">Comercial</TooltipContent>
           </Tooltip>
         )}
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("reunioes")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <CalendarDays className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Reuniões</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("leads")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <Users className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Leads</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Footer */}
