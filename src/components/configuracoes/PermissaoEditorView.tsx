@@ -356,7 +356,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
       </SubviewHeader>
 
       {/* Table header */}
-      <div className="sticky top-[104px] z-[9] bg-background border-b border-border">
+      <div className="shrink-0 bg-background border-b border-border">
         <div className="grid grid-cols-[40px_40px_1fr_220px] items-center gap-2 px-2 py-2 text-xs font-medium text-muted-foreground">
           <div className="flex items-center justify-center">
             {someFilteredSelected && !allFilteredSelected ? (
@@ -374,7 +374,7 @@ export default function PermissaoEditorView({ permissao, title, onBack }: Props)
       </div>
 
       {/* Scrollable list */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         {permsLoading ? (
           <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
         ) : filteredUsuarios.length === 0 ? (
