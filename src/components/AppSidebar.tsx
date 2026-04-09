@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings } from "lucide-react";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
 import { cn } from "@/lib/utils";
@@ -283,10 +283,51 @@ function IconRail({
             <TooltipContent side="right">Comercial</TooltipContent>
           </Tooltip>
         )}
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("reunioes")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <CalendarDays className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Reuniões</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("leads")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <Users className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Leads</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Footer */}
       <Separator className="w-8 mb-2" />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={() => onSectionClick("configuracoes")}
+            className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+          >
+            <Settings className="h-5 w-5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">Configurações</TooltipContent>
+      </Tooltip>
       <Popover>
         <PopoverTrigger asChild>
           <button className="h-10 w-10 flex items-center justify-center rounded-md text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors">
@@ -349,6 +390,10 @@ function MobileNav({
               <SecondaryPanel currentPath={currentPath} onNavigate={handleNav} showClosers={showClosers} panelMode="expanded" onSetMode={() => {}} hovered={false} />
             </>
           )}
+          <Separator className="my-2" />
+          <LeafItem to="/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/leads" label="Leads" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/configuracoes" label="Configurações" currentPath={currentPath} onNavigate={handleNav} />
         </nav>
         <div className="absolute bottom-4 left-0 right-0 px-2">
           <Separator className="mb-2" />
@@ -396,7 +441,16 @@ export function AppSidebar() {
   };
 
   const handleSectionClick = (section: string) => {
-    if (activeSection === section && !isComercialActive) {
+    if (section === "reunioes") {
+      setActiveSection("reunioes");
+      navigate("/reunioes");
+    } else if (section === "leads") {
+      setActiveSection("leads");
+      navigate("/leads");
+    } else if (section === "configuracoes") {
+      setActiveSection(null);
+      navigate("/configuracoes");
+    } else if (activeSection === section && !isComercialActive) {
       setActiveSection(null);
     } else {
       setActiveSection(section);

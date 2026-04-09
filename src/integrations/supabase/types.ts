@@ -390,6 +390,19 @@ export type Database = {
       }
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
+      delete_usuario_permissao: { Args: { p_id: number }; Returns: undefined }
+      get_all_usuarios: {
+        Args: never
+        Returns: {
+          ativo: boolean
+          email: string
+          foto_url: string
+          id: number
+          nome: string
+          role_id: number
+          role_nome: string
+        }[]
+      }
       get_atendimento_contato_by_sdr: {
         Args: {
           end_date: string
@@ -598,6 +611,34 @@ export type Database = {
           sem_info: number
         }[]
       }
+      get_leads_list: {
+        Args: {
+          p_campaign?: string
+          p_end_date: string
+          p_start_date: string
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          campaign: string
+          closer_id: number
+          created_at: string
+          email: string
+          empresa: string
+          faturamento: string
+          id: number
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_name: string
+          source: string
+          status_id: number
+          step_submitted: number
+          telefone: string
+        }[]
+      }
       get_leads_summary: {
         Args: {
           end_date: string
@@ -633,6 +674,49 @@ export type Database = {
         }[]
       }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
+      get_reunioes_list: {
+        Args: {
+          p_closer_id?: number
+          p_end_date: string
+          p_start_date: string
+          p_status?: string
+          p_usuario_id: number
+        }
+        Returns: {
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          data_final_agendada: string
+          data_inicial_agendada: string
+          data_realizada: string
+          id: number
+          lead_email: string
+          lead_empresa: string
+          lead_faturamento: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          lead_telefone: string
+          link_gravacao: string
+          link_reuniao: string
+          link_transcricao: string
+          observacoes: string
+          resultado: string
+          sdr_id: number
+          sdr_nome: string
+          status: string
+          updated_at: string
+        }[]
+      }
+      get_roles_list: {
+        Args: never
+        Returns: {
+          id: number
+          nome: string
+        }[]
+      }
       get_sdr_daily_wons_count: {
         Args: { sdr_ids: number[]; target_date: string }
         Returns: {
@@ -678,7 +762,37 @@ export type Database = {
           sdr_id: number
         }[]
       }
+      get_segmentos_list: {
+        Args: never
+        Returns: {
+          ativo: boolean
+          descricao: string
+          entidade_tipo: string
+          id: number
+          nome: string
+        }[]
+      }
       get_signup_enabled: { Args: never; Returns: boolean }
+      get_times_list: {
+        Args: never
+        Returns: {
+          id: number
+          nome: string
+          nutshell_id: number
+        }[]
+      }
+      get_user_permissions: {
+        Args: { p_usuario_id: number }
+        Returns: {
+          escopo: string
+          permissao: string
+          relacao_tipo: string
+          role_id: number
+          segmento_id: number
+          time_id: number
+          usuario_alvo_id: number
+        }[]
+      }
       get_usuarios_by_funcao: {
         Args: { p_funcao: string }
         Returns: {
@@ -792,6 +906,19 @@ export type Database = {
             }
             Returns: undefined
           }
+      upsert_usuario_permissao: {
+        Args: {
+          p_escopo?: string
+          p_permissao: string
+          p_relacao_tipo?: string
+          p_role_id?: number
+          p_segmento_id?: number
+          p_time_id?: number
+          p_usuario_alvo_id?: number
+          p_usuario_id: number
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "editor" | "user"

@@ -22,6 +22,9 @@ import CloserFollow from "./pages/CloserFollow";
 import CloserCustos from "./pages/CloserCustos";
 import CloserIndividual from "./pages/CloserIndividual";
 import SdrIndividualDetail from "./pages/SdrIndividualDetail";
+import Reunioes from "./pages/Reunioes";
+import Leads from "./pages/Leads";
+import Configuracoes from "./pages/Configuracoes";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -70,6 +73,9 @@ const App = () => (
               <Route path="/comercial/closer/gerencial/custos" element={<CloserCustos />} />
               <Route path="/comercial/closer/gerencial/weekly" element={<CloserDaily />} />
               <Route path="/comercial/closer/individual" element={<CloserIndividual />} />
+              <Route path="/reunioes" element={<Reunioes />} />
+              <Route path="/leads" element={<Leads />} />
+              <Route path="/configuracoes" element={<Configuracoes />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
