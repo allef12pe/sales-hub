@@ -138,7 +138,7 @@ function ReuniaoDetailModal({ reuniao, open, onClose }: { reuniao: Reuniao | nul
                 Gravação
               </Button>
             )}
-            {reuniao.nutshell_lead_id && (
+            {reuniao.lead_id && (
               <Button size="sm" variant="outline" onClick={() => window.open(`https://app.nutshell.com/lead/id/${reuniao.lead_id}`, "_blank")}>
                 Nutshell
               </Button>

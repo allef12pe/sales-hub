@@ -46,7 +46,7 @@ function LeadCard({ lead, onDetail }: { lead: Lead; onDetail: (l: Lead) => void 
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
           {whatsappUrl && (
             <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); window.open(whatsappUrl, "_blank"); }}>
-              <MessageCircle className="h-3.5 w-3.5 text-green-500" />
+              <MessageCircle className="h-3.5 w-3.5 text-primary" />
             </Button>
           )}
           {nutshellUrl && (
