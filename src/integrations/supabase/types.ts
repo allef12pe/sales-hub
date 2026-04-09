@@ -860,6 +860,7 @@ export type Database = {
       get_usuarios_by_funcao: {
         Args: { p_funcao: string }
         Returns: {
+          email: string
           id: number
           nome: string
           nutshell_id: number
