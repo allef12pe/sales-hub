@@ -1,99 +1,34 @@
 
-Objetivo: corrigir a arquitetura de rolagem para que o header fique realmente fixo e o breadcrumb apareça no topo de todas as subviews, deixando rolável apenas a área de conteúdo.
 
-O que identifiquei no código:
-- `src/components/AppLayout.tsx` hoje usa `main` com `overflow-auto`. Isso faz o `main` virar o container de scroll da página inteira.
-- `src/pages/Configuracoes.tsx` também usa `overflow-y-auto`, criando um segundo container de scroll.
-- Várias páginas administrativas ainda usam `flex-1 overflow-y-auto` logo abaixo do `SubviewHeader`.
-- Com isso, o header está preso a um pai que também rola, em vez de existir numa estrutura fixa + conteúdo interno rolável.
-- `SubviewHeader` em si está com `sticky`, mas a arquitetura ao redor impede o comportamento desejado.
+## Diagnóstico
 
-Correção proposta:
-1. Ajustar o layout base
-- Remover `overflow-auto` do `main` em `AppLayout.tsx`.
-- Manter o `main` apenas como container estrutural com altura disponível.
-- Se necessário, transformar o layout em uma coluna com altura controlada para permitir que cada página decida onde a rolagem acontece.
+Os logs do banco confirmam três erros de constraint:
 
-2. Corrigir a página de Configurações
-- Remover `overflow-y-auto` de `src/pages/Configuracoes.tsx`.
-- Transformar a página em um shell de altura total:
-  - header/subheader no topo
-  - conteúdo abaixo ocupando o restante
-- Garantir que o `Outlet` fique dentro de uma área que permita às subviews organizarem seu próprio conteúdo.
+1. **`leads_status_ordem_key`** e **`reuniao_status_ordem_key`**: As colunas `ordem` em `lead_status` e `reuniao_status` possuem constraint UNIQUE. Quando a função `reorder_*_statuses` tenta atualizar `ordem` uma a uma (ex: trocar posição 1 com 2), a primeira UPDATE colide com o valor já existente na outra linha.
 
-3. Padronizar a estrutura das páginas com header fixo
-Aplicar um padrão consistente:
-```text
-Page
-├─ container h-full flex flex-col
-│  ├─ Header fixo/sticky no topo
-│  └─ Content area flex-1 min-h-0 overflow-y-auto
+2. **`segmentos_condicoes_unique`**: A constraint é `UNIQUE(grupo_id, ordem)`. A função `upsert_segmento_completo` insere condições sem definir a coluna `ordem` (que tem default 1), então todas as condições de um grupo recebem `ordem=1`, violando a constraint na segunda inserção em diante. Isso afeta tanto criação quanto atualização.
+
+## Correções (1 migration SQL)
+
+### 1. Reorder functions: bypass UNIQUE com SET DEFERRABLE ou reset temporário
+
+Alterar as funções `reorder_lead_statuses` e `reorder_reuniao_statuses` para primeiro zerar todas as ordens para valores negativos únicos (evitando conflito), depois atribuir as ordens finais.
+
+```sql
+-- Passo 1: SET ordem = -i (valores negativos únicos, sem conflito)
+-- Passo 2: SET ordem = i (valores finais)
 ```
 
-4. Revisar `SubviewHeader`
-- Manter o `sticky top-0 z-10 bg-background`.
-- Remover qualquer dependência de pais com overflow.
-- Preservar margens negativas/padding compensatório apenas para alinhamento visual.
-- Garantir que ele seja usado como bloco fixo do topo, não dentro de uma área que também role.
+### 2. Segmento completo: incluir ordem nas condições
 
-5. Ajustar as views principais
-- `src/pages/Leads.tsx`
-  - separar em container `h-full flex flex-col`
-  - deixar o bloco do topo fixo
-  - mover a listagem para um wrapper `flex-1 min-h-0 overflow-y-auto`
-- `src/pages/Reunioes.tsx`
-  - mesma estrutura
-  - header + filtros fixos
-  - grid/lista rolando abaixo
+Alterar o loop de inserção de condições em `upsert_segmento_completo` para gerar um valor incremental de `ordem` por grupo.
 
-6. Ajustar as subviews de Configurações
-Revisar e padronizar estas páginas para que só a área abaixo do breadcrumb role:
-- `src/pages/ConfiguracoesPerfil.tsx`
-- `src/pages/ConfiguracoesPermissoesLeads.tsx`
-- `src/pages/ConfiguracoesPermissoesReunioes.tsx`
-- `src/pages/AdminPermissoes.tsx`
-- `src/pages/AdminUsuarios.tsx`
-- `src/pages/AdminTimes.tsx`
-- `src/pages/AdminSegmentos.tsx`
-- `src/components/configuracoes/PermissaoEditorView.tsx`
-- `src/pages/AdminFunil.tsx`
-
-Em especial:
-- onde hoje existe `overflow-y-auto` em wrappers inteiros da view, mover esse overflow para a área de conteúdo abaixo do header.
-- páginas só com cards/seções também devem exibir breadcrumb no topo, mesmo sem tabela.
-
-Estrutura alvo:
-```text
-AppLayout
-└─ main (sem overflow)
-   └─ página h-full flex flex-col
-      ├─ SubviewHeader / header sticky
-      └─ conteúdo flex-1 min-h-0 overflow-y-auto
+```sql
+-- Usar row_number ou contador manual para cada condição
+INSERT INTO analytics.segmentos_condicoes(grupo_id, entidade_atributo_id, operador, valor_json, ordem)
+VALUES (v_grupo_id, ..., v_cond_ordem);
 ```
 
-Arquivos a alterar:
-- `src/components/AppLayout.tsx`
-- `src/pages/Configuracoes.tsx`
-- `src/components/configuracoes/SubviewHeader.tsx`
-- `src/pages/Leads.tsx`
-- `src/pages/Reunioes.tsx`
-- `src/pages/ConfiguracoesPerfil.tsx`
-- `src/pages/ConfiguracoesPermissoesLeads.tsx`
-- `src/pages/ConfiguracoesPermissoesReunioes.tsx`
-- `src/pages/AdminPermissoes.tsx`
-- `src/pages/AdminUsuarios.tsx`
-- `src/pages/AdminTimes.tsx`
-- `src/pages/AdminSegmentos.tsx`
-- `src/pages/AdminFunil.tsx`
-- `src/components/configuracoes/PermissaoEditorView.tsx`
+### Arquivos alterados
+- 1 migration SQL (reescreve as 3 funções)
 
-Resultado esperado:
-- o `main` não rola;
-- o breadcrumb/header fica fixo no topo da view;
-- somente o conteúdo abaixo dele rola;
-- todas as subviews de Configurações exibem breadcrumb no topo de forma consistente.
-
-Detalhes técnicos
-- Classes-chave: `h-full`, `flex`, `flex-col`, `flex-1`, `min-h-0`, `overflow-y-auto`, `sticky top-0 z-10 bg-background`.
-- `min-h-0` será importante nos filhos flex para permitir que a área interna realmente role.
-- Onde houver tabelas/listas longas, o `overflow-y-auto` deve ficar no container da tabela/lista, nunca no pai do header.
