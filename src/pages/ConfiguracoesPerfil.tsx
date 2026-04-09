@@ -56,7 +56,7 @@ export default function ConfiguracoesPerfil() {
   }, {});
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       <SubviewHeader
         breadcrumbs={[
           { label: "Configurações", onClick: () => navigate("/configuracoes") },
@@ -64,7 +64,7 @@ export default function ConfiguracoesPerfil() {
         ]}
         onBack={() => navigate("/configuracoes")}
       />
-      <div className="space-y-4 mt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 mt-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Meu Perfil</CardTitle>

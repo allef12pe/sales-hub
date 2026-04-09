@@ -11,13 +11,13 @@ interface SubviewHeaderProps {
   breadcrumbs: BreadcrumbItem[];
   onBack?: () => void;
   actions?: React.ReactNode;
-  children?: React.ReactNode; // second row (tabs, filters, etc.)
+  children?: React.ReactNode;
   className?: string;
 }
 
 export default function SubviewHeader({ breadcrumbs, onBack, actions, children, className }: SubviewHeaderProps) {
   return (
-    <div className={cn("sticky top-0 z-10 bg-background border-b border-border pb-3 space-y-3 -mx-4 -mt-4 px-4 pt-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6", className)}>
+    <div className={cn("shrink-0 bg-background border-b border-border pb-3 space-y-3 -mx-4 -mt-4 px-4 pt-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6", className)}>
       <div className="flex items-center gap-2">
         {onBack && (
           <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onBack}>
