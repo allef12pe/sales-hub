@@ -389,7 +389,12 @@ export type Database = {
         }[]
       }
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
+      delete_lead_status: { Args: { p_id: number }; Returns: undefined }
+      delete_reuniao_status: { Args: { p_chave: string }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
+      delete_segmento: { Args: { p_id: number }; Returns: undefined }
+      delete_time: { Args: { p_id: number }; Returns: undefined }
+      delete_usuario: { Args: { p_id: number }; Returns: undefined }
       delete_usuario_permissao: { Args: { p_id: number }; Returns: undefined }
       get_all_usuarios: {
         Args: never
@@ -522,6 +527,14 @@ export type Database = {
           rr: number
           sql_count: number
           won: number
+        }[]
+      }
+      get_lead_statuses: {
+        Args: never
+        Returns: {
+          id: number
+          ordem: number
+          status: string
         }[]
       }
       get_leads_by_campaign_classified: {
@@ -686,6 +699,14 @@ export type Database = {
         }[]
       }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
+      get_reuniao_statuses: {
+        Args: never
+        Returns: {
+          chave: string
+          label: string
+          ordem: number
+        }[]
+      }
       get_reunioes_list: {
         Args: {
           p_closer_id?: number
@@ -896,6 +917,10 @@ export type Database = {
           photo_url: string
         }[]
       }
+      set_time_membros: {
+        Args: { p_time_id: number; p_usuario_ids: number[] }
+        Returns: undefined
+      }
       update_closer_won:
         | {
             Args: {
@@ -936,6 +961,43 @@ export type Database = {
             }
             Returns: undefined
           }
+      upsert_lead_status: {
+        Args: { p_id?: number; p_ordem?: number; p_status?: string }
+        Returns: undefined
+      }
+      upsert_reuniao_status: {
+        Args: {
+          p_chave: string
+          p_is_new?: boolean
+          p_label?: string
+          p_ordem?: number
+        }
+        Returns: undefined
+      }
+      upsert_segmento: {
+        Args: {
+          p_ativo?: boolean
+          p_descricao?: string
+          p_entidade_tipo?: string
+          p_id?: number
+          p_nome?: string
+        }
+        Returns: undefined
+      }
+      upsert_time: {
+        Args: { p_id?: number; p_nome?: string; p_nutshell_id?: number }
+        Returns: number
+      }
+      upsert_usuario: {
+        Args: {
+          p_ativo?: boolean
+          p_email?: string
+          p_id?: number
+          p_nome?: string
+          p_role_id?: number
+        }
+        Returns: undefined
+      }
       upsert_usuario_permissao: {
         Args: {
           p_escopo?: string
