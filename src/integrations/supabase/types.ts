@@ -673,6 +673,18 @@ export type Database = {
           source: string
         }[]
       }
+      get_permissoes_by_type: {
+        Args: { p_permissao: string }
+        Returns: {
+          escopo: string
+          id: number
+          relacao_tipo: string
+          role_id: number
+          segmento_id: number
+          time_id: number
+          usuario_id: number
+        }[]
+      }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
       get_reunioes_list: {
         Args: {
