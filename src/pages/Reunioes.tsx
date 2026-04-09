@@ -177,70 +177,71 @@ export default function Reunioes() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Reuniões</h1>
-          <p className="text-sm text-muted-foreground">Gerencie e acompanhe todas as reuniões</p>
+      <div className="sticky top-0 z-10 bg-background -mx-4 -mt-4 px-4 pt-4 pb-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 md:pb-4 space-y-4 border-b border-border">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">Reuniões</h1>
+            <p className="text-sm text-muted-foreground">Gerencie e acompanhe todas as reuniões</p>
+          </div>
+          {canCreateMeetings && (
+            <Button onClick={() => setCriarOpen(true)}>
+              <Plus className="h-4 w-4 mr-1" /> Nova Reunião
+            </Button>
+          )}
         </div>
-        {canCreateMeetings && (
-          <Button onClick={() => setCriarOpen(true)}>
-            <Plus className="h-4 w-4 mr-1" /> Nova Reunião
-          </Button>
-        )}
-      </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-3 items-end">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Data início</label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-36" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Data fim</label>
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-36" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Status</label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-36"><SelectValue placeholder="Todos" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  <SelectItem value="agendada">Agendada</SelectItem>
-                  <SelectItem value="realizada">Realizada</SelectItem>
-                  <SelectItem value="cancelada">Cancelada</SelectItem>
-                  <SelectItem value="noshow">No-Show</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {canViewAgenda && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-wrap gap-3 items-end">
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Agenda de</label>
-                <Select value={closerFilter} onValueChange={setCloserFilter}>
-                  <SelectTrigger className="w-44"><SelectValue placeholder="Todos" /></SelectTrigger>
+                <label className="text-xs text-muted-foreground">Data início</label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-36" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Data fim</label>
+                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-36" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Status</label>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-36"><SelectValue placeholder="Todos" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos</SelectItem>
-                    {(usuarios ?? []).filter(u => u.ativo).map(u => (
-                      <SelectItem key={u.id} value={String(u.id)}>{u.nome}</SelectItem>
-                    ))}
+                    <SelectItem value="agendada">Agendada</SelectItem>
+                    <SelectItem value="realizada">Realizada</SelectItem>
+                    <SelectItem value="cancelada">Cancelada</SelectItem>
+                    <SelectItem value="noshow">No-Show</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-            )}
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Ordenar</label>
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="desc">Mais recente</SelectItem>
-                  <SelectItem value="asc">Mais antiga</SelectItem>
-                </SelectContent>
-              </Select>
+              {canViewAgenda && (
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Agenda de</label>
+                  <Select value={closerFilter} onValueChange={setCloserFilter}>
+                    <SelectTrigger className="w-44"><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos</SelectItem>
+                      {(usuarios ?? []).filter(u => u.ativo).map(u => (
+                        <SelectItem key={u.id} value={String(u.id)}>{u.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Ordenar</label>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">Mais recente</SelectItem>
+                    <SelectItem value="asc">Mais antiga</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Results */}
       {isLoading ? (

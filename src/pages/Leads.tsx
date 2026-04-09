@@ -127,42 +127,44 @@ export default function Leads() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Leads</h1>
-        <p className="text-sm text-muted-foreground">Visualize e gerencie os leads do pipeline</p>
-      </div>
+      <div className="sticky top-0 z-10 bg-background -mx-4 -mt-4 px-4 pt-4 pb-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 md:pb-4 space-y-4 border-b border-border">
+        <div>
+          <h1 className="text-2xl font-bold">Leads</h1>
+          <p className="text-sm text-muted-foreground">Visualize e gerencie os leads do pipeline</p>
+        </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-3 items-end">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Data início</label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-36" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Data fim</label>
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-36" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Buscar</label>
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Nome, empresa..." className="pl-9 w-48" />
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-wrap gap-3 items-end">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Data início</label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-36" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Data fim</label>
+                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-36" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Buscar</label>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Nome, empresa..." className="pl-9 w-48" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Ordenar</label>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">Mais recente</SelectItem>
+                    <SelectItem value="asc">Mais antigo</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Ordenar</label>
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="desc">Mais recente</SelectItem>
-                  <SelectItem value="asc">Mais antigo</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
