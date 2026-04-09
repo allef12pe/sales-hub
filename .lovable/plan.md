@@ -1,39 +1,99 @@
 
+Objetivo: corrigir a arquitetura de rolagem para que o header fique realmente fixo e o breadcrumb apareça no topo de todas as subviews, deixando rolável apenas a área de conteúdo.
 
-# Plano: Header fixo em todas as views
+O que identifiquei no código:
+- `src/components/AppLayout.tsx` hoje usa `main` com `overflow-auto`. Isso faz o `main` virar o container de scroll da página inteira.
+- `src/pages/Configuracoes.tsx` também usa `overflow-y-auto`, criando um segundo container de scroll.
+- Várias páginas administrativas ainda usam `flex-1 overflow-y-auto` logo abaixo do `SubviewHeader`.
+- Com isso, o header está preso a um pai que também rola, em vez de existir numa estrutura fixa + conteúdo interno rolável.
+- `SubviewHeader` em si está com `sticky`, mas a arquitetura ao redor impede o comportamento desejado.
 
-## Problema
-O `sticky top-0` nao funciona corretamente porque o `main` em `AppLayout` tem `p-6` que empurra o conteudo. As paginas Leads e Reunioes nao usam SubviewHeader e nao tem sticky. As subviews de config tem SubviewHeader mas o sticky nao funciona porque o padding do main interfere.
+Correção proposta:
+1. Ajustar o layout base
+- Remover `overflow-auto` do `main` em `AppLayout.tsx`.
+- Manter o `main` apenas como container estrutural com altura disponível.
+- Se necessário, transformar o layout em uma coluna com altura controlada para permitir que cada página decida onde a rolagem acontece.
 
-## Solucao
+2. Corrigir a página de Configurações
+- Remover `overflow-y-auto` de `src/pages/Configuracoes.tsx`.
+- Transformar a página em um shell de altura total:
+  - header/subheader no topo
+  - conteúdo abaixo ocupando o restante
+- Garantir que o `Outlet` fique dentro de uma área que permita às subviews organizarem seu próprio conteúdo.
 
-### 1. AppLayout.tsx
-Remover o padding do `main` e mover para dentro de cada pagina, OU mudar para `p-0` e usar um wrapper. A abordagem mais limpa: manter `overflow-auto` no main mas remover o padding top, usando `pb-6 px-6` e colocando o header sticky com seu proprio padding.
+3. Padronizar a estrutura das páginas com header fixo
+Aplicar um padrão consistente:
+```text
+Page
+├─ container h-full flex flex-col
+│  ├─ Header fixo/sticky no topo
+│  └─ Content area flex-1 min-h-0 overflow-y-auto
+```
 
-**Abordagem escolhida**: Manter AppLayout como esta. Ajustar cada pagina para que o header fique `sticky top-0` com `bg-background` e `z-10`, e usar padding no header para compensar. Como `main` tem `overflow-auto`, sticky funciona - o header precisa ter fundo opaco para cobrir o conteudo ao scrollar.
+4. Revisar `SubviewHeader`
+- Manter o `sticky top-0 z-10 bg-background`.
+- Remover qualquer dependência de pais com overflow.
+- Preservar margens negativas/padding compensatório apenas para alinhamento visual.
+- Garantir que ele seja usado como bloco fixo do topo, não dentro de uma área que também role.
 
-### 2. Leads.tsx
-- Envolver titulo + card de filtros em um `div` sticky com `sticky top-0 z-10 bg-background pb-4`
-- Mover o padding da pagina para segmentar: header sticky com padding, conteudo abaixo sem padding top
+5. Ajustar as views principais
+- `src/pages/Leads.tsx`
+  - separar em container `h-full flex flex-col`
+  - deixar o bloco do topo fixo
+  - mover a listagem para um wrapper `flex-1 min-h-0 overflow-y-auto`
+- `src/pages/Reunioes.tsx`
+  - mesma estrutura
+  - header + filtros fixos
+  - grid/lista rolando abaixo
 
-### 3. Reunioes.tsx
-- Mesmo padrao: titulo + botao "Nova Reuniao" + card de filtros dentro de um `div` sticky
+6. Ajustar as subviews de Configurações
+Revisar e padronizar estas páginas para que só a área abaixo do breadcrumb role:
+- `src/pages/ConfiguracoesPerfil.tsx`
+- `src/pages/ConfiguracoesPermissoesLeads.tsx`
+- `src/pages/ConfiguracoesPermissoesReunioes.tsx`
+- `src/pages/AdminPermissoes.tsx`
+- `src/pages/AdminUsuarios.tsx`
+- `src/pages/AdminTimes.tsx`
+- `src/pages/AdminSegmentos.tsx`
+- `src/components/configuracoes/PermissaoEditorView.tsx`
+- `src/pages/AdminFunil.tsx`
 
-### 4. PermissaoEditorView.tsx
-- Ja usa SubviewHeader com sticky. Verificar se o `top-0` esta correto considerando que esta dentro de `Configuracoes.tsx` que tem padding. Ajustar o SubviewHeader para usar `pt` interno e negative margin para compensar o padding do pai.
+Em especial:
+- onde hoje existe `overflow-y-auto` em wrappers inteiros da view, mover esse overflow para a área de conteúdo abaixo do header.
+- páginas só com cards/seções também devem exibir breadcrumb no topo, mesmo sem tabela.
 
-### 5. AdminUsuarios.tsx
-- Ja usa SubviewHeader. Mesmo ajuste.
+Estrutura alvo:
+```text
+AppLayout
+└─ main (sem overflow)
+   └─ página h-full flex flex-col
+      ├─ SubviewHeader / header sticky
+      └─ conteúdo flex-1 min-h-0 overflow-y-auto
+```
 
-### 6. SubviewHeader.tsx
-- Adicionar `pt` e usar margin negativo (`-mx-4 -mt-3 md:-mx-6 md:-mt-6 px-4 md:px-6 pt-3 md:pt-6`) para que o sticky header se estenda ate as bordas do container pai e fique colado ao topo do scroll.
+Arquivos a alterar:
+- `src/components/AppLayout.tsx`
+- `src/pages/Configuracoes.tsx`
+- `src/components/configuracoes/SubviewHeader.tsx`
+- `src/pages/Leads.tsx`
+- `src/pages/Reunioes.tsx`
+- `src/pages/ConfiguracoesPerfil.tsx`
+- `src/pages/ConfiguracoesPermissoesLeads.tsx`
+- `src/pages/ConfiguracoesPermissoesReunioes.tsx`
+- `src/pages/AdminPermissoes.tsx`
+- `src/pages/AdminUsuarios.tsx`
+- `src/pages/AdminTimes.tsx`
+- `src/pages/AdminSegmentos.tsx`
+- `src/pages/AdminFunil.tsx`
+- `src/components/configuracoes/PermissaoEditorView.tsx`
 
-### Arquivos modificados
+Resultado esperado:
+- o `main` não rola;
+- o breadcrumb/header fica fixo no topo da view;
+- somente o conteúdo abaixo dele rola;
+- todas as subviews de Configurações exibem breadcrumb no topo de forma consistente.
 
-| Arquivo | Mudanca |
-|---------|---------|
-| `src/pages/Leads.tsx` | Envolver header+filtros em div sticky |
-| `src/pages/Reunioes.tsx` | Envolver header+filtros em div sticky |
-| `src/components/configuracoes/SubviewHeader.tsx` | Ajustar margins/padding para sticky funcional |
-| `src/pages/Configuracoes.tsx` | Garantir `relative` no container |
-
+Detalhes técnicos
+- Classes-chave: `h-full`, `flex`, `flex-col`, `flex-1`, `min-h-0`, `overflow-y-auto`, `sticky top-0 z-10 bg-background`.
+- `min-h-0` será importante nos filhos flex para permitir que a área interna realmente role.
+- Onde houver tabelas/listas longas, o `overflow-y-auto` deve ficar no container da tabela/lista, nunca no pai do header.
