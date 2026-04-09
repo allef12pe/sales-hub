@@ -698,6 +698,14 @@ export type Database = {
           usuario_id: number
         }[]
       }
+      get_produtos_ativos: {
+        Args: never
+        Returns: {
+          id: number
+          nome: string
+          nutshell_id: number
+        }[]
+      }
       get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
       get_reuniao_statuses: {
         Args: never
