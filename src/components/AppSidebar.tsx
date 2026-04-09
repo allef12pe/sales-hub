@@ -239,6 +239,7 @@ function ConfiguracoesPanel({
   onSetMode: (mode: PanelMode) => void;
   hovered: boolean;
 }) {
+  const isAdminActive = currentPath.startsWith("/configuracoes/admin");
   const isPermissoesActive = currentPath.startsWith("/configuracoes/permissoes");
   const isExpanded = panelMode === "expanded" || (panelMode === "hover" && hovered);
 
@@ -287,15 +288,29 @@ function ConfiguracoesPanel({
           <nav className="flex-1 overflow-y-auto px-2 space-y-1">
             <LeafItem to="/configuracoes/perfil" label="Perfil" currentPath={currentPath} onNavigate={onNavigate} />
             {canAdminister && (
-              <ParentItem
-                label="Permissões"
-                isActive={isPermissoesActive}
-                navigateTo="/configuracoes/permissoes"
-                onNavigate={onNavigate}
-              >
-                <LeafItem to="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} onNavigate={onNavigate} />
-                <LeafItem to="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={onNavigate} />
-              </ParentItem>
+              <>
+                <ParentItem
+                  label="Administração"
+                  isActive={isAdminActive || isPermissoesActive}
+                  navigateTo="/configuracoes/admin/funil"
+                  onNavigate={onNavigate}
+                >
+                  <LeafItem to="/configuracoes/admin/funil" label="Funil" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/configuracoes/admin/segmentos" label="Segmentos" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/configuracoes/admin/usuarios" label="Usuários" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/configuracoes/admin/times" label="Times" currentPath={currentPath} onNavigate={onNavigate} />
+                  <ParentItem
+                    label="Permissões"
+                    isActive={isPermissoesActive}
+                    navigateTo="/configuracoes/permissoes"
+                    onNavigate={onNavigate}
+                  >
+                    <LeafItem to="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} onNavigate={onNavigate} />
+                    <LeafItem to="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={onNavigate} />
+                    <LeafItem to="/configuracoes/permissoes/admin" label="Administração" currentPath={currentPath} onNavigate={onNavigate} />
+                  </ParentItem>
+                </ParentItem>
+              </>
             )}
           </nav>
         </>

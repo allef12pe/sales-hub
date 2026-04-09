@@ -49,6 +49,12 @@ export default function ConfiguracoesPermissoesReunioes() {
         descricao="Define quem pode marcar uma reunião como no-show."
         onEditPermissions={handleEdit}
       />
+      <PermissaoSection
+        title="Quem pode receber reuniões"
+        permissao="reuniao.receber"
+        descricao="Define quais usuários podem ser designados como responsáveis por reuniões."
+        onEditPermissions={handleEdit}
+      />
     </div>
   );
 }
