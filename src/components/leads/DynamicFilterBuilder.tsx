@@ -36,10 +36,8 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
 
     const opLabel = OPERATOR_LABELS[selectedOp] || selectedOp;
     let valLabel = selectedVal;
-    if (selectedAttr.dado_tipo === "enum" && (selectedAttr as any).opcoes) {
-      const opt = ((selectedAttr as any).opcoes as { valor: string; label: string }[])?.find(
-        (o) => o.valor === selectedVal
-      );
+    if (selectedAttr.dado_tipo === "enum" && selectedAttr.opcoes) {
+      const opt = selectedAttr.opcoes.find((o) => o.valor === selectedVal);
       if (opt) valLabel = opt.label;
     }
     if (selectedAttr.dado_tipo === "boolean") {
@@ -68,8 +66,8 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
   const renderValueInput = () => {
     if (!selectedAttr || !needsValue(selectedOp)) return null;
 
-    if (selectedAttr.dado_tipo === "enum" && (selectedAttr as any).opcoes) {
-      const opcoes = (selectedAttr as any).opcoes as { valor: string; label: string }[];
+    if (selectedAttr.dado_tipo === "enum" && selectedAttr.opcoes) {
+      const opcoes = selectedAttr.opcoes;
       return (
         <Select value={selectedVal} onValueChange={setSelectedVal}>
           <SelectTrigger className="w-full h-8 text-xs">

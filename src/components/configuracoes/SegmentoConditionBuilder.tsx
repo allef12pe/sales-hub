@@ -58,8 +58,8 @@ export default function SegmentoConditionBuilder({ grupos, atributos, onChange }
   const renderValueInput = (attr: EntidadeAtributo | undefined, valor: string, onChange: (v: string) => void, operador: string) => {
     if (!needsValue(operador)) return null;
 
-    if (attr?.dado_tipo === "enum" && (attr as any).opcoes) {
-      const opcoes = (attr as any).opcoes as { valor: string; label: string }[];
+    if (attr?.dado_tipo === "enum" && attr.opcoes) {
+      const opcoes = attr.opcoes;
       return (
         <Select value={valor} onValueChange={onChange}>
           <SelectTrigger className="w-36"><SelectValue placeholder="Valor" /></SelectTrigger>
