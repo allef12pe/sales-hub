@@ -1,34 +1,115 @@
 
 
-## Diagnóstico
+# Reestruturação Completa da Página de Leads
 
-Os logs do banco confirmam três erros de constraint:
+## Resumo
 
-1. **`leads_status_ordem_key`** e **`reuniao_status_ordem_key`**: As colunas `ordem` em `lead_status` e `reuniao_status` possuem constraint UNIQUE. Quando a função `reorder_*_statuses` tenta atualizar `ordem` uma a uma (ex: trocar posição 1 com 2), a primeira UPDATE colide com o valor já existente na outra linha.
+Transformar a página de Leads de uma grid simples de cards em uma interface profissional com visualização Lista/Kanban, busca server-side, filtros dinâmicos, paginação real no banco, colunas configuráveis e carregamento infinito no Kanban.
 
-2. **`segmentos_condicoes_unique`**: A constraint é `UNIQUE(grupo_id, ordem)`. A função `upsert_segmento_completo` insere condições sem definir a coluna `ordem` (que tem default 1), então todas as condições de um grupo recebem `ordem=1`, violando a constraint na segunda inserção em diante. Isso afeta tanto criação quanto atualização.
+## Contexto do Banco
 
-## Correções (1 migration SQL)
+- **25.094 leads** na tabela `analytics.leads_formulario`
+- **2 lead_status** existentes (Qualificado, Novo lead) — coluna `status` (não `nome`)
+- **Sources** mapeados via `analytics.sources` (nutshell_id → nome)
+- **SDRs** = usuarios com role_id = 1 (~20 pessoas)
+- RPC atual `get_leads_list` retorna max 200 leads sem paginação real
 
-### 1. Reorder functions: bypass UNIQUE com SET DEFERRABLE ou reset temporário
+## Alterações Necessárias
 
-Alterar as funções `reorder_lead_statuses` e `reorder_reuniao_statuses` para primeiro zerar todas as ordens para valores negativos únicos (evitando conflito), depois atribuir as ordens finais.
+### 1. Migration SQL — Nova RPC `get_leads_paginated`
 
-```sql
--- Passo 1: SET ordem = -i (valores negativos únicos, sem conflito)
--- Passo 2: SET ordem = i (valores finais)
-```
+Substituir a RPC atual por uma nova que suporte:
+- **Paginação real**: parâmetros `p_limit` (25/50/100) e `p_offset`
+- **Busca server-side**: `p_search` que busca em `nome`, `email`, `telefone`, `empresa`, `"leadNumber"::text`
+- **Filtros**: `p_campaign`, `p_source`, `p_sdr_id`, `p_status_id`
+- **Ordenação**: `p_sort_field` e `p_sort_dir`
+- **Retorno do total**: via `count(*) OVER()` para paginação
+- **Retorno do status_name**: JOIN com `lead_status`
+- **Retorno do source_name**: JOIN com `sources`
+- **Filtro de permissão**: baseado em `p_usuario_id` — se o usuário não é admin/supervisor/gerente, filtra apenas leads onde `sdr_id` ou `assignee_id` = usuario do caller
 
-### 2. Segmento completo: incluir ordem nas condições
+Nova RPC `get_leads_kanban` para o modo Kanban:
+- Parâmetros: `p_status_id` (nullable para "sem status"), `p_limit` (10), `p_offset`, `p_search`, filtros
+- Retorna leads agrupados por status com total por coluna
 
-Alterar o loop de inserção de condições em `upsert_segmento_completo` para gerar um valor incremental de `ordem` por grupo.
+RPC auxiliar `get_lead_statuses_ordered`:
+- Retorna todos os lead_status ordenados por `ordem` para montar as colunas do Kanban
 
-```sql
--- Usar row_number ou contador manual para cada condição
-INSERT INTO analytics.segmentos_condicoes(grupo_id, entidade_atributo_id, operador, valor_json, ordem)
-VALUES (v_grupo_id, ..., v_cond_ordem);
-```
+### 2. Hook `useLeadsPaginated`
 
-### Arquivos alterados
-- 1 migration SQL (reescreve as 3 funções)
+Novo hook que:
+- Aceita todos os filtros + page/pageSize
+- Usa `keepPreviousData` para transição suave entre páginas
+- Retorna `{ data, total, isLoading, isFetching }`
+
+### 3. Hook `useLeadsKanban`
+
+Novo hook que:
+- Mantém estado separado por coluna (status_id)
+- Implementa infinite query (`useInfiniteQuery`) por coluna
+- Carrega 10 leads por vez, `fetchNextPage` quando o usuário rola ao fundo
+
+### 4. Hook `useLeadStatuses`
+
+Busca os status ordenados para montar colunas do Kanban.
+
+### 5. Hook `useLeadsColumnPreferences`
+
+Persiste no `localStorage` a configuração de colunas visíveis e sua ordem para o modo Lista.
+
+### 6. Componente `LeadsPage` (refatorar `src/pages/Leads.tsx`)
+
+**Header fixo** com:
+- Toggle Lista/Kanban (ícones LayoutList / Columns)
+- Campo de busca (debounced 400ms) — busca server-side
+- Filtros dinâmicos em Popover: Campanha, Source, SDR (combobox pesquisável). O filtro de SDR só aparece se o usuário tem permissão de ver leads de outros (admin/supervisor/gerente)
+- Seletor de pageSize (25/50/100) no modo Lista
+
+**Modo Lista** (`LeadsListView`):
+- Tabela com colunas configuráveis: Lead #, Nome, Empresa, Telefone, Email, SDR, Status, Classificação, Campanha, Source, Criado em
+- Dropdown de configuração de colunas (checkboxes + drag-and-drop para reordenar)
+- Paginação real no rodapé (Anterior/Próximo + indicador "Mostrando X-Y de Z")
+- Skeleton rows durante loading, indicador sutil de `isFetching` (barra de progresso fina no topo)
+
+**Modo Kanban** (`LeadsKanbanView`):
+- Colunas: uma por lead_status + "Sem Status" 
+- Container horizontal com scroll
+- Cada coluna: scroll vertical invisível (`scrollbar-hide`), max-height calculado
+- Intersection Observer no último card de cada coluna para trigger `fetchNextPage`
+- Spinner no fundo da coluna durante carregamento
+- Cards compactos mostrando: nome, empresa, classificação badge, SDR, telefone, ações rápidas
+
+### 7. Componente `ColumnConfigDropdown`
+
+Dropdown com checkboxes para cada coluna + drag-and-drop (usando array state) para reordenação. Salva em localStorage via `useLeadsColumnPreferences`.
+
+## Fluxo de Permissões
+
+- `usePermissoes` já fornece `canViewLeads`
+- Para filtro de SDR: se `isAdmin || canAdminister` → mostra filtro de SDR com todos os SDRs; caso contrário, esconde o filtro e a RPC filtra automaticamente pelo `sdr_id` do usuário logado
+
+## Arquivos Criados/Modificados
+
+| Arquivo | Ação |
+|---|---|
+| `supabase/migrations/...sql` | Criar RPCs `get_leads_paginated`, `get_leads_kanban`, `get_lead_statuses_ordered` |
+| `src/hooks/useLeadsPaginated.ts` | Novo |
+| `src/hooks/useLeadsKanban.ts` | Novo |
+| `src/hooks/useLeadStatuses.ts` | Novo |
+| `src/hooks/useLeadsColumnPreferences.ts` | Novo |
+| `src/pages/Leads.tsx` | Refatorar completamente |
+| `src/components/leads/LeadsListView.tsx` | Novo |
+| `src/components/leads/LeadsKanbanView.tsx` | Novo |
+| `src/components/leads/LeadCard.tsx` | Novo (extraído) |
+| `src/components/leads/LeadDetailModal.tsx` | Novo (extraído) |
+| `src/components/leads/LeadsFilters.tsx` | Novo |
+| `src/components/leads/ColumnConfigDropdown.tsx` | Novo |
+
+## Detalhes Técnicos
+
+- Debounce de busca: 400ms antes de disparar query
+- Kanban infinite scroll: `IntersectionObserver` no sentinel div no fundo de cada coluna
+- Colunas Kanban: `overflow-y-auto` com classe `scrollbar-hide` (CSS: `::-webkit-scrollbar { display: none }`)
+- Persistência de colunas: `localStorage` key `leads-column-prefs` → `{ visible: string[], order: string[] }`
+- Feedback visual: `isFetching` → Progress bar fina no topo; skeletons no carregamento inicial; spinner inline no Kanban
 
