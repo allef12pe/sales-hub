@@ -1,94 +1,69 @@
 
 
-# Melhorias na Página de Leads: 4 Correções
+# Correções: Filtros Dinâmicos Unificados + Lista de Leads
 
-## 1. Card Kanban arrastável inteiro (não apenas pelo grip)
+## Causa raiz dos filtros vazios
 
-Atualmente o `useDraggable` listeners/attributes está aplicado apenas no ícone `GripVertical`. A solução é mover `{...listeners} {...attributes}` para o `div` raiz do card, e tratar o click normalmente (o `PointerSensor` com `distance: 5` já diferencia click de drag).
+A RPC `get_entidade_atributos` faz JOIN com `analytics.entidade_atributo_operacao` (tabela inexistente). O nome correto é `analytics.entidade_atributo_operador`. Por isso retorna `[]` e nenhum atributo aparece no select.
 
-**Arquivo**: `src/components/leads/LeadsKanbanView.tsx`
-- No `DraggableCard`, aplicar `{...listeners} {...attributes}` no wrapper div ao invés do grip icon
-- Remover o grip icon separado
-- Manter `onClick={() => onDetail(lead)}` no `LeadCard` (só dispara se não houve drag)
+Além disso, faltam atributos importantes na tabela `entidade_atributo`: `nome`, `email`, `telefone`, `empresa`, `created_at`. Estes precisam ser inseridos com seus operadores para que o filtro dinâmico cubra todos os campos relevantes.
 
-## 2. Filtros dinâmicos baseados em atributos da entidade
+## Mudanças
 
-Substituir os filtros fixos (Campanha, Source, Usuários, Times) por um sistema dinâmico que usa a tabela `analytics.entidade_atributo` já existente.
+### 1. Migration SQL
 
-**Abordagem**:
-- Botão "Adicionar Filtro" abre popover com a lista de atributos do tipo `lead` (buscados via RPC `get_entidade_atributos('lead')`)
-- Ao selecionar um atributo, renderiza um input adequado ao `dado_tipo` (text → input, boolean → select true/false, numeric → input numérico, enum → select com opções)
-- Filtros ativos aparecem como **tags/badges** com botão X para remover
-- Manter Usuários e Times como filtros fixos separados (são filtros de permissão, não de atributo)
+**a) Corrigir RPC `get_entidade_atributos`**: trocar `entidade_atributo_operacao` por `entidade_atributo_operador`.
 
-**Arquivos**:
-- Novo: `src/components/leads/DynamicFilterBuilder.tsx` — componente de filtros dinâmicos com tags
-- Editar: `src/pages/Leads.tsx` — integrar o novo builder, manter estado de filtros ativos
-- Editar: `src/hooks/useLeadsPaginated.ts` e `useLeadsKanban.ts` — passar filtros dinâmicos às RPCs
+**b) Inserir atributos faltantes** na `entidade_atributo` + seus operadores:
 
-**Migration SQL**: Atualizar RPCs `get_leads_paginated` e `get_leads_kanban` para aceitar um parâmetro `p_filters jsonb` (array de `{code, operador, valor}`) e montar cláusulas WHERE dinâmicas usando as `sql_expression` de `entidade_atributo`.
+| code | label | dado_tipo | sql_expression |
+|---|---|---|---|
+| nome | Nome | text | lf.nome |
+| email | Email | text | lf.email |
+| telefone | Telefone | text | lf.telefone |
+| empresa | Empresa | text | lf.empresa |
+| created_at | Criado em | timestamptz | lf.created_at |
+| status_id | Status | numeric | lf.status_id |
+| sdr_id | SDR | numeric | lf.sdr_id |
 
-## 3. Faturamento como enum selecionável
+Operadores para text: `=`, `!=`, `ilike`, `is null`, `is not null`
+Operadores para timestamptz: `=`, `!=`, `>`, `<`, `>=`, `<=`, `is null`, `is not null`
+Operadores para numeric: `=`, `!=`, `>`, `<`, `>=`, `<=`
 
-Atualmente `faturamento` é `dado_tipo = 'text'` na `entidade_atributo`, o que gera um input de texto livre. Precisa ser tratado como enum com valores pré-definidos.
+### 2. Remover `LeadsFilters` e unificar tudo no `DynamicFilterBuilder`
 
-**Abordagem**:
-- Criar uma nova tabela `analytics.entidade_atributo_opcao` (id, entidade_atributo_id, valor, label, ordem) para armazenar opções de enum
-- Alterar o `dado_tipo` de `faturamento` para `'enum'` na `entidade_atributo`
-- Seed com as opções reais de faturamento (ATÉ 50 MIL, 50 A 100MIL, 100 A 250 MIL, etc.)
-- Atualizar RPC `get_entidade_atributos` para retornar as opções quando `dado_tipo = 'enum'`
-- No `DynamicFilterBuilder` e `SegmentoConditionBuilder`: quando `dado_tipo = 'enum'`, renderizar Select com as opções ao invés de input texto
+**`src/pages/Leads.tsx`**:
+- Remover import e uso de `<LeadsFilters>`.
+- Remover states: `selectedCampaign`, `selectedSource`, `selectedUserIds`, `selectedTeamIds`.
+- Remover queries de `campaigns` e `sources`.
+- Tudo passa pelo `dynamicFilters` array.
 
-**Migration SQL**:
-```sql
-CREATE TABLE analytics.entidade_atributo_opcao (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  entidade_atributo_id bigint REFERENCES analytics.entidade_atributo(id),
-  valor text NOT NULL,
-  label text NOT NULL,
-  ordem int DEFAULT 0
-);
+**`src/hooks/useLeadsPaginated.ts`** e **`src/hooks/useLeadsKanban.ts`**:
+- Recebem apenas `filters: DynamicFilter[]`.
+- Extrair filtros especiais (campaign, source, sdr_id, time_id) do array antes de enviar à RPC — ou simplesmente passar tudo via `p_filters` jsonb (já suportado pela RPC com filtro dinâmico).
+- Remover parâmetros separados `p_campaign`, `p_source`, `p_sdr_ids`, `p_time_ids` — tudo vai via `p_filters`.
 
-UPDATE analytics.entidade_atributo SET dado_tipo = 'enum' WHERE code = 'faturamento';
+### 3. Fix Select dentro do Popover no `DynamicFilterBuilder`
 
-INSERT INTO analytics.entidade_atributo_opcao (entidade_atributo_id, valor, label, ordem)
-SELECT ea.id, v.valor, v.label, v.ordem
-FROM analytics.entidade_atributo ea
-CROSS JOIN (VALUES 
-  ('ATE 50 MIL','Até 50 mil',1), ('50 A 100MIL','50 a 100 mil',2),
-  ('100 A 250 MIL','100 a 250 mil',3), ('250 A 500 MIL','250 a 500 mil',4),
-  ('500 MIL A 1 MILHAO','500 mil a 1 milhão',5), ('1 A 5 MILHOES','1 a 5 milhões',6),
-  ('5 A 25 MILHOES','5 a 25 milhões',7), ('25 A 50 MILHOES','25 a 50 milhões',8),
-  ('+50 MILHOES','+50 milhões',9)
-) AS v(valor, label, ordem)
-WHERE ea.code = 'faturamento';
-```
+Adicionar `portal={false}` nos `<SelectContent>` para renderizar inline dentro do Popover em vez de criar portal separado que conflita com foco.
 
-- Adicionar operadores de enum: `=`, `!=`, `in`, `is null`, `is not null`
+### 4. `LeadsListView.tsx` — Header fixo + separadores + resize independente
 
-## 4. Colunas redimensionáveis no modo Lista
+**Header fixo**: Separar a tabela em duas `<table>`: uma para o header (fixa) e outra para o body (overflow-auto). Ambas usam `tableLayout: "fixed"` com mesmas larguras.
 
-**Abordagem**: Usar o componente `react-resizable-panels` já disponível no projeto (`src/components/ui/resizable.tsx`) ou, mais simplesmente, implementar resize handles CSS nativos nas colunas da tabela.
+**Separadores**: Adicionar `border-r border-border/40` ao `ResizableHeader`.
 
-**Implementação mais leve**: Adicionar um div resize handle em cada `<TableHead>` que permite arrastar para redimensionar a largura. Persistir larguras em `localStorage` junto com as preferências de colunas existentes.
+**Resize independente**: Aplicar `style={{ width, minWidth, maxWidth }}` nos `<TableCell>` também, para que redimensionar uma coluna não afete as demais (com `tableLayout: fixed`, cada coluna respeita seu width explícito).
 
-**Arquivo**: `src/components/leads/LeadsListView.tsx`
-- Adicionar state `columnWidths: Record<string, number>` 
-- Cada `<TableHead>` recebe `style={{ width }}` e um handle de resize no canto direito
-- Salvar widths no `useLeadsColumnPreferences` (extend `Prefs` com `widths: Record<string, number>`)
-
-## Arquivos Modificados (resumo)
+## Arquivos modificados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/...sql` | Criar tabela `entidade_atributo_opcao`, atualizar faturamento para enum, atualizar RPCs com `p_filters jsonb` |
-| `src/components/leads/LeadsKanbanView.tsx` | Drag do card inteiro |
-| `src/components/leads/DynamicFilterBuilder.tsx` | Novo componente de filtros dinâmicos como tags |
-| `src/components/leads/LeadsFilters.tsx` | Integrar filtros dinâmicos |
-| `src/components/leads/LeadsListView.tsx` | Colunas redimensionáveis |
-| `src/hooks/useLeadsColumnPreferences.ts` | Persistir larguras de colunas |
-| `src/hooks/useLeadsPaginated.ts` | Passar `p_filters` |
-| `src/hooks/useLeadsKanban.ts` | Passar `p_filters` |
-| `src/pages/Leads.tsx` | Estado dos filtros dinâmicos |
-| `src/components/configuracoes/SegmentoConditionBuilder.tsx` | Suporte a `dado_tipo = 'enum'` |
+| `supabase/migrations/...sql` | Fix nome tabela na RPC + inserir atributos faltantes com operadores |
+| `src/components/leads/DynamicFilterBuilder.tsx` | Fix `portal={false}` nos SelectContent |
+| `src/pages/Leads.tsx` | Remover `LeadsFilters`, states antigos, queries de campaigns/sources. Unificar via `DynamicFilterBuilder` |
+| `src/hooks/useLeadsPaginated.ts` | Simplificar para receber apenas `filters[]` |
+| `src/hooks/useLeadsKanban.ts` | Idem |
+| `src/components/leads/LeadsListView.tsx` | Header fixo (duas tables), border separadores, resize independente com width em cells |
+| `src/components/leads/LeadsFilters.tsx` | Pode ser deletado |
 
