@@ -381,9 +381,9 @@ export type Database = {
       reuniao_by_lead_indicacao: {
         Row: {
           empresa_indicou: string | null
-          id: number | null
           id_closer: number | null
           id_sdr: number | null
+          indicacao_id: number | null
           indicacao_observacao: string | null
           internal_id_indicou: number | null
           lead_indicou: number | null
@@ -394,6 +394,7 @@ export type Database = {
           numero_indicado: number | null
           nutshell_indicado: number | null
           nutshell_indicou: number | null
+          reuniao_id: number | null
           telefone_indicado: string | null
         }
         Relationships: []
