@@ -401,6 +401,23 @@ export type Database = {
       }
     }
     Functions: {
+      build_dynamic_where: {
+        Args: {
+          p_entidade_tipo?: string
+          p_filters?: Json
+          p_segmento_id?: number
+        }
+        Returns: string
+      }
+      build_filter_condition: {
+        Args: {
+          p_dado_tipo: string
+          p_operador: string
+          p_sql_expr: string
+          p_valor: string
+        }
+        Returns: string
+      }
       count_leads_by_phone: {
         Args: never
         Returns: {
@@ -656,73 +673,37 @@ export type Database = {
           sem_info: number
         }[]
       }
-      get_leads_kanban:
-        | {
-            Args: {
-              p_campaign?: string
-              p_filters?: Json
-              p_is_null_status?: boolean
-              p_limit?: number
-              p_offset?: number
-              p_sdr_ids?: number[]
-              p_search?: string
-              p_source?: string
-              p_status_id?: number
-              p_time_ids?: number[]
-              p_usuario_id: number
-            }
-            Returns: {
-              campaign: string
-              created_at: string
-              email: string
-              empresa: string
-              faturamento: string
-              id: number
-              lead_number: number
-              nome: string
-              nutshell_lead_id: number
-              possui100k: boolean
-              sdr_id: number
-              sdr_name: string
-              source: string
-              status_id: number
-              step_submitted: number
-              telefone: string
-              total_count: number
-            }[]
-          }
-        | {
-            Args: {
-              p_campaign?: string
-              p_is_null_status?: boolean
-              p_limit?: number
-              p_offset?: number
-              p_sdr_id?: number
-              p_search?: string
-              p_source?: string
-              p_status_id?: number
-              p_usuario_id: number
-            }
-            Returns: {
-              campaign: string
-              created_at: string
-              email: string
-              empresa: string
-              faturamento: string
-              id: number
-              lead_number: number
-              nome: string
-              nutshell_lead_id: number
-              possui100k: boolean
-              sdr_id: number
-              sdr_name: string
-              source: string
-              status_id: number
-              step_submitted: number
-              telefone: string
-              total_count: number
-            }[]
-          }
+      get_leads_kanban: {
+        Args: {
+          p_filters?: Json
+          p_is_null_status?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_segmento_id?: number
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          campaign: string
+          created_at: string
+          email: string
+          empresa: string
+          faturamento: string
+          id: number
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_name: string
+          source: string
+          status_id: number
+          step_submitted: number
+          telefone: string
+          total_count: number
+        }[]
+      }
       get_leads_list: {
         Args: {
           p_campaign?: string
@@ -753,17 +734,13 @@ export type Database = {
       }
       get_leads_paginated: {
         Args: {
-          p_campaign?: string
           p_filters?: Json
           p_limit?: number
           p_offset?: number
-          p_sdr_ids?: number[]
           p_search?: string
+          p_segmento_id?: number
           p_sort_dir?: string
           p_sort_field?: string
-          p_source?: string
-          p_status_id?: number
-          p_time_ids?: number[]
           p_usuario_id: number
         }
         Returns: {
