@@ -26,16 +26,12 @@ export interface KanbanLead {
 interface UseLeadsKanbanColumnParams {
   statusId: number | null;
   search?: string;
-  campaign?: string;
-  source?: string;
-  sdrIds?: number[];
-  timeIds?: number[];
   filters?: DynamicFilter[];
   enabled?: boolean;
 }
 
 export function useLeadsKanbanColumn({
-  statusId, search, campaign, source, sdrIds, timeIds, filters, enabled = true,
+  statusId, search, filters, enabled = true,
 }: UseLeadsKanbanColumnParams) {
   const { user } = useAuth();
   const PAGE_SIZE = 10;
@@ -45,7 +41,7 @@ export function useLeadsKanbanColumn({
     : null;
 
   return useInfiniteQuery({
-    queryKey: ["leads-kanban", statusId, search, campaign, source, sdrIds, timeIds, filtersPayload],
+    queryKey: ["leads-kanban", statusId, search, filtersPayload],
     queryFn: async ({ pageParam = 0 }) => {
       const { data, error } = await supabase.rpc("get_leads_kanban", {
         p_usuario_id: user?.analyticsId ?? 0,
@@ -54,10 +50,6 @@ export function useLeadsKanbanColumn({
         p_limit: PAGE_SIZE,
         p_offset: pageParam,
         p_search: search || null,
-        p_campaign: campaign || null,
-        p_source: source || null,
-        p_sdr_ids: sdrIds?.length ? sdrIds : null,
-        p_time_ids: timeIds?.length ? timeIds : null,
         p_filters: filtersPayload,
       } as any);
       if (error) throw error;

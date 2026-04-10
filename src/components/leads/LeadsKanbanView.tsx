@@ -17,15 +17,11 @@ import type { DynamicFilter } from "./DynamicFilterBuilder";
 
 interface Props {
   search?: string;
-  campaign?: string;
-  source?: string;
-  sdrIds?: number[];
-  timeIds?: number[];
   filters?: DynamicFilter[];
   onDetail: (lead: LeadCardData) => void;
 }
 
-export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, filters, onDetail }: Props) {
+export function LeadsKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useLeadStatuses();
   const [activeCard, setActiveCard] = useState<KanbanLead | null>(null);
   const queryClient = useQueryClient();
@@ -86,10 +82,6 @@ export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, fil
             statusId={col.statusId}
             label={col.label}
             search={search}
-            campaign={campaign}
-            source={source}
-            sdrIds={sdrIds}
-            timeIds={timeIds}
             filters={filters}
             onDetail={onDetail}
           />
@@ -107,20 +99,16 @@ export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, fil
 }
 
 function KanbanColumn({
-  statusId, label, search, campaign, source, sdrIds, timeIds, filters, onDetail,
+  statusId, label, search, filters, onDetail,
 }: {
   statusId: number | null;
   label: string;
   search?: string;
-  campaign?: string;
-  source?: string;
-  sdrIds?: number[];
-  timeIds?: number[];
   filters?: DynamicFilter[];
   onDetail: (lead: LeadCardData) => void;
 }) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useLeadsKanbanColumn({ statusId, search, campaign, source, sdrIds, timeIds, filters });
+    useLeadsKanbanColumn({ statusId, search, filters });
 
   const { setNodeRef, isOver } = useDroppable({
     id: `column-${statusId ?? "null"}`,
