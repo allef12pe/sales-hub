@@ -660,6 +660,7 @@ export type Database = {
         | {
             Args: {
               p_campaign?: string
+              p_filters?: Json
               p_is_null_status?: boolean
               p_limit?: number
               p_offset?: number
@@ -753,6 +754,7 @@ export type Database = {
       get_leads_paginated: {
         Args: {
           p_campaign?: string
+          p_filters?: Json
           p_limit?: number
           p_offset?: number
           p_sdr_ids?: number[]
