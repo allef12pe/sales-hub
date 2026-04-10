@@ -33,12 +33,13 @@ interface UseLeadsPaginatedParams {
   sortField?: string;
   sortDir?: string;
   filters?: DynamicFilter[];
+  segmentoId?: number;
 }
 
 export function useLeadsPaginated({
   page, pageSize, search,
   sortField = "created_at", sortDir = "desc",
-  filters,
+  filters, segmentoId,
 }: UseLeadsPaginatedParams) {
   const { user } = useAuth();
 
@@ -47,7 +48,7 @@ export function useLeadsPaginated({
     : null;
 
   return useQuery({
-    queryKey: ["leads-paginated", page, pageSize, search, sortField, sortDir, filtersPayload],
+    queryKey: ["leads-paginated", page, pageSize, search, sortField, sortDir, filtersPayload, segmentoId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_leads_paginated", {
         p_usuario_id: user?.analyticsId ?? 0,
@@ -57,6 +58,7 @@ export function useLeadsPaginated({
         p_sort_field: sortField,
         p_sort_dir: sortDir,
         p_filters: filtersPayload,
+        p_segmento_id: segmentoId ?? null,
       } as any);
       if (error) throw error;
       const rows = (data as unknown as PaginatedLead[]) ?? [];

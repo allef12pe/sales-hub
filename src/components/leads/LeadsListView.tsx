@@ -1,7 +1,7 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,22 @@ import { ColumnConfigDropdown } from "./ColumnConfigDropdown";
 import { getClassificacao, type LeadCardData } from "./LeadCard";
 import type { PaginatedLead } from "@/hooks/useLeadsPaginated";
 import type { ColumnDef } from "@/hooks/useLeadsColumnPreferences";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Props {
   leads: PaginatedLead[];
@@ -28,6 +44,7 @@ interface Props {
   onToggleColumn: (key: string) => void;
   columnWidths: Record<string, number>;
   onColumnResize: (key: string, width: number) => void;
+  onReorderColumns: (newOrder: string[]) => void;
 }
 
 function getCellValue(lead: PaginatedLead, key: string): React.ReactNode {
@@ -63,7 +80,12 @@ function getCellValue(lead: PaginatedLead, key: string): React.ReactNode {
   }
 }
 
-function ResizableHeader({
+function getColStyle(width?: number): React.CSSProperties | undefined {
+  if (!width) return undefined;
+  return { width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` };
+}
+
+function SortableHeader({
   colKey,
   label,
   width,
@@ -77,10 +99,26 @@ function ResizableHeader({
   isLast?: boolean;
 }) {
   const headerRef = useRef<HTMLTableCellElement>(null);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: colKey });
+
+  const style: React.CSSProperties = {
+    ...getColStyle(width),
+    transform: CSS.Translate.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
+      e.stopPropagation();
       const startX = e.clientX;
       const startWidth = headerRef.current?.offsetWidth ?? 120;
 
@@ -106,19 +144,27 @@ function ResizableHeader({
     [colKey, onResize]
   );
 
-  const style = width
-    ? { width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` }
-    : undefined;
-
   return (
     <th
-      ref={headerRef}
+      ref={(node) => {
+        setNodeRef(node);
+        (headerRef as any).current = node;
+      }}
       className={`h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap relative select-none ${
         !isLast ? "border-r border-border/40" : ""
       }`}
       style={style}
     >
-      {label}
+      <div className="flex items-center gap-1">
+        <span
+          className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-3 w-3" />
+        </span>
+        <span className="truncate">{label}</span>
+      </div>
       {!isLast && (
         <div
           className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-primary/30 transition-colors"
@@ -133,11 +179,28 @@ export function LeadsListView({
   leads, total, page, pageSize, isLoading, isFetching,
   onPageChange, onPageSizeChange, onDetail,
   orderedVisible, allColumns, visibleKeys, onToggleColumn,
-  columnWidths, onColumnResize,
+  columnWidths, onColumnResize, onReorderColumns,
 }: Props) {
   const totalPages = Math.ceil(total / pageSize);
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor)
+  );
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+      const oldIndex = orderedVisible.indexOf(active.id as string);
+      const newIndex = orderedVisible.indexOf(over.id as string);
+      if (oldIndex === -1 || newIndex === -1) return;
+      onReorderColumns(arrayMove(orderedVisible, oldIndex, newIndex));
+    },
+    [orderedVisible, onReorderColumns]
+  );
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -166,74 +229,60 @@ export function LeadsListView({
         </div>
       </div>
 
-      {/* Fixed header table */}
-      <div className="shrink-0 border-b border-border bg-background">
-        <table className="w-full" style={{ tableLayout: "fixed" }}>
-          <thead>
-            <tr>
-              {orderedVisible.map((key, idx) => {
-                const col = allColumns.find((c) => c.key === key);
-                return (
-                  <ResizableHeader
-                    key={key}
-                    colKey={key}
-                    label={col?.label ?? key}
-                    width={columnWidths[key]}
-                    onResize={onColumnResize}
-                    isLast={idx === orderedVisible.length - 1}
-                  />
-                );
-              })}
-            </tr>
-          </thead>
-        </table>
-      </div>
-
-      {/* Scrollable body */}
+      {/* Single scrollable container: overflow-x shared, overflow-y scrollable, thead sticky */}
       <div className="flex-1 min-h-0 overflow-auto">
-        <table className="w-full" style={{ tableLayout: "fixed" }}>
-          <tbody>
-            {isLoading
-              ? Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i} className="border-b">
-                    {orderedVisible.map((key) => (
-                      <td
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <table className="w-full" style={{ tableLayout: "fixed" }}>
+            <thead className="sticky top-0 z-10 bg-background border-b border-border">
+              <SortableContext items={orderedVisible} strategy={horizontalListSortingStrategy}>
+                <tr>
+                  {orderedVisible.map((key, idx) => {
+                    const col = allColumns.find((c) => c.key === key);
+                    return (
+                      <SortableHeader
                         key={key}
-                        className="p-3 align-middle"
-                        style={columnWidths[key] ? {
-                          width: `${columnWidths[key]}px`,
-                          minWidth: `${columnWidths[key]}px`,
-                          maxWidth: `${columnWidths[key]}px`,
-                        } : undefined}
-                      >
-                        <Skeleton className="h-4 w-20" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : leads.map((lead) => (
-                  <tr
-                    key={lead.id}
-                    className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
-                    onClick={() => onDetail(lead as unknown as LeadCardData)}
-                  >
-                    {orderedVisible.map((key) => (
-                      <td
-                        key={key}
-                        className="px-3 py-2 align-middle text-xs overflow-hidden text-ellipsis whitespace-nowrap"
-                        style={columnWidths[key] ? {
-                          width: `${columnWidths[key]}px`,
-                          minWidth: `${columnWidths[key]}px`,
-                          maxWidth: `${columnWidths[key]}px`,
-                        } : undefined}
-                      >
-                        {getCellValue(lead, key)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-          </tbody>
-        </table>
+                        colKey={key}
+                        label={col?.label ?? key}
+                        width={columnWidths[key]}
+                        onResize={onColumnResize}
+                        isLast={idx === orderedVisible.length - 1}
+                      />
+                    );
+                  })}
+                </tr>
+              </SortableContext>
+            </thead>
+            <tbody>
+              {isLoading
+                ? Array.from({ length: 8 }).map((_, i) => (
+                    <tr key={i} className="border-b">
+                      {orderedVisible.map((key) => (
+                        <td key={key} className="p-3 align-middle" style={getColStyle(columnWidths[key])}>
+                          <Skeleton className="h-4 w-20" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                : leads.map((lead) => (
+                    <tr
+                      key={lead.id}
+                      className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
+                      onClick={() => onDetail(lead as unknown as LeadCardData)}
+                    >
+                      {orderedVisible.map((key) => (
+                        <td
+                          key={key}
+                          className="px-3 py-2 align-middle text-xs overflow-hidden text-ellipsis whitespace-nowrap"
+                          style={getColStyle(columnWidths[key])}
+                        >
+                          {getCellValue(lead, key)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </DndContext>
       </div>
 
       <div className="flex items-center justify-between px-2 py-3 border-t border-border shrink-0">
