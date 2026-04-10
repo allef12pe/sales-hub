@@ -656,38 +656,72 @@ export type Database = {
           sem_info: number
         }[]
       }
-      get_leads_kanban: {
-        Args: {
-          p_campaign?: string
-          p_is_null_status?: boolean
-          p_limit?: number
-          p_offset?: number
-          p_sdr_id?: number
-          p_search?: string
-          p_source?: string
-          p_status_id?: number
-          p_usuario_id: number
-        }
-        Returns: {
-          campaign: string
-          created_at: string
-          email: string
-          empresa: string
-          faturamento: string
-          id: number
-          lead_number: number
-          nome: string
-          nutshell_lead_id: number
-          possui100k: boolean
-          sdr_id: number
-          sdr_name: string
-          source: string
-          status_id: number
-          step_submitted: number
-          telefone: string
-          total_count: number
-        }[]
-      }
+      get_leads_kanban:
+        | {
+            Args: {
+              p_campaign?: string
+              p_is_null_status?: boolean
+              p_limit?: number
+              p_offset?: number
+              p_sdr_ids?: number[]
+              p_search?: string
+              p_source?: string
+              p_status_id?: number
+              p_time_ids?: number[]
+              p_usuario_id: number
+            }
+            Returns: {
+              campaign: string
+              created_at: string
+              email: string
+              empresa: string
+              faturamento: string
+              id: number
+              lead_number: number
+              nome: string
+              nutshell_lead_id: number
+              possui100k: boolean
+              sdr_id: number
+              sdr_name: string
+              source: string
+              status_id: number
+              step_submitted: number
+              telefone: string
+              total_count: number
+            }[]
+          }
+        | {
+            Args: {
+              p_campaign?: string
+              p_is_null_status?: boolean
+              p_limit?: number
+              p_offset?: number
+              p_sdr_id?: number
+              p_search?: string
+              p_source?: string
+              p_status_id?: number
+              p_usuario_id: number
+            }
+            Returns: {
+              campaign: string
+              created_at: string
+              email: string
+              empresa: string
+              faturamento: string
+              id: number
+              lead_number: number
+              nome: string
+              nutshell_lead_id: number
+              possui100k: boolean
+              sdr_id: number
+              sdr_name: string
+              source: string
+              status_id: number
+              step_submitted: number
+              telefone: string
+              total_count: number
+            }[]
+          }
       get_leads_list: {
         Args: {
           p_campaign?: string
@@ -721,12 +755,13 @@ export type Database = {
           p_campaign?: string
           p_limit?: number
           p_offset?: number
-          p_sdr_id?: number
+          p_sdr_ids?: number[]
           p_search?: string
           p_sort_dir?: string
           p_sort_field?: string
           p_source?: string
           p_status_id?: number
+          p_time_ids?: number[]
           p_usuario_id: number
         }
         Returns: {
@@ -1057,6 +1092,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      update_lead_status_id: {
+        Args: { p_lead_id: number; p_status_id?: number }
+        Returns: undefined
+      }
       update_sdr_reuniao:
         | {
             Args: {
