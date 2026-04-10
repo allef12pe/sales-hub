@@ -843,7 +843,10 @@ export type Database = {
           nutshell_id: number
         }[]
       }
-      get_referral_history: { Args: { _sdr_id: number }; Returns: Json }
+      get_referral_history_by_closer: {
+        Args: { _closer_id: number }
+        Returns: Json
+      }
       get_reuniao_statuses: {
         Args: never
         Returns: {
@@ -895,6 +898,7 @@ export type Database = {
           nome: string
         }[]
       }
+      get_rr_history_by_closer: { Args: { _closer_id: number }; Returns: Json }
       get_sdr_daily_wons_count: {
         Args: { sdr_ids: number[]; target_date: string }
         Returns: {
