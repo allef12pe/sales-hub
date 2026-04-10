@@ -381,6 +381,7 @@ export type Database = {
       reuniao_by_lead_indicacao: {
         Row: {
           empresa_indicou: string | null
+          id: number | null
           id_closer: number | null
           id_sdr: number | null
           indicacao_observacao: string | null
