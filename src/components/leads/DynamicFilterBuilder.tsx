@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ export interface DynamicFilter {
   code: string;
   operador: string;
   valor: string;
-  label: string; // display label for the tag
+  label: string;
 }
 
 interface Props {
@@ -25,6 +25,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
   const [selectedAttrId, setSelectedAttrId] = useState<number | null>(null);
   const [selectedOp, setSelectedOp] = useState("");
   const [selectedVal, setSelectedVal] = useState("");
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   const selectedAttr = atributos?.find((a) => a.id === selectedAttrId);
 
@@ -73,7 +74,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
           <SelectTrigger className="w-full h-8 text-xs">
             <SelectValue placeholder="Valor" />
           </SelectTrigger>
-          <SelectContent portal={false}>
+          <SelectContent container={popoverRef.current}>
             {opcoes.map((o) => (
               <SelectItem key={o.valor} value={o.valor} className="text-xs">
                 {o.label}
@@ -90,7 +91,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
           <SelectTrigger className="w-full h-8 text-xs">
             <SelectValue placeholder="Valor" />
           </SelectTrigger>
-          <SelectContent portal={false}>
+          <SelectContent container={popoverRef.current}>
             <SelectItem value="true" className="text-xs">Sim</SelectItem>
             <SelectItem value="false" className="text-xs">Não</SelectItem>
           </SelectContent>
@@ -133,7 +134,6 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {/* Active filter tags */}
       {filters.map((f, i) => (
         <Badge key={i} variant="secondary" className="text-xs gap-1 pl-2 pr-1 py-1 font-normal">
           {f.label}
@@ -146,17 +146,15 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
         </Badge>
       ))}
 
-      {/* Add filter button */}
       <Popover open={addOpen} onOpenChange={setAddOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
             <Plus className="h-3 w-3" /> Filtro
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-64 p-3 space-y-2" align="start">
+        <PopoverContent ref={popoverRef} className="w-64 p-3 space-y-2" align="start">
           <p className="text-xs font-medium text-muted-foreground">Adicionar filtro</p>
 
-          {/* Attribute select */}
           <Select
             value={selectedAttrId ? String(selectedAttrId) : ""}
             onValueChange={(v) => {
@@ -170,7 +168,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
             <SelectTrigger className="w-full h-8 text-xs">
               <SelectValue placeholder="Atributo" />
             </SelectTrigger>
-            <SelectContent portal={false}>
+            <SelectContent container={popoverRef.current}>
               {(atributos ?? []).map((a) => (
                 <SelectItem key={a.id} value={String(a.id)} className="text-xs">
                   {a.label}
@@ -179,13 +177,12 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
             </SelectContent>
           </Select>
 
-          {/* Operator select */}
           {selectedAttr && (
             <Select value={selectedOp} onValueChange={(v) => { setSelectedOp(v); setSelectedVal(""); }}>
               <SelectTrigger className="w-full h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent portal={false}>
+              <SelectContent container={popoverRef.current}>
                 {(selectedAttr.operadores || []).map((op) => (
                   <SelectItem key={op} value={op} className="text-xs">
                     {OPERATOR_LABELS[op] || op}
@@ -195,7 +192,6 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
             </Select>
           )}
 
-          {/* Value input */}
           {selectedAttr && renderValueInput()}
 
           <Button
