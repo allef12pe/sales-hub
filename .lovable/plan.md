@@ -1,69 +1,72 @@
 
 
-# Correções: Filtros Dinâmicos Unificados + Lista de Leads
+# Plano: Filtro Genérico SQL + Header com Scroll-X + Drag de Colunas
 
-## Causa raiz dos filtros vazios
+## 1. Migration SQL - Filtro Genérico via `entidade_atributo.sql_expression`
 
-A RPC `get_entidade_atributos` faz JOIN com `analytics.entidade_atributo_operacao` (tabela inexistente). O nome correto é `analytics.entidade_atributo_operador`. Por isso retorna `[]` e nenhum atributo aparece no select.
+O problema atual: cada atributo tem um `CASE WHEN` hardcoded nas RPCs `get_leads_paginated` e `get_leads_kanban`. Isso viola o conceito metadata-driven.
 
-Além disso, faltam atributos importantes na tabela `entidade_atributo`: `nome`, `email`, `telefone`, `empresa`, `created_at`. Estes precisam ser inseridos com seus operadores para que o filtro dinâmico cubra todos os campos relevantes.
+**Solução**: Reescrever o loop de filtros para buscar o `sql_expression` diretamente da tabela `analytics.entidade_atributo` pelo `code`, e montar o WHERE dinamicamente sem CASE por atributo.
 
-## Mudanças
+Lógica genérica (pseudocódigo SQL):
+```text
+FOR v_filter_rec IN jsonb_array_elements(p_filters) LOOP
+  SELECT sql_expression, dado_tipo INTO v_sql_expr, v_dado_tipo
+  FROM analytics.entidade_atributo
+  WHERE code = v_filter_rec->>'code'
+    AND entidade_tipo = 'lead';
 
-### 1. Migration SQL
+  IF NOT FOUND THEN CONTINUE;
 
-**a) Corrigir RPC `get_entidade_atributos`**: trocar `entidade_atributo_operacao` por `entidade_atributo_operador`.
+  -- Build: AND <sql_expression> <operador> <valor>
+  -- Sanitize operator (whitelist only)
+  -- Cast valor based on dado_tipo
+  -- Handle 'is null', 'is not null', 'ilike' specially
+  v_extra_where := v_extra_where || build_condition(v_sql_expr, op, val, tipo);
+END LOOP;
+```
 
-**b) Inserir atributos faltantes** na `entidade_atributo` + seus operadores:
+Isso faz com que adicionar um novo atributo filtrável seja apenas um INSERT na tabela `entidade_atributo` + operadores, sem tocar em SQL das RPCs.
 
-| code | label | dado_tipo | sql_expression |
-|---|---|---|---|
-| nome | Nome | text | lf.nome |
-| email | Email | text | lf.email |
-| telefone | Telefone | text | lf.telefone |
-| empresa | Empresa | text | lf.empresa |
-| created_at | Criado em | timestamptz | lf.created_at |
-| status_id | Status | numeric | lf.status_id |
-| sdr_id | SDR | numeric | lf.sdr_id |
+Ambas as RPCs (`get_leads_paginated` e `get_leads_kanban`) serão reescritas com essa lógica, removendo todos os blocos CASE hardcoded.
 
-Operadores para text: `=`, `!=`, `ilike`, `is null`, `is not null`
-Operadores para timestamptz: `=`, `!=`, `>`, `<`, `>=`, `<=`, `is null`, `is not null`
-Operadores para numeric: `=`, `!=`, `>`, `<`, `>=`, `<=`
+Os parâmetros `p_campaign`, `p_source`, `p_sdr_ids`, `p_time_ids`, `p_status_id` que eram tratados separadamente serão removidos -- tudo passa pelo `p_filters`.
 
-### 2. Remover `LeadsFilters` e unificar tudo no `DynamicFilterBuilder`
+**Segmentos como "filtros salvos"**: Adicionar um parâmetro `p_segmento_id bigint DEFAULT NULL`. Quando informado, buscar as condições do segmento na tabela `analytics.segmentos_condicoes` e aplicá-las como filtros adicionais usando a mesma lógica genérica.
 
-**`src/pages/Leads.tsx`**:
-- Remover import e uso de `<LeadsFilters>`.
-- Remover states: `selectedCampaign`, `selectedSource`, `selectedUserIds`, `selectedTeamIds`.
-- Remover queries de `campaigns` e `sources`.
-- Tudo passa pelo `dynamicFilters` array.
+## 2. `LeadsListView.tsx` - Header fixo vertical com scroll-x sincronizado
 
-**`src/hooks/useLeadsPaginated.ts`** e **`src/hooks/useLeadsKanban.ts`**:
-- Recebem apenas `filters: DynamicFilter[]`.
-- Extrair filtros especiais (campaign, source, sdr_id, time_id) do array antes de enviar à RPC — ou simplesmente passar tudo via `p_filters` jsonb (já suportado pela RPC com filtro dinâmico).
-- Remover parâmetros separados `p_campaign`, `p_source`, `p_sdr_ids`, `p_time_ids` — tudo vai via `p_filters`.
+O header atual está em uma `<table>` separada do body. Problema: quando há scroll horizontal no body, o header não acompanha.
 
-### 3. Fix Select dentro do Popover no `DynamicFilterBuilder`
+**Solução**: Usar um único container com `overflow-x: auto` que envolve tanto header quanto body, e fazer o header `sticky top-0` dentro desse container. Assim o header rola junto horizontalmente, mas fica fixo verticalmente.
 
-Adicionar `portal={false}` nos `<SelectContent>` para renderizar inline dentro do Popover em vez de criar portal separado que conflita com foco.
+```text
+<div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
+  <table style={{ tableLayout: "fixed" }}>
+    <thead className="sticky top-0 z-10 bg-background">
+      ...
+    </thead>
+    <tbody>
+      ...
+    </tbody>
+  </table>
+</div>
+```
 
-### 4. `LeadsListView.tsx` — Header fixo + separadores + resize independente
+## 3. `LeadsListView.tsx` - Drag-and-drop para reordenar colunas
 
-**Header fixo**: Separar a tabela em duas `<table>`: uma para o header (fixa) e outra para o body (overflow-auto). Ambas usam `tableLayout: "fixed"` com mesmas larguras.
+Usar `@dnd-kit/sortable` (já instalado) para tornar os headers arrastáveis. Cada `ResizableHeader` vira um `useSortable` item. Ao soltar, chama `reorderColumns(newOrder)` do hook `useLeadsColumnPreferences` (que já tem essa função implementada).
 
-**Separadores**: Adicionar `border-r border-border/40` ao `ResizableHeader`.
-
-**Resize independente**: Aplicar `style={{ width, minWidth, maxWidth }}` nos `<TableCell>` também, para que redimensionar uma coluna não afete as demais (com `tableLayout: fixed`, cada coluna respeita seu width explícito).
+A prop `onReorderColumns` será adicionada ao `LeadsListView` e conectada ao `reorderColumns` do hook.
 
 ## Arquivos modificados
 
-| Arquivo | Ação |
+| Arquivo | Mudança |
 |---|---|
-| `supabase/migrations/...sql` | Fix nome tabela na RPC + inserir atributos faltantes com operadores |
-| `src/components/leads/DynamicFilterBuilder.tsx` | Fix `portal={false}` nos SelectContent |
-| `src/pages/Leads.tsx` | Remover `LeadsFilters`, states antigos, queries de campaigns/sources. Unificar via `DynamicFilterBuilder` |
-| `src/hooks/useLeadsPaginated.ts` | Simplificar para receber apenas `filters[]` |
+| `supabase/migrations/...sql` | Reescrever filtro dinâmico genérico (lê `sql_expression` da tabela), remover CASE hardcoded, remover params separados, add `p_segmento_id` |
+| `src/components/leads/LeadsListView.tsx` | Tabela única com `sticky thead`, overflow-x compartilhado, headers arrastáveis com dnd-kit |
+| `src/hooks/useLeadsPaginated.ts` | Remover params separados, enviar tudo via `p_filters` |
 | `src/hooks/useLeadsKanban.ts` | Idem |
-| `src/components/leads/LeadsListView.tsx` | Header fixo (duas tables), border separadores, resize independente com width em cells |
-| `src/components/leads/LeadsFilters.tsx` | Pode ser deletado |
+| `src/hooks/useLeadsColumnPreferences.ts` | Expor `reorderColumns` (já existe) |
+| `src/pages/Leads.tsx` | Passar `onReorderColumns` ao `LeadsListView` |
 
