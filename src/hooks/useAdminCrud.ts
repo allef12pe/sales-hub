@@ -39,6 +39,7 @@ export interface EntidadeAtributo {
   label: string;
   dado_tipo: string;
   operadores: string[];
+  opcoes?: { valor: string; label: string }[] | null;
 }
 
 export function useEntidadeAtributos(entidadeTipo: string) {

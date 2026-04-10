@@ -26,6 +26,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.map((c) => c.key);
 interface Prefs {
   visible: string[];
   order: string[];
+  widths: Record<string, number>;
 }
 
 function loadPrefs(): Prefs {
@@ -36,10 +37,11 @@ function loadPrefs(): Prefs {
       return {
         visible: parsed.visible ?? DEFAULT_VISIBLE,
         order: parsed.order ?? DEFAULT_VISIBLE,
+        widths: parsed.widths ?? {},
       };
     }
   } catch {}
-  return { visible: [...DEFAULT_VISIBLE], order: [...DEFAULT_VISIBLE] };
+  return { visible: [...DEFAULT_VISIBLE], order: [...DEFAULT_VISIBLE], widths: {} };
 }
 
 export function useLeadsColumnPreferences() {
@@ -70,13 +72,22 @@ export function useLeadsColumnPreferences() {
     [prefs, save]
   );
 
+  const setColumnWidth = useCallback(
+    (key: string, width: number) => {
+      save({ ...prefs, widths: { ...prefs.widths, [key]: width } });
+    },
+    [prefs, save]
+  );
+
   const orderedVisible = prefs.order.filter((k) => prefs.visible.includes(k));
 
   return {
     allColumns: ALL_COLUMNS,
     visibleKeys: prefs.visible,
     orderedVisible,
+    columnWidths: prefs.widths,
     toggleColumn,
     reorderColumns,
+    setColumnWidth,
   };
 }

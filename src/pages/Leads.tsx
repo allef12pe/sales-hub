@@ -8,6 +8,7 @@ import { useTimes } from "@/hooks/useTimes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LeadsFilters } from "@/components/leads/LeadsFilters";
+import { DynamicFilterBuilder, type DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 import { LeadsListView } from "@/components/leads/LeadsListView";
 import { LeadsKanbanView } from "@/components/leads/LeadsKanbanView";
 import { LeadDetailModal } from "@/components/leads/LeadDetailModal";
@@ -27,10 +28,11 @@ export default function Leads() {
   const [selectedSource, setSelectedSource] = useState<string>();
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([]);
+  const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
   const [selectedLead, setSelectedLead] = useState<LeadCardData | null>(null);
 
   const { canAdminister } = usePermissoes();
-  const { allColumns, visibleKeys, orderedVisible, toggleColumn } = useLeadsColumnPreferences();
+  const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth } = useLeadsColumnPreferences();
 
   // Debounce search
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function Leads() {
   }, [searchInput]);
 
   // Reset page on filter change
-  useEffect(() => { setPage(1); }, [selectedCampaign, selectedSource, selectedUserIds, selectedTeamIds]);
+  useEffect(() => { setPage(1); }, [selectedCampaign, selectedSource, selectedUserIds, selectedTeamIds, dynamicFilters]);
 
   // Campaigns
   const { data: campaigns } = useQuery({
@@ -61,11 +63,9 @@ export default function Leads() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // All usuarios & times for filters
   const { data: usuarios } = useAllUsuarios();
   const { data: times } = useTimes();
 
-  // Paginated data for list view
   const { data: paginatedData, isLoading, isFetching } = useLeadsPaginated({
     page, pageSize,
     search: debouncedSearch || undefined,
@@ -73,6 +73,7 @@ export default function Leads() {
     source: selectedSource,
     sdrIds: selectedUserIds.length ? selectedUserIds : undefined,
     timeIds: selectedTeamIds.length ? selectedTeamIds : undefined,
+    filters: dynamicFilters.length ? dynamicFilters : undefined,
   });
 
   const clearFilters = () => {
@@ -80,6 +81,7 @@ export default function Leads() {
     setSelectedSource(undefined);
     setSelectedUserIds([]);
     setSelectedTeamIds([]);
+    setDynamicFilters([]);
   };
 
   return (
@@ -122,6 +124,9 @@ export default function Leads() {
             onClearAll={clearFilters}
           />
         </div>
+
+        {/* Dynamic attribute filters */}
+        <DynamicFilterBuilder filters={dynamicFilters} onChange={setDynamicFilters} />
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden pt-1">
@@ -140,6 +145,8 @@ export default function Leads() {
             allColumns={allColumns}
             visibleKeys={visibleKeys}
             onToggleColumn={toggleColumn}
+            columnWidths={columnWidths}
+            onColumnResize={setColumnWidth}
           />
         ) : (
           <LeadsKanbanView
@@ -148,6 +155,7 @@ export default function Leads() {
             source={selectedSource}
             sdrIds={selectedUserIds.length ? selectedUserIds : undefined}
             timeIds={selectedTeamIds.length ? selectedTeamIds : undefined}
+            filters={dynamicFilters.length ? dynamicFilters : undefined}
             onDetail={setSelectedLead}
           />
         )}

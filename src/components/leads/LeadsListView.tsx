@@ -1,3 +1,4 @@
+import { useState, useCallback, useRef } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -26,6 +27,8 @@ interface Props {
   allColumns: ColumnDef[];
   visibleKeys: string[];
   onToggleColumn: (key: string) => void;
+  columnWidths: Record<string, number>;
+  onColumnResize: (key: string, width: number) => void;
 }
 
 function getCellValue(lead: PaginatedLead, key: string): React.ReactNode {
@@ -61,10 +64,66 @@ function getCellValue(lead: PaginatedLead, key: string): React.ReactNode {
   }
 }
 
+function ResizableHeader({
+  colKey,
+  label,
+  width,
+  onResize,
+}: {
+  colKey: string;
+  label: string;
+  width?: number;
+  onResize: (key: string, width: number) => void;
+}) {
+  const headerRef = useRef<HTMLTableCellElement>(null);
+
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startWidth = headerRef.current?.offsetWidth ?? 120;
+
+      const onMouseMove = (me: MouseEvent) => {
+        const newWidth = Math.max(60, startWidth + (me.clientX - startX));
+        if (headerRef.current) {
+          headerRef.current.style.width = `${newWidth}px`;
+          headerRef.current.style.minWidth = `${newWidth}px`;
+        }
+      };
+
+      const onMouseUp = (me: MouseEvent) => {
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+        const finalWidth = Math.max(60, startWidth + (me.clientX - startX));
+        onResize(colKey, finalWidth);
+      };
+
+      document.addEventListener("mousemove", onMouseMove);
+      document.addEventListener("mouseup", onMouseUp);
+    },
+    [colKey, onResize]
+  );
+
+  return (
+    <TableHead
+      ref={headerRef}
+      className="text-xs whitespace-nowrap relative select-none"
+      style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+    >
+      {label}
+      <div
+        className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-primary/30 transition-colors"
+        onMouseDown={handleMouseDown}
+      />
+    </TableHead>
+  );
+}
+
 export function LeadsListView({
   leads, total, page, pageSize, isLoading, isFetching,
   onPageChange, onPageSizeChange, onDetail,
   orderedVisible, allColumns, visibleKeys, onToggleColumn,
+  columnWidths, onColumnResize,
 }: Props) {
   const totalPages = Math.ceil(total / pageSize);
   const from = (page - 1) * pageSize + 1;
@@ -72,12 +131,10 @@ export function LeadsListView({
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Fetching indicator */}
       {isFetching && !isLoading && (
         <Progress value={100} className="h-0.5 w-full rounded-none animate-pulse" />
       )}
 
-      {/* Column config + page size */}
       <div className="flex items-center justify-between px-1 py-2 shrink-0">
         <div className="flex items-center gap-2">
           <ColumnConfigDropdown
@@ -99,17 +156,20 @@ export function LeadsListView({
         </div>
       </div>
 
-      {/* Table */}
       <div className="flex-1 min-h-0 overflow-auto">
-        <Table>
+        <Table style={{ tableLayout: "fixed" }}>
           <TableHeader>
             <TableRow>
               {orderedVisible.map((key) => {
                 const col = allColumns.find((c) => c.key === key);
                 return (
-                  <TableHead key={key} className="text-xs whitespace-nowrap">
-                    {col?.label ?? key}
-                  </TableHead>
+                  <ResizableHeader
+                    key={key}
+                    colKey={key}
+                    label={col?.label ?? key}
+                    width={columnWidths[key]}
+                    onResize={onColumnResize}
+                  />
                 );
               })}
             </TableRow>
@@ -130,7 +190,7 @@ export function LeadsListView({
                     onClick={() => onDetail(lead as unknown as LeadCardData)}
                   >
                     {orderedVisible.map((key) => (
-                      <TableCell key={key} className="text-xs py-2">
+                      <TableCell key={key} className="text-xs py-2 overflow-hidden text-ellipsis">
                         {getCellValue(lead, key)}
                       </TableCell>
                     ))}
@@ -140,31 +200,16 @@ export function LeadsListView({
         </Table>
       </div>
 
-      {/* Pagination */}
       <div className="flex items-center justify-between px-2 py-3 border-t border-border shrink-0">
         <span className="text-xs text-muted-foreground">
           {total > 0 ? `Mostrando ${from}-${to} de ${total}` : "Nenhum lead encontrado"}
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            disabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
+          <Button variant="outline" size="sm" className="h-7 text-xs" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
             <ChevronLeft className="h-3 w-3 mr-1" /> Anterior
           </Button>
-          <span className="text-xs text-muted-foreground px-2">
-            {page} / {totalPages || 1}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-          >
+          <span className="text-xs text-muted-foreground px-2">{page} / {totalPages || 1}</span>
+          <Button variant="outline" size="sm" className="h-7 text-xs" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
             Próximo <ChevronRight className="h-3 w-3 ml-1" />
           </Button>
         </div>
