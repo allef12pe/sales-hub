@@ -378,7 +378,25 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      reuniao_by_lead_indicacao: {
+        Row: {
+          empresa_indicou: string | null
+          id_closer: number | null
+          id_sdr: number | null
+          indicacao_observacao: string | null
+          internal_id_indicou: number | null
+          lead_indicou: number | null
+          nome_closer: string | null
+          nome_indicado: string | null
+          nome_indicou: string | null
+          nome_sdr: string | null
+          numero_indicado: number | null
+          nutshell_indicado: number | null
+          nutshell_indicou: number | null
+          telefone_indicado: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       count_leads_by_phone: {
