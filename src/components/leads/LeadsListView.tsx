@@ -1,9 +1,8 @@
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
@@ -69,11 +68,13 @@ function ResizableHeader({
   label,
   width,
   onResize,
+  isLast,
 }: {
   colKey: string;
   label: string;
   width?: number;
   onResize: (key: string, width: number) => void;
+  isLast?: boolean;
 }) {
   const headerRef = useRef<HTMLTableCellElement>(null);
 
@@ -88,6 +89,7 @@ function ResizableHeader({
         if (headerRef.current) {
           headerRef.current.style.width = `${newWidth}px`;
           headerRef.current.style.minWidth = `${newWidth}px`;
+          headerRef.current.style.maxWidth = `${newWidth}px`;
         }
       };
 
@@ -104,18 +106,26 @@ function ResizableHeader({
     [colKey, onResize]
   );
 
+  const style = width
+    ? { width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` }
+    : undefined;
+
   return (
-    <TableHead
+    <th
       ref={headerRef}
-      className="text-xs whitespace-nowrap relative select-none"
-      style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+      className={`h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap relative select-none ${
+        !isLast ? "border-r border-border/40" : ""
+      }`}
+      style={style}
     >
       {label}
-      <div
-        className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-primary/30 transition-colors"
-        onMouseDown={handleMouseDown}
-      />
-    </TableHead>
+      {!isLast && (
+        <div
+          className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-primary/30 transition-colors"
+          onMouseDown={handleMouseDown}
+        />
+      )}
+    </th>
   );
 }
 
@@ -156,11 +166,12 @@ export function LeadsListView({
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto">
-        <Table style={{ tableLayout: "fixed" }}>
-          <TableHeader>
-            <TableRow>
-              {orderedVisible.map((key) => {
+      {/* Fixed header table */}
+      <div className="shrink-0 border-b border-border bg-background">
+        <table className="w-full" style={{ tableLayout: "fixed" }}>
+          <thead>
+            <tr>
+              {orderedVisible.map((key, idx) => {
                 const col = allColumns.find((c) => c.key === key);
                 return (
                   <ResizableHeader
@@ -169,35 +180,60 @@ export function LeadsListView({
                     label={col?.label ?? key}
                     width={columnWidths[key]}
                     onResize={onColumnResize}
+                    isLast={idx === orderedVisible.length - 1}
                   />
                 );
               })}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+            </tr>
+          </thead>
+        </table>
+      </div>
+
+      {/* Scrollable body */}
+      <div className="flex-1 min-h-0 overflow-auto">
+        <table className="w-full" style={{ tableLayout: "fixed" }}>
+          <tbody>
             {isLoading
               ? Array.from({ length: 8 }).map((_, i) => (
-                  <TableRow key={i}>
+                  <tr key={i} className="border-b">
                     {orderedVisible.map((key) => (
-                      <TableCell key={key}><Skeleton className="h-4 w-20" /></TableCell>
+                      <td
+                        key={key}
+                        className="p-3 align-middle"
+                        style={columnWidths[key] ? {
+                          width: `${columnWidths[key]}px`,
+                          minWidth: `${columnWidths[key]}px`,
+                          maxWidth: `${columnWidths[key]}px`,
+                        } : undefined}
+                      >
+                        <Skeleton className="h-4 w-20" />
+                      </td>
                     ))}
-                  </TableRow>
+                  </tr>
                 ))
               : leads.map((lead) => (
-                  <TableRow
+                  <tr
                     key={lead.id}
-                    className="cursor-pointer hover:bg-muted/50"
+                    className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
                     onClick={() => onDetail(lead as unknown as LeadCardData)}
                   >
                     {orderedVisible.map((key) => (
-                      <TableCell key={key} className="text-xs py-2 overflow-hidden text-ellipsis">
+                      <td
+                        key={key}
+                        className="px-3 py-2 align-middle text-xs overflow-hidden text-ellipsis whitespace-nowrap"
+                        style={columnWidths[key] ? {
+                          width: `${columnWidths[key]}px`,
+                          minWidth: `${columnWidths[key]}px`,
+                          maxWidth: `${columnWidths[key]}px`,
+                        } : undefined}
+                      >
                         {getCellValue(lead, key)}
-                      </TableCell>
+                      </td>
                     ))}
-                  </TableRow>
+                  </tr>
                 ))}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
 
       <div className="flex items-center justify-between px-2 py-3 border-t border-border shrink-0">

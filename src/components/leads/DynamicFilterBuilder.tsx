@@ -73,7 +73,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
           <SelectTrigger className="w-full h-8 text-xs">
             <SelectValue placeholder="Valor" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent portal={false}>
             {opcoes.map((o) => (
               <SelectItem key={o.valor} value={o.valor} className="text-xs">
                 {o.label}
@@ -90,7 +90,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
           <SelectTrigger className="w-full h-8 text-xs">
             <SelectValue placeholder="Valor" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent portal={false}>
             <SelectItem value="true" className="text-xs">Sim</SelectItem>
             <SelectItem value="false" className="text-xs">Não</SelectItem>
           </SelectContent>
@@ -170,7 +170,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
             <SelectTrigger className="w-full h-8 text-xs">
               <SelectValue placeholder="Atributo" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent portal={false}>
               {(atributos ?? []).map((a) => (
                 <SelectItem key={a.id} value={String(a.id)} className="text-xs">
                   {a.label}
@@ -185,7 +185,7 @@ export function DynamicFilterBuilder({ filters, onChange }: Props) {
               <SelectTrigger className="w-full h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent portal={false}>
                 {(selectedAttr.operadores || []).map((op) => (
                   <SelectItem key={op} value={op} className="text-xs">
                     {OPERATOR_LABELS[op] || op}
