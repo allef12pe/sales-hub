@@ -31,38 +31,22 @@ interface UseLeadsPaginatedParams {
   search?: string;
   campaign?: string;
   source?: string;
-  sdrId?: number;
+  sdrIds?: number[];
+  timeIds?: number[];
   statusId?: number;
   sortField?: string;
   sortDir?: string;
 }
 
 export function useLeadsPaginated({
-  page,
-  pageSize,
-  search,
-  campaign,
-  source,
-  sdrId,
-  statusId,
-  sortField = "created_at",
-  sortDir = "desc",
+  page, pageSize, search, campaign, source,
+  sdrIds, timeIds, statusId,
+  sortField = "created_at", sortDir = "desc",
 }: UseLeadsPaginatedParams) {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: [
-      "leads-paginated",
-      page,
-      pageSize,
-      search,
-      campaign,
-      source,
-      sdrId,
-      statusId,
-      sortField,
-      sortDir,
-    ],
+    queryKey: ["leads-paginated", page, pageSize, search, campaign, source, sdrIds, timeIds, statusId, sortField, sortDir],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_leads_paginated", {
         p_usuario_id: user?.analyticsId ?? 0,
@@ -71,7 +55,8 @@ export function useLeadsPaginated({
         p_search: search || null,
         p_campaign: campaign || null,
         p_source: source || null,
-        p_sdr_id: sdrId || null,
+        p_sdr_ids: sdrIds?.length ? sdrIds : null,
+        p_time_ids: timeIds?.length ? timeIds : null,
         p_status_id: statusId || null,
         p_sort_field: sortField,
         p_sort_dir: sortDir,
