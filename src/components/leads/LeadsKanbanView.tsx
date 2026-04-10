@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from "react";
-import { Loader2, GripVertical } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   DndContext, DragOverlay, closestCenter,
   useSensor, useSensors, PointerSensor,
@@ -7,12 +7,13 @@ import {
 } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useLeadsKanbanColumn, type KanbanLead } from "@/hooks/useLeadsKanban";
-import { useLeadStatuses, type LeadStatus } from "@/hooks/useLeadStatuses";
+import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { LeadCard, type LeadCardData } from "./LeadCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { DynamicFilter } from "./DynamicFilterBuilder";
 
 interface Props {
   search?: string;
@@ -20,10 +21,11 @@ interface Props {
   source?: string;
   sdrIds?: number[];
   timeIds?: number[];
+  filters?: DynamicFilter[];
   onDetail: (lead: LeadCardData) => void;
 }
 
-export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, onDetail }: Props) {
+export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useLeadStatuses();
   const [activeCard, setActiveCard] = useState<KanbanLead | null>(null);
   const queryClient = useQueryClient();
@@ -88,6 +90,7 @@ export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, onD
             source={source}
             sdrIds={sdrIds}
             timeIds={timeIds}
+            filters={filters}
             onDetail={onDetail}
           />
         ))}
@@ -104,7 +107,7 @@ export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, onD
 }
 
 function KanbanColumn({
-  statusId, label, search, campaign, source, sdrIds, timeIds, onDetail,
+  statusId, label, search, campaign, source, sdrIds, timeIds, filters, onDetail,
 }: {
   statusId: number | null;
   label: string;
@@ -113,10 +116,11 @@ function KanbanColumn({
   source?: string;
   sdrIds?: number[];
   timeIds?: number[];
+  filters?: DynamicFilter[];
   onDetail: (lead: LeadCardData) => void;
 }) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useLeadsKanbanColumn({ statusId, search, campaign, source, sdrIds, timeIds });
+    useLeadsKanbanColumn({ statusId, search, campaign, source, sdrIds, timeIds, filters });
 
   const { setNodeRef, isOver } = useDroppable({
     id: `column-${statusId ?? "null"}`,
@@ -194,14 +198,13 @@ function DraggableCard({ lead, onDetail }: { lead: KanbanLead; onDetail: (lead: 
     : undefined;
 
   return (
-    <div ref={setNodeRef} style={style} className="relative group">
-      <div
-        {...listeners}
-        {...attributes}
-        className="absolute left-0.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-60 cursor-grab active:cursor-grabbing z-10 p-0.5"
-      >
-        <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
-      </div>
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      className="cursor-grab active:cursor-grabbing touch-none"
+    >
       <LeadCard lead={lead as unknown as LeadCardData} onDetail={onDetail} compact />
     </div>
   );

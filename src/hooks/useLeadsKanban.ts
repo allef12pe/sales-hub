@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import type { DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 
 export interface KanbanLead {
   id: number;
@@ -29,17 +30,22 @@ interface UseLeadsKanbanColumnParams {
   source?: string;
   sdrIds?: number[];
   timeIds?: number[];
+  filters?: DynamicFilter[];
   enabled?: boolean;
 }
 
 export function useLeadsKanbanColumn({
-  statusId, search, campaign, source, sdrIds, timeIds, enabled = true,
+  statusId, search, campaign, source, sdrIds, timeIds, filters, enabled = true,
 }: UseLeadsKanbanColumnParams) {
   const { user } = useAuth();
   const PAGE_SIZE = 10;
 
+  const filtersPayload = filters?.length
+    ? filters.map(({ code, operador, valor }) => ({ code, operador, valor }))
+    : null;
+
   return useInfiniteQuery({
-    queryKey: ["leads-kanban", statusId, search, campaign, source, sdrIds, timeIds],
+    queryKey: ["leads-kanban", statusId, search, campaign, source, sdrIds, timeIds, filtersPayload],
     queryFn: async ({ pageParam = 0 }) => {
       const { data, error } = await supabase.rpc("get_leads_kanban", {
         p_usuario_id: user?.analyticsId ?? 0,
@@ -52,6 +58,7 @@ export function useLeadsKanbanColumn({
         p_source: source || null,
         p_sdr_ids: sdrIds?.length ? sdrIds : null,
         p_time_ids: timeIds?.length ? timeIds : null,
+        p_filters: filtersPayload,
       } as any);
       if (error) throw error;
       const rows = (data as unknown as KanbanLead[]) ?? [];
