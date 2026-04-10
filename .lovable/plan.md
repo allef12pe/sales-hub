@@ -1,61 +1,94 @@
 
 
-# Corrigir RPCs e Expandir Filtros + Drag-and-Drop no Kanban
+# Melhorias na Página de Leads: 4 Correções
 
-## Problemas Identificados
+## 1. Card Kanban arrastável inteiro (não apenas pelo grip)
 
-1. **RPCs com tipos errados**: `sdr_id` agora é `bigint` (não mais `int`), e o source deve usar `source_tag` → `sources.tag` (não `source` → `sources.nutshell_id`)
-2. **`get_leads_distinct_sources`** faz JOIN em `lf.source = s.nutshell_id` — precisa mudar para `lf.source_tag = s.tag`
-3. **Filtros**: Atualmente single-select para SDR apenas. Precisa multi-select para **todos os usuários** + **times** separados
-4. **Kanban**: Falta drag-and-drop para mudar status
+Atualmente o `useDraggable` listeners/attributes está aplicado apenas no ícone `GripVertical`. A solução é mover `{...listeners} {...attributes}` para o `div` raiz do card, e tratar o click normalmente (o `PointerSensor` com `distance: 5` já diferencia click de drag).
 
-## Alterações
+**Arquivo**: `src/components/leads/LeadsKanbanView.tsx`
+- No `DraggableCard`, aplicar `{...listeners} {...attributes}` no wrapper div ao invés do grip icon
+- Remover o grip icon separado
+- Manter `onClick={() => onDetail(lead)}` no `LeadCard` (só dispara se não houve drag)
 
-### 1. Migration SQL — Corrigir RPCs e adicionar `update_lead_status`
+## 2. Filtros dinâmicos baseados em atributos da entidade
 
-**`get_leads_paginated`**:
-- Source JOIN: `LEFT JOIN analytics.sources src ON src.tag = lf.source_tag` (era `src.nutshell_id = lf.source::int`)
-- Remover casts `::int` de `sdr_id` (agora é `bigint`)
-- Trocar `p_sdr_id int` por `p_sdr_ids bigint[]` e `p_time_ids bigint[]` (arrays para multi-select)
-- Filtro de time: resolver membros via `analytics.time_membros` e unir com `p_sdr_ids`
-- Retornar `lf.source_tag` ao invés de `lf.source` como identificador de source
+Substituir os filtros fixos (Campanha, Source, Usuários, Times) por um sistema dinâmico que usa a tabela `analytics.entidade_atributo` já existente.
 
-**`get_leads_kanban`**: mesmas correções de tipo e source JOIN
+**Abordagem**:
+- Botão "Adicionar Filtro" abre popover com a lista de atributos do tipo `lead` (buscados via RPC `get_entidade_atributos('lead')`)
+- Ao selecionar um atributo, renderiza um input adequado ao `dado_tipo` (text → input, boolean → select true/false, numeric → input numérico, enum → select com opções)
+- Filtros ativos aparecem como **tags/badges** com botão X para remover
+- Manter Usuários e Times como filtros fixos separados (são filtros de permissão, não de atributo)
 
-**`get_leads_distinct_sources`**: mudar JOIN para `lf.source_tag = s.tag`, retornar `source_tag` como `source_id`
+**Arquivos**:
+- Novo: `src/components/leads/DynamicFilterBuilder.tsx` — componente de filtros dinâmicos com tags
+- Editar: `src/pages/Leads.tsx` — integrar o novo builder, manter estado de filtros ativos
+- Editar: `src/hooks/useLeadsPaginated.ts` e `useLeadsKanban.ts` — passar filtros dinâmicos às RPCs
 
-**Nova RPC `update_lead_status_id`**: aceita `p_lead_id bigint, p_status_id bigint` e atualiza `leads_formulario.status_id`
+**Migration SQL**: Atualizar RPCs `get_leads_paginated` e `get_leads_kanban` para aceitar um parâmetro `p_filters jsonb` (array de `{code, operador, valor}`) e montar cláusulas WHERE dinâmicas usando as `sql_expression` de `entidade_atributo`.
 
-### 2. Frontend — Filtros multi-select com Users e Times
+## 3. Faturamento como enum selecionável
 
-**`src/pages/Leads.tsx`**:
-- State: `selectedUserIds: number[]`, `selectedTeamIds: number[]` (substituem `selectedSdrId`)
-- Buscar todos os usuários (não apenas SDRs) e todos os times para os filtros
-- Passar arrays para os hooks
+Atualmente `faturamento` é `dado_tipo = 'text'` na `entidade_atributo`, o que gera um input de texto livre. Precisa ser tratado como enum com valores pré-definidos.
 
-**`src/components/leads/LeadsFilters.tsx`**:
-- Substituir ComboFilter de SDR por dois filtros multi-select com checkboxes: "Usuários" e "Times"
-- Cada filtro mostra contagem de selecionados no botão
+**Abordagem**:
+- Criar uma nova tabela `analytics.entidade_atributo_opcao` (id, entidade_atributo_id, valor, label, ordem) para armazenar opções de enum
+- Alterar o `dado_tipo` de `faturamento` para `'enum'` na `entidade_atributo`
+- Seed com as opções reais de faturamento (ATÉ 50 MIL, 50 A 100MIL, 100 A 250 MIL, etc.)
+- Atualizar RPC `get_entidade_atributos` para retornar as opções quando `dado_tipo = 'enum'`
+- No `DynamicFilterBuilder` e `SegmentoConditionBuilder`: quando `dado_tipo = 'enum'`, renderizar Select com as opções ao invés de input texto
 
-**`src/hooks/useLeadsPaginated.ts`** e **`src/hooks/useLeadsKanban.ts`**:
-- Trocar `sdrId?: number` por `sdrIds?: number[]` e `timeIds?: number[]`
-- Passar arrays ao RPC
+**Migration SQL**:
+```sql
+CREATE TABLE analytics.entidade_atributo_opcao (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  entidade_atributo_id bigint REFERENCES analytics.entidade_atributo(id),
+  valor text NOT NULL,
+  label text NOT NULL,
+  ordem int DEFAULT 0
+);
 
-### 3. Kanban Drag-and-Drop
+UPDATE analytics.entidade_atributo SET dado_tipo = 'enum' WHERE code = 'faturamento';
 
-**`src/components/leads/LeadsKanbanView.tsx`**:
-- Usar `@dnd-kit/core` (já instalado) com `DndContext`, `useDroppable` nas colunas, `useDraggable` nos cards
-- On drop: chamar RPC `update_lead_status_id`, atualizar cache otimisticamente, invalidar queries
-- `statusId: null` no drop target = remover status
+INSERT INTO analytics.entidade_atributo_opcao (entidade_atributo_id, valor, label, ordem)
+SELECT ea.id, v.valor, v.label, v.ordem
+FROM analytics.entidade_atributo ea
+CROSS JOIN (VALUES 
+  ('ATE 50 MIL','Até 50 mil',1), ('50 A 100MIL','50 a 100 mil',2),
+  ('100 A 250 MIL','100 a 250 mil',3), ('250 A 500 MIL','250 a 500 mil',4),
+  ('500 MIL A 1 MILHAO','500 mil a 1 milhão',5), ('1 A 5 MILHOES','1 a 5 milhões',6),
+  ('5 A 25 MILHOES','5 a 25 milhões',7), ('25 A 50 MILHOES','25 a 50 milhões',8),
+  ('+50 MILHOES','+50 milhões',9)
+) AS v(valor, label, ordem)
+WHERE ea.code = 'faturamento';
+```
 
-### Arquivos modificados
+- Adicionar operadores de enum: `=`, `!=`, `in`, `is null`, `is not null`
+
+## 4. Colunas redimensionáveis no modo Lista
+
+**Abordagem**: Usar o componente `react-resizable-panels` já disponível no projeto (`src/components/ui/resizable.tsx`) ou, mais simplesmente, implementar resize handles CSS nativos nas colunas da tabela.
+
+**Implementação mais leve**: Adicionar um div resize handle em cada `<TableHead>` que permite arrastar para redimensionar a largura. Persistir larguras em `localStorage` junto com as preferências de colunas existentes.
+
+**Arquivo**: `src/components/leads/LeadsListView.tsx`
+- Adicionar state `columnWidths: Record<string, number>` 
+- Cada `<TableHead>` recebe `style={{ width }}` e um handle de resize no canto direito
+- Salvar widths no `useLeadsColumnPreferences` (extend `Prefs` com `widths: Record<string, number>`)
+
+## Arquivos Modificados (resumo)
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/...sql` | Recriar RPCs com tipos corrigidos, arrays, e `update_lead_status_id` |
-| `src/pages/Leads.tsx` | Multi-select state, buscar usuarios + times |
-| `src/components/leads/LeadsFilters.tsx` | Multi-select checkboxes para Users e Times |
-| `src/hooks/useLeadsPaginated.ts` | Passar arrays `sdrIds`/`timeIds` |
-| `src/hooks/useLeadsKanban.ts` | Passar arrays `sdrIds`/`timeIds` |
-| `src/components/leads/LeadsKanbanView.tsx` | dnd-kit drag-and-drop |
+| `supabase/migrations/...sql` | Criar tabela `entidade_atributo_opcao`, atualizar faturamento para enum, atualizar RPCs com `p_filters jsonb` |
+| `src/components/leads/LeadsKanbanView.tsx` | Drag do card inteiro |
+| `src/components/leads/DynamicFilterBuilder.tsx` | Novo componente de filtros dinâmicos como tags |
+| `src/components/leads/LeadsFilters.tsx` | Integrar filtros dinâmicos |
+| `src/components/leads/LeadsListView.tsx` | Colunas redimensionáveis |
+| `src/hooks/useLeadsColumnPreferences.ts` | Persistir larguras de colunas |
+| `src/hooks/useLeadsPaginated.ts` | Passar `p_filters` |
+| `src/hooks/useLeadsKanban.ts` | Passar `p_filters` |
+| `src/pages/Leads.tsx` | Estado dos filtros dinâmicos |
+| `src/components/configuracoes/SegmentoConditionBuilder.tsx` | Suporte a `dado_tipo = 'enum'` |
 
