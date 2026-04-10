@@ -1,0 +1,72 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+export interface KanbanLead {
+  id: number;
+  created_at: string;
+  nome: string | null;
+  email: string | null;
+  telefone: string | null;
+  empresa: string | null;
+  faturamento: string | null;
+  source: string | null;
+  campaign: string | null;
+  lead_number: number | null;
+  nutshell_lead_id: number | null;
+  status_id: number | null;
+  sdr_id: number | null;
+  sdr_name: string | null;
+  possui100k: boolean | null;
+  step_submitted: number | null;
+  total_count: number;
+}
+
+interface UseLeadsKanbanColumnParams {
+  statusId: number | null; // null = "sem status"
+  search?: string;
+  campaign?: string;
+  source?: string;
+  sdrId?: number;
+  enabled?: boolean;
+}
+
+export function useLeadsKanbanColumn({
+  statusId,
+  search,
+  campaign,
+  source,
+  sdrId,
+  enabled = true,
+}: UseLeadsKanbanColumnParams) {
+  const { user } = useAuth();
+  const PAGE_SIZE = 10;
+
+  return useInfiniteQuery({
+    queryKey: ["leads-kanban", statusId, search, campaign, source, sdrId],
+    queryFn: async ({ pageParam = 0 }) => {
+      const { data, error } = await supabase.rpc("get_leads_kanban", {
+        p_usuario_id: user?.analyticsId ?? 0,
+        p_status_id: statusId,
+        p_is_null_status: statusId === null,
+        p_limit: PAGE_SIZE,
+        p_offset: pageParam,
+        p_search: search || null,
+        p_campaign: campaign || null,
+        p_source: source || null,
+        p_sdr_id: sdrId || null,
+      } as any);
+      if (error) throw error;
+      const rows = (data as unknown as KanbanLead[]) ?? [];
+      const total = rows.length > 0 ? rows[0].total_count : 0;
+      return { rows, total, offset: pageParam };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const nextOffset = lastPage.offset + PAGE_SIZE;
+      if (nextOffset >= lastPage.total) return undefined;
+      return nextOffset;
+    },
+    enabled: enabled && !!user?.analyticsId,
+  });
+}

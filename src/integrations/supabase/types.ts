@@ -560,6 +560,14 @@ export type Database = {
           status: string
         }[]
       }
+      get_lead_statuses_ordered: {
+        Args: never
+        Returns: {
+          id: number
+          ordem: number
+          status: string
+        }[]
+      }
       get_leads_by_campaign_classified: {
         Args: { end_date: string; start_date: string }
         Returns: {
@@ -647,6 +655,38 @@ export type Database = {
           sem_info: number
         }[]
       }
+      get_leads_kanban: {
+        Args: {
+          p_campaign?: string
+          p_is_null_status?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_sdr_id?: number
+          p_search?: string
+          p_source?: string
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          campaign: string
+          created_at: string
+          email: string
+          empresa: string
+          faturamento: string
+          id: number
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_name: string
+          source: string
+          status_id: number
+          step_submitted: number
+          telefone: string
+          total_count: number
+        }[]
+      }
       get_leads_list: {
         Args: {
           p_campaign?: string
@@ -673,6 +713,42 @@ export type Database = {
           status_id: number
           step_submitted: number
           telefone: string
+        }[]
+      }
+      get_leads_paginated: {
+        Args: {
+          p_campaign?: string
+          p_limit?: number
+          p_offset?: number
+          p_sdr_id?: number
+          p_search?: string
+          p_sort_dir?: string
+          p_sort_field?: string
+          p_source?: string
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          campaign: string
+          closer_id: number
+          created_at: string
+          email: string
+          empresa: string
+          faturamento: string
+          id: number
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_name: string
+          source: string
+          source_name: string
+          status_id: number
+          status_name: string
+          step_submitted: number
+          telefone: string
+          total_count: number
         }[]
       }
       get_leads_summary: {
