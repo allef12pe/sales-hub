@@ -1,20 +1,69 @@
-import { useEffect, useRef, useCallback } from "react";
-import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useCallback, useState } from "react";
+import { Loader2, GripVertical } from "lucide-react";
+import {
+  DndContext, DragOverlay, closestCenter,
+  useSensor, useSensors, PointerSensor,
+  type DragStartEvent, type DragEndEvent,
+} from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useLeadsKanbanColumn, type KanbanLead } from "@/hooks/useLeadsKanban";
 import { useLeadStatuses, type LeadStatus } from "@/hooks/useLeadStatuses";
 import { LeadCard, type LeadCardData } from "./LeadCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 interface Props {
   search?: string;
   campaign?: string;
   source?: string;
-  sdrId?: number;
+  sdrIds?: number[];
+  timeIds?: number[];
   onDetail: (lead: LeadCardData) => void;
 }
 
-export function LeadsKanbanView({ search, campaign, source, sdrId, onDetail }: Props) {
+export function LeadsKanbanView({ search, campaign, source, sdrIds, timeIds, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useLeadStatuses();
+  const [activeCard, setActiveCard] = useState<KanbanLead | null>(null);
+  const queryClient = useQueryClient();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
+
+  const columns: { statusId: number | null; label: string }[] = [
+    { statusId: null, label: "Sem Status" },
+    ...(statuses ?? []).map((s) => ({ statusId: s.id, label: s.status })),
+  ];
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveCard(event.active.data.current?.lead ?? null);
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    setActiveCard(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const leadId = active.data.current?.lead?.id;
+    const targetStatusId = over.data.current?.statusId as number | null;
+    const sourceStatusId = active.data.current?.lead?.status_id as number | null;
+
+    if (leadId == null || targetStatusId === sourceStatusId) return;
+
+    try {
+      const { error } = await supabase.rpc("update_lead_status_id", {
+        p_lead_id: leadId,
+        p_status_id: targetStatusId,
+      } as any);
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ["leads-kanban"] });
+      toast.success("Status atualizado");
+    } catch (err) {
+      toast.error("Erro ao atualizar status");
+    }
+  };
 
   if (statusesLoading) {
     return (
@@ -26,42 +75,53 @@ export function LeadsKanbanView({ search, campaign, source, sdrId, onDetail }: P
     );
   }
 
-  const columns: { statusId: number | null; label: string }[] = [
-    { statusId: null, label: "Sem Status" },
-    ...(statuses ?? []).map((s) => ({ statusId: s.id, label: s.status })),
-  ];
-
   return (
-    <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
-      {columns.map((col) => (
-        <KanbanColumn
-          key={col.statusId ?? "null"}
-          statusId={col.statusId}
-          label={col.label}
-          search={search}
-          campaign={campaign}
-          source={source}
-          sdrId={sdrId}
-          onDetail={onDetail}
-        />
-      ))}
-    </div>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
+        {columns.map((col) => (
+          <KanbanColumn
+            key={col.statusId ?? "null"}
+            statusId={col.statusId}
+            label={col.label}
+            search={search}
+            campaign={campaign}
+            source={source}
+            sdrIds={sdrIds}
+            timeIds={timeIds}
+            onDetail={onDetail}
+          />
+        ))}
+      </div>
+      <DragOverlay>
+        {activeCard && (
+          <div className="w-72 opacity-90">
+            <LeadCard lead={activeCard as unknown as LeadCardData} onDetail={() => {}} compact />
+          </div>
+        )}
+      </DragOverlay>
+    </DndContext>
   );
 }
 
 function KanbanColumn({
-  statusId, label, search, campaign, source, sdrId, onDetail,
+  statusId, label, search, campaign, source, sdrIds, timeIds, onDetail,
 }: {
   statusId: number | null;
   label: string;
   search?: string;
   campaign?: string;
   source?: string;
-  sdrId?: number;
+  sdrIds?: number[];
+  timeIds?: number[];
   onDetail: (lead: LeadCardData) => void;
 }) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useLeadsKanbanColumn({ statusId, search, campaign, source, sdrId });
+    useLeadsKanbanColumn({ statusId, search, campaign, source, sdrIds, timeIds });
+
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${statusId ?? "null"}`,
+    data: { statusId },
+  });
 
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -86,16 +146,17 @@ function KanbanColumn({
   const total = data?.pages[0]?.total ?? 0;
 
   return (
-    <div className="flex flex-col w-72 shrink-0 bg-muted/30 rounded-xl border border-border">
-      {/* Header */}
+    <div
+      ref={setNodeRef}
+      className={`flex flex-col w-72 shrink-0 bg-muted/30 rounded-xl border transition-colors ${
+        isOver ? "border-primary/50 bg-primary/5" : "border-border"
+      }`}
+    >
       <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
         <span className="text-sm font-semibold truncate">{label}</span>
-        <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
-          {total}
-        </span>
+        <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">{total}</span>
       </div>
 
-      {/* Scrollable cards */}
       <div
         className="flex-1 overflow-y-auto p-2 space-y-2"
         style={{ maxHeight: "calc(100vh - 260px)", scrollbarWidth: "none" }}
@@ -108,15 +169,9 @@ function KanbanColumn({
           <p className="text-xs text-muted-foreground text-center py-8">Nenhum lead</p>
         ) : (
           allLeads.map((lead) => (
-            <LeadCard
-              key={lead.id}
-              lead={lead as unknown as LeadCardData}
-              onDetail={onDetail}
-              compact
-            />
+            <DraggableCard key={lead.id} lead={lead} onDetail={onDetail} />
           ))
         )}
-        {/* Sentinel for infinite scroll */}
         <div ref={sentinelRef} className="h-1" />
         {isFetchingNextPage && (
           <div className="flex justify-center py-2">
@@ -124,6 +179,30 @@ function KanbanColumn({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DraggableCard({ lead, onDetail }: { lead: KanbanLead; onDetail: (lead: LeadCardData) => void }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: `lead-${lead.id}`,
+    data: { lead },
+  });
+
+  const style = transform
+    ? { transform: `translate(${transform.x}px, ${transform.y}px)`, opacity: isDragging ? 0.4 : 1 }
+    : undefined;
+
+  return (
+    <div ref={setNodeRef} style={style} className="relative group">
+      <div
+        {...listeners}
+        {...attributes}
+        className="absolute left-0.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-60 cursor-grab active:cursor-grabbing z-10 p-0.5"
+      >
+        <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
+      </div>
+      <LeadCard lead={lead as unknown as LeadCardData} onDetail={onDetail} compact />
     </div>
   );
 }
