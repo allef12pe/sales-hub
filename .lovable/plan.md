@@ -1,72 +1,77 @@
 
 
-# Plano: Filtro Genérico SQL + Header com Scroll-X + Drag de Colunas
+# Plano: Redesign Reuniões - Abas por Status + Filtros Dinâmicos + Formulário
 
-## 1. Migration SQL - Filtro Genérico via `entidade_atributo.sql_expression`
+## Resumo
 
-O problema atual: cada atributo tem um `CASE WHEN` hardcoded nas RPCs `get_leads_paginated` e `get_leads_kanban`. Isso viola o conceito metadata-driven.
+Redesenhar a página de Reuniões com abas baseadas nos status (Agendada, Realizada, No-Show, Cancelada, Retorno), filtros dinâmicos usando `DynamicFilterBuilder` (incluindo `data_realizada` e `duracao`), visualização Cards/Kanban, e formulário reformulado com busca dinâmica de leads/usuários e consulta de agenda via webhook n8n.
 
-**Solução**: Reescrever o loop de filtros para buscar o `sql_expression` diretamente da tabela `analytics.entidade_atributo` pelo `code`, e montar o WHERE dinamicamente sem CASE por atributo.
+## 1. Migration SQL
 
-Lógica genérica (pseudocódigo SQL):
-```text
-FOR v_filter_rec IN jsonb_array_elements(p_filters) LOOP
-  SELECT sql_expression, dado_tipo INTO v_sql_expr, v_dado_tipo
-  FROM analytics.entidade_atributo
-  WHERE code = v_filter_rec->>'code'
-    AND entidade_tipo = 'lead';
+### a) Inserir atributos `reuniao` em `analytics.entidade_atributo`
 
-  IF NOT FOUND THEN CONTINUE;
+| code | label | dado_tipo | sql_expression |
+|---|---|---|---|
+| lead_nome | Lead | text | lf.nome |
+| lead_empresa | Empresa | text | lf.empresa |
+| closer_id | Closer | enum | r.closer_id |
+| sdr_id | SDR | enum | r.sdr_id |
+| tipo_id | Tipo | enum | r.tipo_id |
+| data_inicial_agendada | Data agendada | timestamptz | r.data_inicial_agendada |
+| data_realizada | Data realizada | timestamptz | r.data_realizada |
+| duracao | Duração (min) | numeric | r.duracao |
 
-  -- Build: AND <sql_expression> <operador> <valor>
-  -- Sanitize operator (whitelist only)
-  -- Cast valor based on dado_tipo
-  -- Handle 'is null', 'is not null', 'ilike' specially
-  v_extra_where := v_extra_where || build_condition(v_sql_expr, op, val, tipo);
-END LOOP;
-```
+Operadores correspondentes para cada tipo. Opções enum para `closer_id`/`sdr_id` (buscar de `analytics.usuarios`), `tipo_id` (buscar de `reuniao_tipo`).
 
-Isso faz com que adicionar um novo atributo filtrável seja apenas um INSERT na tabela `entidade_atributo` + operadores, sem tocar em SQL das RPCs.
+### b) Reescrever RPC `get_reunioes_list`
 
-Ambas as RPCs (`get_leads_paginated` e `get_leads_kanban`) serão reescritas com essa lógica, removendo todos os blocos CASE hardcoded.
+- Usar `status_id` + JOIN `reuniao_status` (não mais `r.status` texto)
+- Aceitar `p_filters jsonb`, `p_segmento_id`, `p_status_id` (para aba), `p_limit`, `p_offset`
+- Usar `build_dynamic_where('reuniao', p_filters, p_segmento_id)` para filtros genéricos
+- Retornar: `status_label`, `tipo_nome`, `duracao`, `bant`, `total_count`
+- Ordenar por `data_inicial_agendada DESC`
 
-Os parâmetros `p_campaign`, `p_source`, `p_sdr_ids`, `p_time_ids`, `p_status_id` que eram tratados separadamente serão removidos -- tudo passa pelo `p_filters`.
+### c) Criar RPC `get_reunioes_kanban`
 
-**Segmentos como "filtros salvos"**: Adicionar um parâmetro `p_segmento_id bigint DEFAULT NULL`. Quando informado, buscar as condições do segmento na tabela `analytics.segmentos_condicoes` e aplicá-las como filtros adicionais usando a mesma lógica genérica.
+Similar a `get_leads_kanban` mas segmentada por `status_id`, com os mesmos filtros dinâmicos.
 
-## 2. `LeadsListView.tsx` - Header fixo vertical com scroll-x sincronizado
+## 2. Frontend - `DynamicFilterBuilder`
 
-O header atual está em uma `<table>` separada do body. Problema: quando há scroll horizontal no body, o header não acompanha.
+Parametrizar com `entidadeTipo` (atualmente hardcoded "lead"):
+- Adicionar prop `entidadeTipo?: string` (default "lead")
+- Passar para `useEntidadeAtributos(entidadeTipo)`
 
-**Solução**: Usar um único container com `overflow-x: auto` que envolve tanto header quanto body, e fazer o header `sticky top-0` dentro desse container. Assim o header rola junto horizontalmente, mas fica fixo verticalmente.
+## 3. Frontend - `Reunioes.tsx` (redesign completo)
 
-```text
-<div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
-  <table style={{ tableLayout: "fixed" }}>
-    <thead className="sticky top-0 z-10 bg-background">
-      ...
-    </thead>
-    <tbody>
-      ...
-    </tbody>
-  </table>
-</div>
-```
+- **Abas por status**: Tabs com "Todas", "Agendada", "Realizada", "No-Show", "Cancelada", "Retorno" -- cada aba filtra por `status_id`
+- **Toggle Cards/Kanban** (como Leads)
+- **`DynamicFilterBuilder`** com `entidadeTipo="reuniao"` (inclui `data_realizada`, `duracao`)
+- **Busca** server-side (lead nome, empresa)
+- **Cards**: Lead nome + empresa, status badge, tipo badge, data/horário, closer, SDR, duração
+- **Kanban**: Colunas por `reuniao_status`, mesma mecânica de drag
 
-## 3. `LeadsListView.tsx` - Drag-and-drop para reordenar colunas
+## 4. Frontend - `CriarReuniaoModal.tsx` (reformulação)
 
-Usar `@dnd-kit/sortable` (já instalado) para tornar os headers arrastáveis. Cada `ResizableHeader` vira um `useSortable` item. Ao soltar, chama `reorderColumns(newOrder)` do hook `useLeadsColumnPreferences` (que já tem essa função implementada).
+- **Remover**: Link da Reunião, Observações
+- **Lead**: Combobox de busca dinâmica (debounced RPC search, mostra nome + empresa + ID)
+- **Quem está marcando**: Combobox de busca de usuários
+- **Agenda de quem**: Combobox de busca de usuários, ao lado de **Data e Horário**
+- **Consulta de agenda**: Quando closer muda, POST `https://ops.metodo12p.com.br/webhook/consultar-agenda` com `{ email }` e header `x-n8n-token` (apikey da tabela `integracoes`). Exibir horários retornados como slots selecionáveis.
 
-A prop `onReorderColumns` será adicionada ao `LeadsListView` e conectada ao `reorderColumns` do hook.
+## 5. Novos hooks
 
-## Arquivos modificados
+- `useReunioesPaginated.ts`: Busca reuniões paginadas com filtros dinâmicos via RPC reescrita
+- `useReuniaoAgenda.ts`: Consulta horários via webhook n8n
 
-| Arquivo | Mudança |
+## Arquivos
+
+| Arquivo | Ação |
 |---|---|
-| `supabase/migrations/...sql` | Reescrever filtro dinâmico genérico (lê `sql_expression` da tabela), remover CASE hardcoded, remover params separados, add `p_segmento_id` |
-| `src/components/leads/LeadsListView.tsx` | Tabela única com `sticky thead`, overflow-x compartilhado, headers arrastáveis com dnd-kit |
-| `src/hooks/useLeadsPaginated.ts` | Remover params separados, enviar tudo via `p_filters` |
-| `src/hooks/useLeadsKanban.ts` | Idem |
-| `src/hooks/useLeadsColumnPreferences.ts` | Expor `reorderColumns` (já existe) |
-| `src/pages/Leads.tsx` | Passar `onReorderColumns` ao `LeadsListView` |
+| `supabase/migrations/...sql` | Atributos reuniao, reescrever `get_reunioes_list`, criar `get_reunioes_kanban` |
+| `src/components/leads/DynamicFilterBuilder.tsx` | Adicionar prop `entidadeTipo` |
+| `src/pages/Reunioes.tsx` | Redesign: abas por status, Cards/Kanban, filtros dinâmicos |
+| `src/components/reunioes/CriarReuniaoModal.tsx` | Reformular: Comboboxes, consulta agenda |
+| `src/components/reunioes/ReuniaoCard.tsx` | Novo componente card |
+| `src/hooks/useReunioesPaginated.ts` | Novo hook paginado |
+| `src/hooks/useReuniaoAgenda.ts` | Novo hook consulta agenda n8n |
 
