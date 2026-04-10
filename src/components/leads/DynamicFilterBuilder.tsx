@@ -19,8 +19,8 @@ interface Props {
   onChange: (filters: DynamicFilter[]) => void;
 }
 
-export function DynamicFilterBuilder({ filters, onChange }: Props) {
-  const { data: atributos } = useEntidadeAtributos("lead");
+export function DynamicFilterBuilder({ filters, onChange, entidadeTipo = "lead" }: Props & { entidadeTipo?: string }) {
+  const { data: atributos } = useEntidadeAtributos(entidadeTipo);
   const [addOpen, setAddOpen] = useState(false);
   const [selectedAttrId, setSelectedAttrId] = useState<number | null>(null);
   const [selectedOp, setSelectedOp] = useState("");
