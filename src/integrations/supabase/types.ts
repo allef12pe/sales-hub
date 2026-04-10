@@ -832,15 +832,50 @@ export type Database = {
           ordem: number
         }[]
       }
-      get_reunioes_list: {
+      get_reunioes_kanban: {
         Args: {
-          p_closer_id?: number
-          p_end_date: string
-          p_start_date: string
-          p_status?: string
+          p_filters?: Json
+          p_is_null_status?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_segmento_id?: number
+          p_status_id?: number
           p_usuario_id: number
         }
         Returns: {
+          closer_id: number
+          closer_nome: string
+          data_inicial_agendada: string
+          data_realizada: string
+          duracao: number
+          id: number
+          lead_empresa: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          sdr_id: number
+          sdr_nome: string
+          status_id: number
+          status_label: string
+          tipo_id: number
+          tipo_nome: string
+          total_count: number
+        }[]
+      }
+      get_reunioes_list: {
+        Args: {
+          p_filters?: Json
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_segmento_id?: number
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          bant: Json
+          bant_status: string
           closer_id: number
           closer_nome: string
           created_at: string
@@ -849,6 +884,7 @@ export type Database = {
           data_final_agendada: string
           data_inicial_agendada: string
           data_realizada: string
+          duracao: number
           id: number
           lead_email: string
           lead_empresa: string
@@ -864,7 +900,11 @@ export type Database = {
           resultado: string
           sdr_id: number
           sdr_nome: string
-          status: string
+          status_id: number
+          status_label: string
+          tipo_id: number
+          tipo_nome: string
+          total_count: number
           updated_at: string
         }[]
       }
