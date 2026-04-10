@@ -1,115 +1,61 @@
 
 
-# Reestruturação Completa da Página de Leads
+# Corrigir RPCs e Expandir Filtros + Drag-and-Drop no Kanban
 
-## Resumo
+## Problemas Identificados
 
-Transformar a página de Leads de uma grid simples de cards em uma interface profissional com visualização Lista/Kanban, busca server-side, filtros dinâmicos, paginação real no banco, colunas configuráveis e carregamento infinito no Kanban.
+1. **RPCs com tipos errados**: `sdr_id` agora é `bigint` (não mais `int`), e o source deve usar `source_tag` → `sources.tag` (não `source` → `sources.nutshell_id`)
+2. **`get_leads_distinct_sources`** faz JOIN em `lf.source = s.nutshell_id` — precisa mudar para `lf.source_tag = s.tag`
+3. **Filtros**: Atualmente single-select para SDR apenas. Precisa multi-select para **todos os usuários** + **times** separados
+4. **Kanban**: Falta drag-and-drop para mudar status
 
-## Contexto do Banco
+## Alterações
 
-- **25.094 leads** na tabela `analytics.leads_formulario`
-- **2 lead_status** existentes (Qualificado, Novo lead) — coluna `status` (não `nome`)
-- **Sources** mapeados via `analytics.sources` (nutshell_id → nome)
-- **SDRs** = usuarios com role_id = 1 (~20 pessoas)
-- RPC atual `get_leads_list` retorna max 200 leads sem paginação real
+### 1. Migration SQL — Corrigir RPCs e adicionar `update_lead_status`
 
-## Alterações Necessárias
+**`get_leads_paginated`**:
+- Source JOIN: `LEFT JOIN analytics.sources src ON src.tag = lf.source_tag` (era `src.nutshell_id = lf.source::int`)
+- Remover casts `::int` de `sdr_id` (agora é `bigint`)
+- Trocar `p_sdr_id int` por `p_sdr_ids bigint[]` e `p_time_ids bigint[]` (arrays para multi-select)
+- Filtro de time: resolver membros via `analytics.time_membros` e unir com `p_sdr_ids`
+- Retornar `lf.source_tag` ao invés de `lf.source` como identificador de source
 
-### 1. Migration SQL — Nova RPC `get_leads_paginated`
+**`get_leads_kanban`**: mesmas correções de tipo e source JOIN
 
-Substituir a RPC atual por uma nova que suporte:
-- **Paginação real**: parâmetros `p_limit` (25/50/100) e `p_offset`
-- **Busca server-side**: `p_search` que busca em `nome`, `email`, `telefone`, `empresa`, `"leadNumber"::text`
-- **Filtros**: `p_campaign`, `p_source`, `p_sdr_id`, `p_status_id`
-- **Ordenação**: `p_sort_field` e `p_sort_dir`
-- **Retorno do total**: via `count(*) OVER()` para paginação
-- **Retorno do status_name**: JOIN com `lead_status`
-- **Retorno do source_name**: JOIN com `sources`
-- **Filtro de permissão**: baseado em `p_usuario_id` — se o usuário não é admin/supervisor/gerente, filtra apenas leads onde `sdr_id` ou `assignee_id` = usuario do caller
+**`get_leads_distinct_sources`**: mudar JOIN para `lf.source_tag = s.tag`, retornar `source_tag` como `source_id`
 
-Nova RPC `get_leads_kanban` para o modo Kanban:
-- Parâmetros: `p_status_id` (nullable para "sem status"), `p_limit` (10), `p_offset`, `p_search`, filtros
-- Retorna leads agrupados por status com total por coluna
+**Nova RPC `update_lead_status_id`**: aceita `p_lead_id bigint, p_status_id bigint` e atualiza `leads_formulario.status_id`
 
-RPC auxiliar `get_lead_statuses_ordered`:
-- Retorna todos os lead_status ordenados por `ordem` para montar as colunas do Kanban
+### 2. Frontend — Filtros multi-select com Users e Times
 
-### 2. Hook `useLeadsPaginated`
+**`src/pages/Leads.tsx`**:
+- State: `selectedUserIds: number[]`, `selectedTeamIds: number[]` (substituem `selectedSdrId`)
+- Buscar todos os usuários (não apenas SDRs) e todos os times para os filtros
+- Passar arrays para os hooks
 
-Novo hook que:
-- Aceita todos os filtros + page/pageSize
-- Usa `keepPreviousData` para transição suave entre páginas
-- Retorna `{ data, total, isLoading, isFetching }`
+**`src/components/leads/LeadsFilters.tsx`**:
+- Substituir ComboFilter de SDR por dois filtros multi-select com checkboxes: "Usuários" e "Times"
+- Cada filtro mostra contagem de selecionados no botão
 
-### 3. Hook `useLeadsKanban`
+**`src/hooks/useLeadsPaginated.ts`** e **`src/hooks/useLeadsKanban.ts`**:
+- Trocar `sdrId?: number` por `sdrIds?: number[]` e `timeIds?: number[]`
+- Passar arrays ao RPC
 
-Novo hook que:
-- Mantém estado separado por coluna (status_id)
-- Implementa infinite query (`useInfiniteQuery`) por coluna
-- Carrega 10 leads por vez, `fetchNextPage` quando o usuário rola ao fundo
+### 3. Kanban Drag-and-Drop
 
-### 4. Hook `useLeadStatuses`
+**`src/components/leads/LeadsKanbanView.tsx`**:
+- Usar `@dnd-kit/core` (já instalado) com `DndContext`, `useDroppable` nas colunas, `useDraggable` nos cards
+- On drop: chamar RPC `update_lead_status_id`, atualizar cache otimisticamente, invalidar queries
+- `statusId: null` no drop target = remover status
 
-Busca os status ordenados para montar colunas do Kanban.
-
-### 5. Hook `useLeadsColumnPreferences`
-
-Persiste no `localStorage` a configuração de colunas visíveis e sua ordem para o modo Lista.
-
-### 6. Componente `LeadsPage` (refatorar `src/pages/Leads.tsx`)
-
-**Header fixo** com:
-- Toggle Lista/Kanban (ícones LayoutList / Columns)
-- Campo de busca (debounced 400ms) — busca server-side
-- Filtros dinâmicos em Popover: Campanha, Source, SDR (combobox pesquisável). O filtro de SDR só aparece se o usuário tem permissão de ver leads de outros (admin/supervisor/gerente)
-- Seletor de pageSize (25/50/100) no modo Lista
-
-**Modo Lista** (`LeadsListView`):
-- Tabela com colunas configuráveis: Lead #, Nome, Empresa, Telefone, Email, SDR, Status, Classificação, Campanha, Source, Criado em
-- Dropdown de configuração de colunas (checkboxes + drag-and-drop para reordenar)
-- Paginação real no rodapé (Anterior/Próximo + indicador "Mostrando X-Y de Z")
-- Skeleton rows durante loading, indicador sutil de `isFetching` (barra de progresso fina no topo)
-
-**Modo Kanban** (`LeadsKanbanView`):
-- Colunas: uma por lead_status + "Sem Status" 
-- Container horizontal com scroll
-- Cada coluna: scroll vertical invisível (`scrollbar-hide`), max-height calculado
-- Intersection Observer no último card de cada coluna para trigger `fetchNextPage`
-- Spinner no fundo da coluna durante carregamento
-- Cards compactos mostrando: nome, empresa, classificação badge, SDR, telefone, ações rápidas
-
-### 7. Componente `ColumnConfigDropdown`
-
-Dropdown com checkboxes para cada coluna + drag-and-drop (usando array state) para reordenação. Salva em localStorage via `useLeadsColumnPreferences`.
-
-## Fluxo de Permissões
-
-- `usePermissoes` já fornece `canViewLeads`
-- Para filtro de SDR: se `isAdmin || canAdminister` → mostra filtro de SDR com todos os SDRs; caso contrário, esconde o filtro e a RPC filtra automaticamente pelo `sdr_id` do usuário logado
-
-## Arquivos Criados/Modificados
+### Arquivos modificados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/...sql` | Criar RPCs `get_leads_paginated`, `get_leads_kanban`, `get_lead_statuses_ordered` |
-| `src/hooks/useLeadsPaginated.ts` | Novo |
-| `src/hooks/useLeadsKanban.ts` | Novo |
-| `src/hooks/useLeadStatuses.ts` | Novo |
-| `src/hooks/useLeadsColumnPreferences.ts` | Novo |
-| `src/pages/Leads.tsx` | Refatorar completamente |
-| `src/components/leads/LeadsListView.tsx` | Novo |
-| `src/components/leads/LeadsKanbanView.tsx` | Novo |
-| `src/components/leads/LeadCard.tsx` | Novo (extraído) |
-| `src/components/leads/LeadDetailModal.tsx` | Novo (extraído) |
-| `src/components/leads/LeadsFilters.tsx` | Novo |
-| `src/components/leads/ColumnConfigDropdown.tsx` | Novo |
-
-## Detalhes Técnicos
-
-- Debounce de busca: 400ms antes de disparar query
-- Kanban infinite scroll: `IntersectionObserver` no sentinel div no fundo de cada coluna
-- Colunas Kanban: `overflow-y-auto` com classe `scrollbar-hide` (CSS: `::-webkit-scrollbar { display: none }`)
-- Persistência de colunas: `localStorage` key `leads-column-prefs` → `{ visible: string[], order: string[] }`
-- Feedback visual: `isFetching` → Progress bar fina no topo; skeletons no carregamento inicial; spinner inline no Kanban
+| `supabase/migrations/...sql` | Recriar RPCs com tipos corrigidos, arrays, e `update_lead_status_id` |
+| `src/pages/Leads.tsx` | Multi-select state, buscar usuarios + times |
+| `src/components/leads/LeadsFilters.tsx` | Multi-select checkboxes para Users e Times |
+| `src/hooks/useLeadsPaginated.ts` | Passar arrays `sdrIds`/`timeIds` |
+| `src/hooks/useLeadsKanban.ts` | Passar arrays `sdrIds`/`timeIds` |
+| `src/components/leads/LeadsKanbanView.tsx` | dnd-kit drag-and-drop |
 
