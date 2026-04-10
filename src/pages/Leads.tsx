@@ -21,7 +21,7 @@ export default function Leads() {
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
   const [selectedLead, setSelectedLead] = useState<LeadCardData | null>(null);
 
-  const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth } = useLeadsColumnPreferences();
+  const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth, reorderColumns } = useLeadsColumnPreferences();
 
   // Debounce search
   useEffect(() => {
@@ -83,6 +83,7 @@ export default function Leads() {
             onToggleColumn={toggleColumn}
             columnWidths={columnWidths}
             onColumnResize={setColumnWidth}
+            onReorderColumns={reorderColumns}
           />
         ) : (
           <LeadsKanbanView
