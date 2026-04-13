@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 export interface UsuarioSimple {
   id: number;
   nome: string;
+  email: string;
 }
 
 export function useAllUsuarios() {
@@ -14,7 +15,7 @@ export function useAllUsuarios() {
       if (error) throw error;
       return ((data as any[]) || [])
         .filter((u) => u.ativo)
-        .map((u) => ({ id: u.id, nome: u.nome }));
+        .map((u) => ({ id: u.id, nome: u.nome, email: u.email ?? "" }));
     },
     staleTime: 5 * 60 * 1000,
   });
