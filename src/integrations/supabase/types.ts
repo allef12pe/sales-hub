@@ -557,6 +557,13 @@ export type Database = {
           won_count_xp: number
         }[]
       }
+      get_default_permissions_by_entity: {
+        Args: { p_entity_id: number; p_entity_type: string }
+        Returns: {
+          escopo: string
+          permissao: string
+        }[]
+      }
       get_entidade_atributos: {
         Args: { p_entidade_tipo: string }
         Returns: Json
@@ -1002,6 +1009,16 @@ export type Database = {
           nutshell_id: number
         }[]
       }
+      get_user_custom_permissions: {
+        Args: { p_usuario_id: number }
+        Returns: {
+          escopo: string
+          permissao: string
+          relacao_tipo: string
+          role_id: number
+          time_id: number
+        }[]
+      }
       get_user_permissions: {
         Args: { p_usuario_id: number }
         Returns: {
@@ -1114,8 +1131,20 @@ export type Database = {
         Args: { p_ids: number[] }
         Returns: undefined
       }
+      set_default_permissions: {
+        Args: {
+          p_entity_id: number
+          p_entity_type: string
+          p_permissions: Json
+        }
+        Returns: undefined
+      }
       set_time_membros: {
         Args: { p_time_id: number; p_usuario_ids: number[] }
+        Returns: undefined
+      }
+      set_user_permissions: {
+        Args: { p_permissions: Json; p_usuario_id: number }
         Returns: undefined
       }
       update_closer_won:

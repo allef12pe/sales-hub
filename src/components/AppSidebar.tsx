@@ -299,6 +299,7 @@ function ConfiguracoesPanel({
                   <LeafItem to="/configuracoes/admin/segmentos" label="Segmentos" currentPath={currentPath} onNavigate={onNavigate} />
                   <LeafItem to="/configuracoes/admin/usuarios" label="Usuários" currentPath={currentPath} onNavigate={onNavigate} />
                   <LeafItem to="/configuracoes/admin/times" label="Times" currentPath={currentPath} onNavigate={onNavigate} />
+                  <LeafItem to="/configuracoes/admin/funcoes" label="Funções" currentPath={currentPath} onNavigate={onNavigate} />
                   <ParentItem
                     label="Permissões"
                     isActive={isPermissoesActive}

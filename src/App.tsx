@@ -34,6 +34,7 @@ import AdminSegmentos from "./pages/AdminSegmentos";
 import AdminUsuarios from "./pages/AdminUsuarios";
 import AdminTimes from "./pages/AdminTimes";
 import AdminPermissoes from "./pages/AdminPermissoes";
+import AdminFuncoes from "./pages/AdminFuncoes";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -91,6 +92,7 @@ const App = () => (
                 <Route path="admin/segmentos" element={<AdminSegmentos />} />
                 <Route path="admin/usuarios" element={<AdminUsuarios />} />
                 <Route path="admin/times" element={<AdminTimes />} />
+                <Route path="admin/funcoes" element={<AdminFuncoes />} />
                 <Route path="permissoes" element={<ConfiguracoesPermissoes />}>
                   <Route index element={<ConfiguracoesPermissoesLeads />} />
                   <Route path="leads" element={<ConfiguracoesPermissoesLeads />} />
