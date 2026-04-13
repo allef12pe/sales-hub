@@ -1,40 +1,50 @@
-# Plano: Camada Central de Autorização + Soft Delete — ✅ IMPLEMENTADO
 
-## Status: Completo
 
-### Migrações aplicadas:
-1. **Fix `auth_get_usuario_id`** — Corrigida referência à tabela inexistente `auth_user_map`, agora usa `analytics.usuarios.auth_id` diretamente
-2. **Migração consolidada** — Auth checks + soft delete + REVOKE/GRANT em ~30 RPCs
+# Plano: Corrigir auth_check_permissao + Adicionar "Permitir ver reuniões"
 
-### O que foi implementado:
+## Problema
 
-#### Auth Checks
-- Todas as RPCs de mutação (insert, update, delete, upsert) agora verificam `auth_check_autenticacao()`, `auth_get_usuario_id()` e `auth_check_permissao()`
-- RPCs de leitura de leads (`get_leads_kanban`, `get_leads_paginated`, `get_leads_list`) exigem permissão `lead.ver`
-- RPCs de reuniões (`get_reunioes_list`, `get_reunioes_kanban`) exigem `reuniao.ver`
-- RPCs admin exigem `admin.*`
-- `get_sdr_individual_metrics` permite acesso aos próprios dados sem `dashboard.individual`
-- RPCs de referência (statuses, times, roles, etc.) exigem apenas autenticação
+A função `auth_check_permissao` está quebrada porque faz JOIN incorreto:
+- Tenta `JOIN analytics.permissoes p ON p.id = up.permissao_id` -- mas `permissoes` não tem coluna `id` e `usuarios_permissoes` não tem `permissao_id`
+- Referencia `p.nome` -- mas a coluna é `p.permissao`
+- Resultado: toda verificação de permissão falha, ninguém consegue ver reuniões
 
-#### Soft Delete
-- `cancel_sdr_reuniao` criada — altera `status_id = 3` (Cancelada) ao invés de deletar
-- `delete_closer_won` agora faz `UPDATE SET deletado = true`
-- `delete_sdr_reuniao` (legado) agora faz `UPDATE SET deletado = true`
-- `delete_usuario` mantido com soft delete existente
-- Filtros `WHERE deletado IS NOT TRUE` adicionados nas RPCs de leitura de leads
+A tabela `usuarios_permissoes` já armazena a permissão como texto na coluna `permissao` (ex: `'reuniao.ver'`), então o JOIN é desnecessário.
 
-#### Controle de Acesso
-- REVOKE EXECUTE de `anon` e `public` em todas as RPCs protegidas
-- GRANT EXECUTE apenas para `authenticated` e `service_role`
+## Execução
 
-### Permissões de Dashboard Granulares
-| Permissão | Escopo |
-|---|---|
-| `dashboard.marketing` | Custos, Meta Ads |
-| `dashboard.atendimento` | Performance SDR |
-| `dashboard.leads` | Funil e sumário |
-| `dashboard.individual` | Métricas individuais (bypass para próprio usuário) |
+### 1. Migração SQL -- Corrigir `auth_check_permissao`
 
-### Frontend
-- `usePermissoes.ts` já possui flags granulares: `canViewDashboardMarketing`, `canViewDashboardAtendimento`, `canViewDashboardLeads`, `canViewDashboardIndividual`
-- Nenhuma chamada a `delete_sdr_reuniao` encontrada no frontend — sem mudanças necessárias
+Recriar a função para consultar `usuarios_permissoes.permissao` diretamente:
+
+```sql
+-- Verificação por usuário
+SELECT EXISTS(
+  SELECT 1 FROM analytics.usuarios_permissoes up
+  WHERE up.usuario_id = p_usuario_id
+    AND up.permissao = p_permissao
+) INTO v_has;
+
+-- Verificação por role
+SELECT EXISTS(
+  SELECT 1 FROM analytics.usuarios_permissoes up
+  WHERE up.role_id = v_role_id
+    AND up.permissao = p_permissao
+) INTO v_has;
+```
+
+### 2. Frontend -- Adicionar "Permitir ver reuniões" na página de permissões
+
+Adicionar um novo `PermissaoSection` em `ConfiguracoesPermissoesReunioes.tsx`:
+
+```
+title: "Permitir ver reuniões"
+permissao: "reuniao.ver"
+descricao: "Define quem pode visualizar a lista de reuniões."
+```
+
+## Impacto
+
+- Corrige a visualização de reuniões (e todas as outras RPCs protegidas por permissão)
+- Permite configurar quem pode ver reuniões na UI de permissões
+
