@@ -401,6 +401,12 @@ export type Database = {
       }
     }
     Functions: {
+      auth_check_autenticacao: { Args: never; Returns: undefined }
+      auth_check_permissao: {
+        Args: { p_permissao: string; p_usuario_id: number }
+        Returns: undefined
+      }
+      auth_get_usuario_id: { Args: never; Returns: number }
       build_dynamic_where: {
         Args: {
           p_entidade_tipo?: string
