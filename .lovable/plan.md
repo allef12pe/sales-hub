@@ -1,46 +1,33 @@
-# Plano: Corrigir Modal de Reunião (3 bugs) + Restaurar redimensionamento de colunas dos Leads
 
-## Resumo
 
-Aplicar as 4 correções pendentes do plano anterior que ainda nao foram implementadas.
+# Plano: Corrigir retorno de horários da agenda
 
----
+## Problema
 
-## 1. Popover overflow no modal (Agenda de quem / Quem está marcando)
+1. O hook `useReuniaoAgenda` espera slots no formato `{ inicio, fim }`, mas a API retorna `{ options: [{ name, value }] }`
+2. A linha 53 do hook tenta `data?.slots ?? data?.horarios` mas nunca tenta `data?.options`
+3. O tipo `AgendaSlot` não corresponde ao formato real da API
+4. O modal não exibe erro quando a consulta falha
 
-**Arquivo**: `src/components/reunioes/CriarReuniaoModal.tsx`
+## Correções
 
-Nos 3 `PopoverContent` (creator, closer, lead), adicionar `modal={true}` no `Popover` e configurar `collisionPadding={16}` + `sideOffset={4}` no `PopoverContent` para evitar que o dropdown saia da tela ou cubra a barra de pesquisa dentro do Dialog.
+### 1. `src/hooks/useReuniaoAgenda.ts`
 
-## 2. Substituir datetime-local por seletor de slots
+- Alterar o tipo `AgendaSlot` para `{ name: string; value: string }` (onde `name` = "13/04/2026, 15:00:00" e `value` = "2026-04-13T18:00:00.000Z")
+- Na linha 53, parsear a resposta como `data?.options ?? []`
+- Manter `retry: 1` e propagar erros corretamente
 
-**Arquivo**: `src/components/reunioes/CriarReuniaoModal.tsx`
+### 2. `src/components/reunioes/CriarReuniaoModal.tsx`
 
-- Criar query para buscar o email do closer em `analytics.usuarios` pelo `closerId`
-- Passar esse email para `useReuniaoAgenda` (que já existe e consulta o webhook n8n)
-- Remover o `<Input type="datetime-local">` e substituir por uma seção de slots agrupados por dia
-- Cada slot e um badge clicavel; ao clicar, preenche o `dateTime` selecionado
-- Sem closer selecionado: "Selecione a agenda primeiro"
-- Sem slots disponíveis: "Nenhum horário disponível"
-
-## 3. Corrigir busca de Lead
-
-**Arquivo**: `src/components/reunioes/CriarReuniaoModal.tsx`
-
-Linha 34: trocar `p_usuario_id: 0` por `p_usuario_id: user?.analyticsId ?? 0` e condicionar `enabled` a `search.length >= 2 && !!analyticsId`.
-
-## 4. Restaurar redimensionamento livre de colunas na lista de Leads
-
-**Arquivo**: `src/components/leads/LeadsListView.tsx`
-
-Linha 235: trocar `className="w-full"` por `className="min-w-full"` na tag `<table>`. Isso permite que a tabela cresça alem do container quando colunas sao redimensionadas, ativando o scroll horizontal do container pai (`overflow-x-auto`).
-
----
+- Atualizar `groupSlotsByDay` para usar `slot.value` (ISO string) como referência de data
+- Nos badges de horário, exibir o `slot.name` ou formatar a partir de `slot.value`
+- Adicionar exibição de erro: quando `useReuniaoAgenda` retorna `isError`, mostrar mensagem vermelha "Erro ao consultar agenda. Tente novamente."
+- O estado de loading (`agendaLoading`) com spinner já existe e será mantido
 
 ## Arquivos modificados
 
+| Arquivo | Mudança |
+|---|---|
+| `src/hooks/useReuniaoAgenda.ts` | Tipo `AgendaSlot` → `{ name, value }`, parse `data?.options` |
+| `src/components/reunioes/CriarReuniaoModal.tsx` | Adaptar slots ao novo tipo, exibir erro |
 
-| Arquivo                                         | Mudanca                                       |
-| ----------------------------------------------- | --------------------------------------------- |
-| `src/components/reunioes/CriarReuniaoModal.tsx` | Fix popovers, seletor de slots, busca de lead |
-| `src/components/leads/LeadsListView.tsx`        | `w-full` -> `min-w-full` na table             |
