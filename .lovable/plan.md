@@ -1,72 +1,90 @@
+# Plano Revisado: Camada Central de Autorização + Ajustes
+
+## Ajustes solicitados
+
+### 1. Permissões de dashboard granulares
+
+Substituir a permissão genérica `dashboard.ver` por permissões específicas:
 
 
-# Plano: Corrigir acesso à tabela `integracoes` + Sistema de feedback de permissões na UI
+| Permissão               | Escopo                               | RPCs protegidas                                                                             |
+| ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `dashboard.marketing`   | Dados de custos, Meta Ads, campanhas | `get_custos_data`, `get_custos_by_date`                                                     |
+| `dashboard.atendimento` | Métricas de atendimento SDR          | `get_atendimento_data`, `get_atendimento_reunioes_by_sdr`, `get_atendimento_contato_by_sdr` |
+| `dashboard.leads`       | Sumário e funil de leads             | `get_leads_summary`, `get_leads_by_date`, `get_funnel_data`                                 |
+| `dashboard.individual`  | Métricas individuais                 | `get_sdr_individual_metrics`                                                                |
 
-## Problema 1: Tabela `integracoes` inacessível
 
-O hook `useReuniaoAgenda` tenta acessar `analytics.integracoes` via PostgREST (`.schema("analytics").from("integracoes")`), mas o schema `analytics` não é exposto pela API REST do Supabase. A solução é criar uma RPC `SECURITY DEFINER` para buscar as credenciais.
+Para `dashboard.individual`, a RPC verificará se o usuário está pedindo os próprios dados (`p_user_id = seu analytics_id`). Se sim, permite mesmo sem a permissão de dashboard completa. Se pedir dados de outro usuário, exige a permissão `dashboard.individual`.
 
-## Problema 2: Permissões na UI
+No frontend, o `usePermissoes` será expandido com:
 
-Atualmente, o sistema de permissões (`usePermissoes`) já retorna flags como `canCreateMeetings`, `canViewLeads`, etc. Porém:
-- Botões são **escondidos** quando sem permissão (ex: `{canCreateMeetings && <Button>}`)
-- O correto é: se não pode **ver**, esconde; se não pode **agir** (criar/editar/deletar), mostra o botão **desabilitado com tooltip** explicando a falta de permissão
+- `canViewDashboardMarketing`, `canViewDashboardAtendimento`, `canViewDashboardLeads`, `canViewDashboardIndividual`
 
-## Correções
+Usuários sem permissão de dashboard completo mas com `dashboard.individual` verão apenas a tela com seus próprios dados via `get_sdr_individual_metrics`.
 
-### 1. Nova RPC: `get_n8n_credentials`
+### 2. Cancelamento de reunião = soft delete
 
-Criar migração com uma função `SECURITY DEFINER` que retorna `apikey` e `header` da tabela `analytics.integracoes` para o serviço `n8n`. Restringe ao usuário autenticado.
+A RPC `delete_sdr_reuniao` será renomeada/substituída para fazer `UPDATE analytics.reunioes SET status = 'cancelada' WHERE id = p_id` em vez de `DELETE`. A permissão associada será `reuniao.cancelar`.
 
-```sql
-CREATE OR REPLACE FUNCTION public.get_n8n_credentials()
-RETURNS TABLE(apikey text, header text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = 'public'
-AS $$
-  SELECT i.apikey::text, i.header::text
-  FROM analytics.integracoes i
-  WHERE i.servico = 'n8n'
-  LIMIT 1;
-$$;
+### 3. Soft delete universal
+
+Todas as RPCs de "delete" que operam em tabelas com coluna `deletado` passam a fazer `UPDATE SET deletado = true` em vez de `DELETE FROM`. Tabelas identificadas:
+
+- `analytics.usuarios` → já usa soft delete (ok)
+- `analytics.reunioes` → usar mudança de status (item 2)
+- `analytics.leads_formulario` → tem coluna `deletado`
+
+Para tabelas sem coluna `deletado` o delete funcionará normal.  
+As RPCs de leitura passam a filtrar `WHERE deletado = false`.
+
+## Arquitetura de autorização (mantida do plano anterior)
+
+```text
+Chamada RPC
+  │
+  ├─ auth_check_autenticacao()   → service_role passa direto
+  ├─ auth_get_usuario_id()       → mapeia auth.uid() → analytics.usuarios.id
+  ├─ auth_check_permissao(perm)  → verifica na tabela de permissões / Admin bypassa
+  │
+  └─ Lógica de negócio executa
 ```
 
-### 2. Atualizar `useReuniaoAgenda.ts`
+## Mapeamento RPC → Permissão (atualizado)
 
-Substituir a chamada `.schema("analytics").from("integracoes")` por `supabase.rpc("get_n8n_credentials")`.
 
-### 3. Componente `PermissionButton`
+| RPC                                                              | Permissão                                     |
+| ---------------------------------------------------------------- | --------------------------------------------- |
+| `get_leads_kanban`, `get_leads_paginated`, `get_leads_list`      | `lead.ver`                                    |
+| `get_reunioes_list`, `get_reunioes_kanban`                       | `reuniao.ver`                                 |
+| `get_atendimento_data`, `get_atendimento_*`                      | `dashboard.atendimento`                       |
+| `get_custos_data`, `get_custos_by_date`                          | `dashboard.marketing`                         |
+| `get_leads_summary`, `get_leads_by_date`, `get_funnel_data`      | `dashboard.leads`                             |
+| `get_sdr_individual_metrics`                                     | `dashboard.individual` (ou próprio usuário)   |
+| `insert_sdr_reuniao`                                             | `reuniao.marcar`                              |
+| `update_sdr_reuniao`                                             | `reuniao.editar`                              |
+| `delete_sdr_reuniao` → renomear para `cancel_sdr_reuniao`        | `reuniao.cancelar` (soft: status='cancelada') |
+| RPCs de admin (upsert/delete status, segmentos, times, usuarios) | `admin.*`                                     |
+| `get_all_usuarios`, `get_times_list`, `get_roles_list`           | Só autenticação                               |
+| `get_n8n_credentials`                                            | Só autenticação                               |
+| `link_auth_user`, `get_user_permissions`                         | Sem check (bootstrap)                         |
 
-Criar um componente reutilizável que encapsula `Button` + `Tooltip`:
-- Se `allowed=true`: renderiza o botão normalmente
-- Se `allowed=false`: renderiza o botão com `disabled` + `Tooltip` com mensagem "Você não tem permissão para esta ação"
-- Se `hidden=true` e `allowed=false`: não renderiza nada (para permissões de visualização)
 
-### 4. Aplicar `PermissionButton` nos seguintes locais
+## Migração única
 
-| Local | Permissão | Comportamento |
-|---|---|---|
-| `Reunioes.tsx` - "Nova Reunião" | `canCreateMeetings` | Disabled + tooltip |
-| `Reunioes.tsx` - Página inteira | `canViewMeetings` | Esconder se false |
-| `Leads.tsx` - Ações de edição | `canEditLeads` | Disabled + tooltip |
-| `Leads.tsx` - Página inteira | `canViewLeads` | Esconder se false |
-| `ReuniaoCard.tsx` / `ReuniaoDetailModal.tsx` - Ações | `canCancelMeetings`, `canConfirmMeetings`, `canMarkNoShow` | Disabled + tooltip |
+1. Criar 3 helpers: `auth_check_autenticacao`, `auth_get_usuario_id`, `auth_check_permissao`
+2. Adicionar coluna `deletado` nas tabelas que não possuem
+3. Atualizar todas as RPCs de delete para soft delete
+4. Renomear/recriar `delete_sdr_reuniao` → `cancel_sdr_reuniao` (UPDATE status)
+5. Adicionar auth checks em todas as RPCs
+6. REVOKE anon / GRANT authenticated + service_role em todas as RPCs
+7. Atualizar RPCs de leitura para filtrar `WHERE deletado = false` nas tabelas afetadas
 
-### 5. Expandir `usePermissoes` com flags adicionais
+## Frontend
 
-Adicionar as permissões que existem na tabela `analytics.permissoes` mas ainda não estão expostas no hook:
-- `canEditMeetings` → `reuniao.editar`
-- `canReceiveMeetings` → `reuniao.receber`
 
-## Arquivos modificados
-
-| Arquivo | Mudança |
-|---|---|
-| `supabase/migrations/xxx_get_n8n_credentials.sql` | Nova RPC |
-| `src/hooks/useReuniaoAgenda.ts` | Usar RPC ao invés de query direta |
-| `src/components/ui/PermissionButton.tsx` | Novo componente Button + Tooltip |
-| `src/hooks/usePermissoes.ts` | Adicionar flags faltantes |
-| `src/pages/Reunioes.tsx` | Usar PermissionButton |
-| `src/pages/Leads.tsx` | Usar PermissionButton |
-| `src/components/reunioes/ReuniaoCard.tsx` | Usar PermissionButton nas ações |
-| `src/components/reunioes/ReuniaoDetailModal.tsx` | Usar PermissionButton nas ações |
-
+| Arquivo                      | Mudança                                                      |
+| ---------------------------- | ------------------------------------------------------------ |
+| `src/hooks/usePermissoes.ts` | Adicionar flags granulares de dashboard                      |
+| `src/hooks/useAdminCrud.ts`  | Renomear chamada `delete_sdr_reuniao` → `cancel_sdr_reuniao` |
+| Páginas de dashboard         | Usar `PermissionButton` / gates com permissões granulares    |
