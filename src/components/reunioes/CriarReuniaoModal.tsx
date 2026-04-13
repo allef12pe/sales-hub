@@ -100,8 +100,11 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch, user?.analyticsId ?? null);
 
   // Get closer email then agenda
-  const { data: closerEmail } = useCloserEmail(closerId);
+  const { data: closerEmail, isLoading: emailLoading, isError: emailError } = useCloserEmail(closerId);
   const { data: agendaSlots, isLoading: agendaLoading, isError: agendaError } = useReuniaoAgenda(closerEmail ?? null);
+
+  const isLoadingAgenda = emailLoading || agendaLoading;
+  const isErrorAgenda = emailError || agendaError;
 
   const groupedSlots = useMemo(() => {
     if (!agendaSlots || agendaSlots.length === 0) return {};
@@ -213,19 +216,19 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
             {!closerId && (
               <p className="text-xs text-muted-foreground">Selecione a agenda primeiro.</p>
             )}
-            {closerId && agendaLoading && (
+            {closerId && isLoadingAgenda && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 Consultando agenda...
               </div>
             )}
-            {closerId && !agendaLoading && agendaError && (
+            {closerId && !isLoadingAgenda && isErrorAgenda && (
               <p className="text-xs text-destructive">Erro ao consultar agenda. Tente novamente.</p>
             )}
-            {closerId && !agendaLoading && !agendaError && (!agendaSlots || agendaSlots.length === 0) && (
+            {closerId && !isLoadingAgenda && !isErrorAgenda && (!agendaSlots || agendaSlots.length === 0) && (
               <p className="text-xs text-muted-foreground">Nenhum horário disponível.</p>
             )}
-            {closerId && !agendaLoading && !agendaError && agendaSlots && agendaSlots.length > 0 && (
+            {closerId && !isLoadingAgenda && !isErrorAgenda && agendaSlots && agendaSlots.length > 0 && (
               <div className="space-y-3 max-h-48 overflow-y-auto rounded-md border border-border p-2">
                 {Object.entries(groupedSlots).map(([day, slots]) => (
                   <div key={day} className="space-y-1">
