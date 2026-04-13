@@ -66,7 +66,7 @@ function useCloserEmail(closerId: number | null) {
 function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
   const groups: Record<string, AgendaSlot[]> = {};
   for (const slot of slots) {
-    const day = format(new Date(slot.inicio), "yyyy-MM-dd");
+    const day = format(new Date(slot.value), "yyyy-MM-dd");
     if (!groups[day]) groups[day] = [];
     groups[day].push(slot);
   }
@@ -101,7 +101,7 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
 
   // Get closer email then agenda
   const { data: closerEmail } = useCloserEmail(closerId);
-  const { data: agendaSlots, isLoading: agendaLoading } = useReuniaoAgenda(closerEmail ?? null);
+  const { data: agendaSlots, isLoading: agendaLoading, isError: agendaError } = useReuniaoAgenda(closerEmail ?? null);
 
   const groupedSlots = useMemo(() => {
     if (!agendaSlots || agendaSlots.length === 0) return {};
@@ -219,10 +219,13 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
                 Consultando agenda...
               </div>
             )}
-            {closerId && !agendaLoading && (!agendaSlots || agendaSlots.length === 0) && (
+            {closerId && !agendaLoading && agendaError && (
+              <p className="text-xs text-destructive">Erro ao consultar agenda. Tente novamente.</p>
+            )}
+            {closerId && !agendaLoading && !agendaError && (!agendaSlots || agendaSlots.length === 0) && (
               <p className="text-xs text-muted-foreground">Nenhum horário disponível.</p>
             )}
-            {closerId && !agendaLoading && agendaSlots && agendaSlots.length > 0 && (
+            {closerId && !agendaLoading && !agendaError && agendaSlots && agendaSlots.length > 0 && (
               <div className="space-y-3 max-h-48 overflow-y-auto rounded-md border border-border p-2">
                 {Object.entries(groupedSlots).map(([day, slots]) => (
                   <div key={day} className="space-y-1">
@@ -232,8 +235,7 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {slots.map((slot, i) => {
-                        const slotValue = format(new Date(slot.inicio), "yyyy-MM-dd'T'HH:mm");
-                        const isSelected = dateTime === slotValue;
+                        const isSelected = dateTime === slot.value;
                         return (
                           <Badge
                             key={i}
@@ -241,10 +243,10 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
                             className={`cursor-pointer text-xs transition-colors ${
                               isSelected ? "" : "hover:bg-primary/10"
                             }`}
-                            onClick={() => setDateTime(slotValue)}
+                            onClick={() => setDateTime(slot.value)}
                           >
                             <Clock className="h-3 w-3 mr-1" />
-                            {format(new Date(slot.inicio), "HH:mm")}
+                            {format(new Date(slot.value), "HH:mm")}
                           </Badge>
                         );
                       })}
