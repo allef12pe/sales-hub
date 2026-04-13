@@ -32,6 +32,12 @@ export default function ConfiguracoesPermissoesReunioes() {
       />
       <div className="flex-1 min-h-0 overflow-y-auto space-y-3 mt-3">
         <PermissaoSection
+          title="Permitir ver reuniões"
+          permissao="reuniao.ver"
+          descricao="Define quem pode visualizar a lista de reuniões."
+          onEditPermissions={handleEdit}
+        />
+        <PermissaoSection
           title="Permitir ver agenda que está marcando"
           permissao="agenda.ver"
           descricao="Define quem pode visualizar as agendas dos outros usuários."
