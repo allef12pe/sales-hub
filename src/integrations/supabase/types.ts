@@ -435,6 +435,7 @@ export type Database = {
       delete_closer_won: { Args: { p_id: number }; Returns: undefined }
       delete_lead_status: { Args: { p_id: number }; Returns: undefined }
       delete_reuniao_status: { Args: { p_id: number }; Returns: undefined }
+      delete_role: { Args: { p_id: number }; Returns: undefined }
       delete_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
       delete_segmento: { Args: { p_id: number }; Returns: undefined }
       delete_time: { Args: { p_id: number }; Returns: undefined }
@@ -557,13 +558,21 @@ export type Database = {
           won_count_xp: number
         }[]
       }
-      get_default_permissions_by_entity: {
-        Args: { p_entity_id: number; p_entity_type: string }
-        Returns: {
-          escopo: string
-          permissao: string
-        }[]
-      }
+      get_default_permissions_by_entity:
+        | {
+            Args: { p_entity_id: number; p_entity_type: string }
+            Returns: {
+              escopo: string
+              permissao: string
+            }[]
+          }
+        | {
+            Args: { p_entity_id: number; p_entity_type: string }
+            Returns: {
+              escopo: string
+              permissao: string
+            }[]
+          }
       get_entidade_atributos: {
         Args: { p_entidade_tipo: string }
         Returns: Json
@@ -1131,14 +1140,23 @@ export type Database = {
         Args: { p_ids: number[] }
         Returns: undefined
       }
-      set_default_permissions: {
-        Args: {
-          p_entity_id: number
-          p_entity_type: string
-          p_permissions: Json
-        }
-        Returns: undefined
-      }
+      set_default_permissions:
+        | {
+            Args: {
+              p_entity_id: number
+              p_entity_type: string
+              p_permissions: Json
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_entity_id: number
+              p_entity_type: string
+              p_permissions: Json
+            }
+            Returns: undefined
+          }
       set_time_membros: {
         Args: { p_time_id: number; p_usuario_ids: number[] }
         Returns: undefined
@@ -1199,6 +1217,7 @@ export type Database = {
         Args: { p_id?: number; p_label?: string; p_ordem?: number }
         Returns: undefined
       }
+      upsert_role: { Args: { p_id?: number; p_nome?: string }; Returns: number }
       upsert_segmento: {
         Args: {
           p_ativo?: boolean

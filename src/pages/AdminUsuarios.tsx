@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, Shield } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import SubviewHeader from "@/components/configuracoes/SubviewHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,19 +13,15 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAllUsuarios, useRoles, Usuario } from "@/hooks/useAdminData";
 import { useAdminMutations } from "@/hooks/useAdminCrud";
-import { useTimeMembros } from "@/hooks/useAdminData";
 import { toast } from "sonner";
-import DefaultPermissoesModal from "@/components/configuracoes/DefaultPermissoesModal";
 
 export default function AdminUsuarios() {
   const navigate = useNavigate();
   const { data: usuarios = [], isLoading } = useAllUsuarios();
   const { data: roles = [] } = useRoles();
   const { upsertUsuario, deleteUsuario } = useAdminMutations();
-  const { data: membros = [] } = useTimeMembros();
   const [editing, setEditing] = useState<Usuario | null>(null);
   const [deleting, setDeleting] = useState<Usuario | null>(null);
-  const [permTarget, setPermTarget] = useState<Usuario | null>(null);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState({ nome: "", email: "", role_id: "", ativo: true });
 
@@ -62,7 +58,7 @@ export default function AdminUsuarios() {
       <div className="flex-1 min-h-0 overflow-y-auto mt-3">
         {isLoading ? <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p> : (
           <Table>
-            <TableHeader><TableRow><TableHead>Usuário</TableHead><TableHead>Função</TableHead><TableHead>Status</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Usuário</TableHead><TableHead>Função</TableHead><TableHead>Status</TableHead><TableHead className="w-20" /></TableRow></TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">Nenhum usuário encontrado.</TableCell></TableRow>
@@ -81,7 +77,6 @@ export default function AdminUsuarios() {
                   <TableCell><Badge variant={u.ativo ? "default" : "secondary"} className="text-xs">{u.ativo ? "Ativo" : "Inativo"}</Badge></TableCell>
                   <TableCell className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(u)}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setPermTarget(u)} title="Permissões"><Shield className="h-3.5 w-3.5" /></Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleting(u)}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </TableCell>
                 </TableRow>
@@ -118,18 +113,6 @@ export default function AdminUsuarios() {
           <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete}>Desativar</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {permTarget && (
-        <DefaultPermissoesModal
-          open={!!permTarget}
-          onOpenChange={o => !o && setPermTarget(null)}
-          entityType="usuario"
-          entityId={permTarget.id}
-          entityName={permTarget.nome}
-          userRoleId={permTarget.role_id}
-          userTimeIds={membros.filter(m => m.usuario_id === permTarget.id).map(m => m.time_id)}
-        />
-      )}
     </div>
   );
 }

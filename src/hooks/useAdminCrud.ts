@@ -210,11 +210,26 @@ export function useAdminMutations() {
     qc.invalidateQueries({ queryKey: ["all-usuarios"] });
   };
 
+  const upsertRole = async (p: { p_id?: number; p_nome: string }) => {
+    const { data, error } = await supabase.rpc("upsert_role" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome });
+    if (error) { toast.error("Erro ao salvar função"); throw error; }
+    qc.invalidateQueries({ queryKey: ["roles-list"] });
+    return data as unknown as number;
+  };
+
+  const deleteRole = async (id: number) => {
+    const { error } = await supabase.rpc("delete_role" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir função"); throw error; }
+    qc.invalidateQueries({ queryKey: ["roles-list"] });
+    qc.invalidateQueries({ queryKey: ["all-usuarios"] });
+  };
+
   return {
     upsertLeadStatus, deleteLeadStatus, reorderLeadStatuses,
     upsertReuniaoStatus, deleteReuniaoStatus, reorderReuniaoStatuses,
     upsertSegmento, deleteSegmento, upsertSegmentoCompleto,
     upsertTime, deleteTime, setTimeMembros,
     upsertUsuario, deleteUsuario,
+    upsertRole, deleteRole,
   };
 }
