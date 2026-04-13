@@ -800,6 +800,13 @@ export type Database = {
           source: string
         }[]
       }
+      get_n8n_credentials: {
+        Args: never
+        Returns: {
+          apikey: string
+          header: string
+        }[]
+      }
       get_permissoes_by_type: {
         Args: { p_permissao: string }
         Returns: {
