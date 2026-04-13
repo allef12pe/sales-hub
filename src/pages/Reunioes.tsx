@@ -6,6 +6,7 @@ import { useReunioesPaginated, type PaginatedReuniao } from "@/hooks/useReunioes
 import { useReuniaoStatuses } from "@/hooks/useAdminCrud";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { PermissionButton } from "@/components/ui/PermissionButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DynamicFilterBuilder, type DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
@@ -70,11 +71,9 @@ export default function Reunioes() {
                 <Columns className="h-3.5 w-3.5" />
               </Button>
             </div>
-            {canCreateMeetings && (
-              <Button onClick={() => setCriarOpen(true)}>
-                <Plus className="h-4 w-4 mr-1" /> Nova Reunião
-              </Button>
-            )}
+            <PermissionButton allowed={canCreateMeetings} onClick={() => setCriarOpen(true)}>
+              <Plus className="h-4 w-4 mr-1" /> Nova Reunião
+            </PermissionButton>
           </div>
         </div>
 

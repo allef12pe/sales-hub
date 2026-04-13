@@ -64,5 +64,7 @@ export function usePermissoes() {
     canConfirmMeetings: hasPermission("reuniao.confirmar"),
     canMarkNoShow: hasPermission("reuniao.noshow"),
     canViewAgenda: hasPermission("agenda.ver"),
+    canEditMeetings: hasPermission("reuniao.editar"),
+    canReceiveMeetings: hasPermission("reuniao.receber"),
   };
 }

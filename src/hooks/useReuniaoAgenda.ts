@@ -2,14 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 async function getN8nCredentials(): Promise<{ apikey: string; header: string }> {
-  const { data, error } = await (supabase as any)
-    .schema("analytics")
-    .from("integracoes")
-    .select("apikey, header")
-    .eq("servico", "n8n")
-    .single();
+  const { data, error } = await supabase.rpc("get_n8n_credentials" as any);
   if (error) throw error;
-  return data as { apikey: string; header: string };
+  const row = Array.isArray(data) ? data[0] : data;
+  return row as { apikey: string; header: string };
 }
 
 export interface AgendaSlot {
