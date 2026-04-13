@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Shield } from "lucide-react";
 import SubviewHeader from "@/components/configuracoes/SubviewHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTimes, useTimeMembros, useAllUsuarios, Time } from "@/hooks/useAdminData";
 import { useAdminMutations } from "@/hooks/useAdminCrud";
 import { toast } from "sonner";
+import DefaultPermissoesModal from "@/components/configuracoes/DefaultPermissoesModal";
 
 export default function AdminTimes() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function AdminTimes() {
 
   const [editing, setEditing] = useState<Time | null>(null);
   const [deleting, setDeleting] = useState<Time | null>(null);
+  const [permTarget, setPermTarget] = useState<Time | null>(null);
   const [form, setForm] = useState({ nome: "", nutshell_id: "" });
   const [selMembros, setSelMembros] = useState<Set<number>>(new Set());
 
@@ -96,6 +98,7 @@ export default function AdminTimes() {
                   </TableCell>
                   <TableCell className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setPermTarget(t)} title="Permissões padrão"><Shield className="h-3.5 w-3.5" /></Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleting(t)}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </TableCell>
                 </TableRow>
@@ -134,6 +137,16 @@ export default function AdminTimes() {
           <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {permTarget && (
+        <DefaultPermissoesModal
+          open={!!permTarget}
+          onOpenChange={o => !o && setPermTarget(null)}
+          entityType="time"
+          entityId={permTarget.id}
+          entityName={permTarget.nome}
+        />
+      )}
     </div>
   );
 }
