@@ -5,17 +5,15 @@ import { usePermissoes } from "@/hooks/usePermissoes";
 import { useReuniaoAgenda, type AgendaSlot } from "@/hooks/useReuniaoAgenda";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Search, ChevronsUpDown, Loader2, Clock, Calendar } from "lucide-react";
+import { Search, ChevronsUpDown, Loader2, Clock, CalendarDays } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 interface Props {
@@ -25,13 +23,13 @@ interface Props {
 }
 
 // Search leads hook
-function useLeadSearch(search: string) {
+function useLeadSearch(search: string, analyticsId: number | null) {
   return useQuery({
-    queryKey: ["lead-search", search],
+    queryKey: ["lead-search", search, analyticsId],
     queryFn: async () => {
-      if (!search || search.length < 2) return [];
+      if (!search || search.length < 2 || !analyticsId) return [];
       const { data, error } = await supabase.rpc("get_leads_paginated" as any, {
-        p_usuario_id: 0,
+        p_usuario_id: analyticsId,
         p_limit: 10,
         p_offset: 0,
         p_search: search,
@@ -39,9 +37,40 @@ function useLeadSearch(search: string) {
       if (error) throw error;
       return (data as any[]) ?? [];
     },
-    enabled: search.length >= 2,
+    enabled: search.length >= 2 && !!analyticsId,
     staleTime: 30_000,
   });
+}
+
+// Fetch closer email from analytics.usuarios
+function useCloserEmail(closerId: number | null) {
+  return useQuery({
+    queryKey: ["closer-email", closerId],
+    queryFn: async () => {
+      if (!closerId) return null;
+      const { data, error } = await (supabase as any)
+        .schema("analytics")
+        .from("usuarios")
+        .select("email")
+        .eq("id", closerId)
+        .single();
+      if (error) throw error;
+      return (data as { email: string })?.email ?? null;
+    },
+    enabled: !!closerId,
+    staleTime: 60_000,
+  });
+}
+
+// Group slots by day
+function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
+  const groups: Record<string, AgendaSlot[]> = {};
+  for (const slot of slots) {
+    const day = format(new Date(slot.inicio), "yyyy-MM-dd");
+    if (!groups[day]) groups[day] = [];
+    groups[day].push(slot);
+  }
+  return groups;
 }
 
 export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
@@ -68,17 +97,16 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   const [dateTime, setDateTime] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch);
+  const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch, user?.analyticsId ?? null);
 
-  // Get closer email for agenda
-  const closerEmail = useMemo(() => {
-    if (!closerId || !usuarios) return null;
-    // We don't have email in useAllUsuarios, so we'll need to fetch it
-    return null; // Will be handled via a separate query
-  }, [closerId, usuarios]);
+  // Get closer email then agenda
+  const { data: closerEmail } = useCloserEmail(closerId);
+  const { data: agendaSlots, isLoading: agendaLoading } = useReuniaoAgenda(closerEmail ?? null);
 
-  // Agenda query - for now disabled until we have the email
-  const { data: agendaSlots, isLoading: agendaLoading } = useReuniaoAgenda(closerEmail);
+  const groupedSlots = useMemo(() => {
+    if (!agendaSlots || agendaSlots.length === 0) return {};
+    return groupSlotsByDay(agendaSlots);
+  }, [agendaSlots]);
 
   const creatorNome = usuarios?.find(u => u.id === creatorId)?.nome ?? "Selecionar";
   const closerNome = usuarios?.find(u => u.id === closerId)?.nome ?? "Selecionar";
@@ -119,7 +147,7 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Nova Reunião</DialogTitle>
           <DialogDescription>Preencha os dados para agendar uma nova reunião.</DialogDescription>
@@ -129,14 +157,14 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
           {canViewAgenda && (
             <div className="space-y-1.5">
               <Label>Quem está marcando</Label>
-              <Popover open={creatorOpen} onOpenChange={setCreatorOpen}>
+              <Popover open={creatorOpen} onOpenChange={setCreatorOpen} modal={true}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
                     {creatorNome}
                     <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0" align="start">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" sideOffset={4} collisionPadding={16}>
                   <Command>
                     <CommandInput placeholder="Buscar usuário..." value={creatorSearch} onValueChange={setCreatorSearch} />
                     <CommandList>
@@ -153,77 +181,89 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
             </div>
           )}
 
-          {/* Agenda de quem + Data/Horário side by side */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Agenda de quem</Label>
-              <Popover open={closerOpen} onOpenChange={setCloserOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
-                    {closerNome}
-                    <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Buscar usuário..." value={closerSearch} onValueChange={setCloserSearch} />
-                    <CommandList>
-                      <CommandEmpty>Nenhum usuário</CommandEmpty>
-                      {filteredUsuarios(closerSearch).map(u => (
-                        <CommandItem key={u.id} value={u.nome} onSelect={() => { setCloserId(u.id); setCloserOpen(false); }}>
-                          {u.nome}
-                        </CommandItem>
-                      ))}
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Data e Horário</Label>
-              <Input
-                type="datetime-local"
-                value={dateTime}
-                onChange={(e) => setDateTime(e.target.value)}
-                className="h-9"
-              />
-            </div>
+          {/* Agenda de quem */}
+          <div className="space-y-1.5">
+            <Label>Agenda de quem</Label>
+            <Popover open={closerOpen} onOpenChange={setCloserOpen} modal={true}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
+                  {closerNome}
+                  <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" sideOffset={4} collisionPadding={16}>
+                <Command>
+                  <CommandInput placeholder="Buscar usuário..." value={closerSearch} onValueChange={setCloserSearch} />
+                  <CommandList>
+                    <CommandEmpty>Nenhum usuário</CommandEmpty>
+                    {filteredUsuarios(closerSearch).map(u => (
+                      <CommandItem key={u.id} value={u.nome} onSelect={() => { setCloserId(u.id); setCloserOpen(false); }}>
+                        {u.nome}
+                      </CommandItem>
+                    ))}
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
-          {/* Agenda slots preview */}
-          {closerId && agendaLoading && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Consultando agenda...
-            </div>
-          )}
-          {agendaSlots && agendaSlots.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Horários disponíveis</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {agendaSlots.slice(0, 8).map((slot, i) => (
-                  <Badge
-                    key={i}
-                    variant="outline"
-                    className="cursor-pointer hover:bg-primary/10 text-xs"
-                    onClick={() => {
-                      const dt = new Date(slot.inicio);
-                      setDateTime(format(dt, "yyyy-MM-dd'T'HH:mm"));
-                    }}
-                  >
-                    <Clock className="h-3 w-3 mr-1" />
-                    {format(new Date(slot.inicio), "dd/MM HH:mm")}
-                  </Badge>
+          {/* Horários disponíveis (slots) */}
+          <div className="space-y-1.5">
+            <Label>Data e Horário</Label>
+            {!closerId && (
+              <p className="text-xs text-muted-foreground">Selecione a agenda primeiro.</p>
+            )}
+            {closerId && agendaLoading && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Consultando agenda...
+              </div>
+            )}
+            {closerId && !agendaLoading && (!agendaSlots || agendaSlots.length === 0) && (
+              <p className="text-xs text-muted-foreground">Nenhum horário disponível.</p>
+            )}
+            {closerId && !agendaLoading && agendaSlots && agendaSlots.length > 0 && (
+              <div className="space-y-3 max-h-48 overflow-y-auto rounded-md border border-border p-2">
+                {Object.entries(groupedSlots).map(([day, slots]) => (
+                  <div key={day} className="space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <CalendarDays className="h-3 w-3" />
+                      {format(new Date(day + "T12:00:00"), "EEEE, dd/MM", { locale: ptBR })}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {slots.map((slot, i) => {
+                        const slotValue = format(new Date(slot.inicio), "yyyy-MM-dd'T'HH:mm");
+                        const isSelected = dateTime === slotValue;
+                        return (
+                          <Badge
+                            key={i}
+                            variant={isSelected ? "default" : "outline"}
+                            className={`cursor-pointer text-xs transition-colors ${
+                              isSelected ? "" : "hover:bg-primary/10"
+                            }`}
+                            onClick={() => setDateTime(slotValue)}
+                          >
+                            <Clock className="h-3 w-3 mr-1" />
+                            {format(new Date(slot.inicio), "HH:mm")}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+            {dateTime && (
+              <p className="text-xs text-primary font-medium mt-1">
+                Selecionado: {format(new Date(dateTime), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+              </p>
+            )}
+          </div>
 
           {/* Lead search */}
           <div className="space-y-1.5">
             <Label>Lead</Label>
-            <Popover open={leadOpen} onOpenChange={setLeadOpen}>
+            <Popover open={leadOpen} onOpenChange={setLeadOpen} modal={true}>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
                   {selectedLead
@@ -233,7 +273,7 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
                   <Search className="h-3.5 w-3.5 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[400px] p-0" align="start">
+              <PopoverContent className="w-[400px] p-0" align="start" sideOffset={4} collisionPadding={16}>
                 <Command shouldFilter={false}>
                   <CommandInput placeholder="Nome, empresa, lead #..." value={leadSearch} onValueChange={setLeadSearch} />
                   <CommandList>

@@ -232,7 +232,7 @@ export function LeadsListView({
       {/* Single scrollable container: overflow-x shared, overflow-y scrollable, thead sticky */}
       <div className="flex-1 min-h-0 overflow-auto">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <table className="w-full" style={{ tableLayout: "fixed" }}>
+          <table className="min-w-full" style={{ tableLayout: "fixed" }}>
             <thead className="sticky top-0 z-10 bg-background border-b border-border">
               <SortableContext items={orderedVisible} strategy={horizontalListSortingStrategy}>
                 <tr>
