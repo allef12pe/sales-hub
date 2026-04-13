@@ -1,80 +1,77 @@
 
 
-# Plano: Botão de Permissões Padrão em Times, Funções e Usuários
+# Plano: Corrigir Permissões Padrão, AdminFuncoes CRUD, Scroll e Documentação
 
-## Resumo
+## Problemas Identificados
 
-Adicionar um botão "Permissões" ao lado do botão de edição em 3 páginas (AdminTimes, AdminUsuarios, e uma nova AdminFuncoes). Ao clicar, abre um modal listando todas as permissões do sistema com um seletor de escopo para cada uma. As permissões padrão definidas aqui serão usadas quando um usuário tiver "Padrão do time" ou "Padrão da função" selecionado na aba de permissões.
+1. **Tabela errada para permissões padrão**: `usuarios_permissoes.usuario_id` tem `NOT NULL`. O `set_default_permissions` tenta inserir com `usuario_id = NULL`, o que falha. Permissões padrão de times/funções precisam de uma tabela separada.
 
-## Modelo de Dados
+2. **AdminFuncoes incompleto**: Falta CRUD (criar, editar, excluir funções) e listagem de usuários pertencentes a cada função. A view deveria ser espelhada na de AdminTimes.
 
-Atualmente `usuarios_permissoes` armazena permissões por `usuario_id`, `role_id` ou `time_id`. Para permissões padrão de time e função, usaremos registros com `usuario_id = NULL` + `time_id` ou `role_id` preenchido. Isso já é suportado pela tabela existente.
+3. **Modal sem scroll funcional**: O `ScrollArea` no `DefaultPermissoesModal` não tem altura fixa explícita, fazendo permissões ficarem escondidas.
 
-Precisamos de 2 novas RPCs:
-- **`get_default_permissions_by_entity`**: Retorna permissões padrão de um time ou role (WHERE usuario_id IS NULL AND time_id/role_id = X)
-- **`set_default_permissions`**: Recebe entity_type ('time'|'role'), entity_id, e array de {permissao, escopo}. Deleta existentes e insere novos.
+4. **RPCs duplicadas**: Já existem RPCs que gerenciam permissões de usuários. As novas `set_user_permissions`/`get_user_custom_permissions` foram criadas sem necessidade -- o sistema existente já lida com isso via `PermissaoEditorView`.
 
-## Permissões Disponíveis (catálogo)
+5. **Faltam arquivos de contexto .md** para cada módulo.
 
-Extraídas de `analytics.permissoes`: lead.criar, lead.ver, lead.editar, lead.deletar, reuniao.ver, reuniao.marcar, reuniao.cancelar, reuniao.confirmar, reuniao.noshow, reuniao.receber, reuniao.editar, agenda.ver, agenda.editar, won.lancar, won.editar, won.deletar, segmento.criar, segmento.editar, segmento.deletar, usuario.editar, usuario.deletar.
+## Execução
 
-## Componentes
+### 1. Migração SQL -- Nova tabela `permissoes_padrao`
 
-### 1. `DefaultPermissoesModal` (novo componente compartilhado)
-- Props: `entityType: 'time' | 'role' | 'usuario'`, `entityId: number`, `entityName: string`, `open`, `onOpenChange`
-- Lista todas as permissões com labels em português
-- Para **times**: escopo = Próprio, Todos, Personalizado
-- Para **funções (roles)**: escopo = Próprio, Todos, Personalizado
-- Para **usuários**: escopo = Próprio, Todos, Personalizado, Padrão da Função, Padrão do Time (+ seletor de time se tiver múltiplos)
-- Botão "Salvar" persiste via RPC
+Criar `analytics.permissoes_padrao` para armazenar padrões de times e funções separadamente:
 
-### 2. Alterações em `AdminTimes.tsx`
-- Adicionar botão `Shield` (ícone) ao lado do `Pencil` em cada linha
-- Ao clicar, abre `DefaultPermissoesModal` com `entityType='time'`
+```
+analytics.permissoes_padrao:
+  id bigint PK
+  entidade_tipo text ('time' | 'role')
+  entidade_id bigint (referência ao time_id ou role_id)
+  permissao text
+  escopo text ('proprio' | 'todos' | 'personalizado')
+  created_at timestamptz
+  UNIQUE (entidade_tipo, entidade_id, permissao)
+```
 
-### 3. Nova página `AdminFuncoes.tsx`
-- Tabela listando roles de `analytics.roles` (SDR, Closer, Admin, etc.)
-- Cada linha tem botão de editar (nome) e botão de permissões
-- Ao clicar permissões, abre `DefaultPermissoesModal` com `entityType='role'`
-- Rota: `/configuracoes/admin/funcoes`
+Recriar RPCs `get_default_permissions_by_entity` e `set_default_permissions` para usar esta nova tabela.
 
-### 4. Alterações em `AdminUsuarios.tsx`
-- Adicionar botão `Shield` ao lado do `Pencil` em cada linha
-- Ao clicar, abre `DefaultPermissoesModal` com `entityType='usuario'`
-- Opções adicionais: Padrão da Função e Padrão do Time
+Remover RPCs desnecessárias: `get_user_custom_permissions` e `set_user_permissions` (o sistema existente de `PermissaoEditorView` já cobre permissões de usuário).
 
-### 5. Rota em `App.tsx`
-- Adicionar rota `/configuracoes/admin/funcoes` -> `AdminFuncoes`
+Criar RPCs CRUD para roles: `upsert_role(p_id, p_nome)` e `delete_role(p_id)`.
 
-### 6. Link na sidebar/configurações
-- Adicionar link "Funções" no menu de administração
+### 2. AdminFuncoes -- Espelhar AdminTimes
 
-## Migração SQL
+Reescrever `AdminFuncoes.tsx` com:
+- Botão "Nova Função" (criar)
+- Tabela com colunas: Função, Usuários (badges), Ações (editar/permissões/excluir)
+- Modal de edição (nome da função)
+- Modal de confirmação para exclusão
+- Botão Shield para permissões padrão
+- Usa `get_usuarios_by_funcao` (já existe) para mostrar membros
 
-Uma migração com:
-1. `get_default_permissions_by_entity(p_entity_type text, p_entity_id bigint)` - retorna permissões padrão
-2. `set_default_permissions(p_entity_type text, p_entity_id bigint, p_permissions jsonb)` - sincroniza permissões padrão
-3. Para usuários: `get_user_custom_permissions(p_usuario_id bigint)` e `set_user_permissions(p_usuario_id bigint, p_permissions jsonb)`
+### 3. Corrigir Scroll no DefaultPermissoesModal
 
-## Detalhes Técnicos
+Adicionar altura máxima fixa no `ScrollArea`: `className="flex-1 min-h-0 max-h-[60vh] pr-2"`.
 
-**Armazenamento em `usuarios_permissoes`:**
-- Padrão de time: `usuario_id = NULL, time_id = X, role_id = NULL, permissao = 'lead.ver', escopo = 'proprio'`
-- Padrão de função: `usuario_id = NULL, role_id = X, time_id = NULL, permissao = 'lead.ver', escopo = 'todos'`
-- Permissão direta de usuário: `usuario_id = X, permissao = 'lead.ver', escopo = 'proprio'`
+### 4. Remover botão de permissões do AdminUsuarios
 
-**Labels das permissões (português):**
-- lead.criar -> "Criar leads"
-- lead.ver -> "Ver leads"
-- lead.editar -> "Editar leads"
-- lead.deletar -> "Deletar leads"
-- reuniao.ver -> "Ver reuniões"
-- reuniao.marcar -> "Marcar reunião"
-- (etc. para todas as 21 permissões)
+O botão Shield no AdminUsuarios abre o `DefaultPermissoesModal` com `entityType="usuario"`, mas isso é redundante com o sistema de `PermissaoEditorView` que já existe nas abas de Permissões. Remover o botão e o import do `DefaultPermissoesModal` de `AdminUsuarios.tsx`.
 
-**Agrupamento no modal:**
-- Leads: lead.*
-- Reuniões: reuniao.*, agenda.*
-- Comercial: won.*
-- Administração: segmento.*, usuario.*
+### 5. Criar arquivos de contexto .md
+
+Criar em `.lovable/modules/`:
+- `times.md` -- Gestão de times, membros, RPCs
+- `funcoes.md` -- Gestão de funções/roles, RPCs
+- `permissoes.md` -- Sistema de permissões granular, tabelas, RPCs, fluxo
+- `funil.md` -- Status de leads e reuniões
+- `leads.md` -- CRUD de leads, kanban, filtros
+- `reunioes.md` -- CRUD de reuniões, kanban, agendamento
+- `usuarios.md` -- Gestão de usuários, CRUD
+
+## Arquivos Alterados
+
+- **Migração SQL**: Criar tabela `permissoes_padrao`, recriar RPCs, criar `upsert_role`/`delete_role`
+- `src/pages/AdminFuncoes.tsx` -- Reescrever com CRUD completo
+- `src/components/configuracoes/DefaultPermissoesModal.tsx` -- Fix scroll, remover lógica de `usuario`
+- `src/pages/AdminUsuarios.tsx` -- Remover botão Shield e import do modal
+- `src/hooks/useAdminCrud.ts` -- Adicionar `upsertRole`, `deleteRole`
+- `.lovable/modules/*.md` -- 7 arquivos de contexto
 
