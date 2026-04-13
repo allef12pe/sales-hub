@@ -100,8 +100,11 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch, user?.analyticsId ?? null);
 
   // Get closer email then agenda
-  const { data: closerEmail } = useCloserEmail(closerId);
+  const { data: closerEmail, isLoading: emailLoading, isError: emailError } = useCloserEmail(closerId);
   const { data: agendaSlots, isLoading: agendaLoading, isError: agendaError } = useReuniaoAgenda(closerEmail ?? null);
+
+  const isLoadingAgenda = emailLoading || agendaLoading;
+  const isErrorAgenda = emailError || agendaError;
 
   const groupedSlots = useMemo(() => {
     if (!agendaSlots || agendaSlots.length === 0) return {};
