@@ -42,25 +42,6 @@ function useLeadSearch(search: string, analyticsId: number | null) {
   });
 }
 
-// Fetch closer email from analytics.usuarios
-function useCloserEmail(closerId: number | null) {
-  return useQuery({
-    queryKey: ["closer-email", closerId],
-    queryFn: async () => {
-      if (!closerId) return null;
-      const { data, error } = await (supabase as any)
-        .schema("analytics")
-        .from("usuarios")
-        .select("email")
-        .eq("id", closerId)
-        .single();
-      if (error) throw error;
-      return (data as { email: string })?.email ?? null;
-    },
-    enabled: !!closerId,
-    staleTime: 60_000,
-  });
-}
 
 // Group slots by day
 function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
