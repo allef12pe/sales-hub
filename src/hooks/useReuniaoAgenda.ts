@@ -13,8 +13,8 @@ async function getN8nCredentials(): Promise<{ apikey: string; header: string }> 
 }
 
 export interface AgendaSlot {
-  inicio: string;
-  fim: string;
+  name: string;
+  value: string;
 }
 
 export function useReuniaoAgenda(email: string | null) {
@@ -50,7 +50,7 @@ export function useReuniaoAgenda(email: string | null) {
       }
 
       const data = await response.json();
-      return Array.isArray(data) ? data : data?.slots ?? data?.horarios ?? [];
+      return Array.isArray(data) ? data : data?.options ?? [];
     },
     enabled: !!email,
     staleTime: 60_000,
