@@ -134,7 +134,7 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
           <DialogTitle>Permissões Padrão — {titleMap[entityType]}: {entityName}</DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 max-h-[60vh] pr-2">
+        <ScrollArea className="h-[60vh] pr-2">
           {isLoading ? (
             <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
           ) : (
