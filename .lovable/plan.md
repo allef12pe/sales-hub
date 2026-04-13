@@ -1,50 +1,80 @@
 
 
-# Plano: Corrigir auth_check_permissao + Adicionar "Permitir ver reuniões"
+# Plano: Botão de Permissões Padrão em Times, Funções e Usuários
 
-## Problema
+## Resumo
 
-A função `auth_check_permissao` está quebrada porque faz JOIN incorreto:
-- Tenta `JOIN analytics.permissoes p ON p.id = up.permissao_id` -- mas `permissoes` não tem coluna `id` e `usuarios_permissoes` não tem `permissao_id`
-- Referencia `p.nome` -- mas a coluna é `p.permissao`
-- Resultado: toda verificação de permissão falha, ninguém consegue ver reuniões
+Adicionar um botão "Permissões" ao lado do botão de edição em 3 páginas (AdminTimes, AdminUsuarios, e uma nova AdminFuncoes). Ao clicar, abre um modal listando todas as permissões do sistema com um seletor de escopo para cada uma. As permissões padrão definidas aqui serão usadas quando um usuário tiver "Padrão do time" ou "Padrão da função" selecionado na aba de permissões.
 
-A tabela `usuarios_permissoes` já armazena a permissão como texto na coluna `permissao` (ex: `'reuniao.ver'`), então o JOIN é desnecessário.
+## Modelo de Dados
 
-## Execução
+Atualmente `usuarios_permissoes` armazena permissões por `usuario_id`, `role_id` ou `time_id`. Para permissões padrão de time e função, usaremos registros com `usuario_id = NULL` + `time_id` ou `role_id` preenchido. Isso já é suportado pela tabela existente.
 
-### 1. Migração SQL -- Corrigir `auth_check_permissao`
+Precisamos de 2 novas RPCs:
+- **`get_default_permissions_by_entity`**: Retorna permissões padrão de um time ou role (WHERE usuario_id IS NULL AND time_id/role_id = X)
+- **`set_default_permissions`**: Recebe entity_type ('time'|'role'), entity_id, e array de {permissao, escopo}. Deleta existentes e insere novos.
 
-Recriar a função para consultar `usuarios_permissoes.permissao` diretamente:
+## Permissões Disponíveis (catálogo)
 
-```sql
--- Verificação por usuário
-SELECT EXISTS(
-  SELECT 1 FROM analytics.usuarios_permissoes up
-  WHERE up.usuario_id = p_usuario_id
-    AND up.permissao = p_permissao
-) INTO v_has;
+Extraídas de `analytics.permissoes`: lead.criar, lead.ver, lead.editar, lead.deletar, reuniao.ver, reuniao.marcar, reuniao.cancelar, reuniao.confirmar, reuniao.noshow, reuniao.receber, reuniao.editar, agenda.ver, agenda.editar, won.lancar, won.editar, won.deletar, segmento.criar, segmento.editar, segmento.deletar, usuario.editar, usuario.deletar.
 
--- Verificação por role
-SELECT EXISTS(
-  SELECT 1 FROM analytics.usuarios_permissoes up
-  WHERE up.role_id = v_role_id
-    AND up.permissao = p_permissao
-) INTO v_has;
-```
+## Componentes
 
-### 2. Frontend -- Adicionar "Permitir ver reuniões" na página de permissões
+### 1. `DefaultPermissoesModal` (novo componente compartilhado)
+- Props: `entityType: 'time' | 'role' | 'usuario'`, `entityId: number`, `entityName: string`, `open`, `onOpenChange`
+- Lista todas as permissões com labels em português
+- Para **times**: escopo = Próprio, Todos, Personalizado
+- Para **funções (roles)**: escopo = Próprio, Todos, Personalizado
+- Para **usuários**: escopo = Próprio, Todos, Personalizado, Padrão da Função, Padrão do Time (+ seletor de time se tiver múltiplos)
+- Botão "Salvar" persiste via RPC
 
-Adicionar um novo `PermissaoSection` em `ConfiguracoesPermissoesReunioes.tsx`:
+### 2. Alterações em `AdminTimes.tsx`
+- Adicionar botão `Shield` (ícone) ao lado do `Pencil` em cada linha
+- Ao clicar, abre `DefaultPermissoesModal` com `entityType='time'`
 
-```
-title: "Permitir ver reuniões"
-permissao: "reuniao.ver"
-descricao: "Define quem pode visualizar a lista de reuniões."
-```
+### 3. Nova página `AdminFuncoes.tsx`
+- Tabela listando roles de `analytics.roles` (SDR, Closer, Admin, etc.)
+- Cada linha tem botão de editar (nome) e botão de permissões
+- Ao clicar permissões, abre `DefaultPermissoesModal` com `entityType='role'`
+- Rota: `/configuracoes/admin/funcoes`
 
-## Impacto
+### 4. Alterações em `AdminUsuarios.tsx`
+- Adicionar botão `Shield` ao lado do `Pencil` em cada linha
+- Ao clicar, abre `DefaultPermissoesModal` com `entityType='usuario'`
+- Opções adicionais: Padrão da Função e Padrão do Time
 
-- Corrige a visualização de reuniões (e todas as outras RPCs protegidas por permissão)
-- Permite configurar quem pode ver reuniões na UI de permissões
+### 5. Rota em `App.tsx`
+- Adicionar rota `/configuracoes/admin/funcoes` -> `AdminFuncoes`
+
+### 6. Link na sidebar/configurações
+- Adicionar link "Funções" no menu de administração
+
+## Migração SQL
+
+Uma migração com:
+1. `get_default_permissions_by_entity(p_entity_type text, p_entity_id bigint)` - retorna permissões padrão
+2. `set_default_permissions(p_entity_type text, p_entity_id bigint, p_permissions jsonb)` - sincroniza permissões padrão
+3. Para usuários: `get_user_custom_permissions(p_usuario_id bigint)` e `set_user_permissions(p_usuario_id bigint, p_permissions jsonb)`
+
+## Detalhes Técnicos
+
+**Armazenamento em `usuarios_permissoes`:**
+- Padrão de time: `usuario_id = NULL, time_id = X, role_id = NULL, permissao = 'lead.ver', escopo = 'proprio'`
+- Padrão de função: `usuario_id = NULL, role_id = X, time_id = NULL, permissao = 'lead.ver', escopo = 'todos'`
+- Permissão direta de usuário: `usuario_id = X, permissao = 'lead.ver', escopo = 'proprio'`
+
+**Labels das permissões (português):**
+- lead.criar -> "Criar leads"
+- lead.ver -> "Ver leads"
+- lead.editar -> "Editar leads"
+- lead.deletar -> "Deletar leads"
+- reuniao.ver -> "Ver reuniões"
+- reuniao.marcar -> "Marcar reunião"
+- (etc. para todas as 21 permissões)
+
+**Agrupamento no modal:**
+- Leads: lead.*
+- Reuniões: reuniao.*, agenda.*
+- Comercial: won.*
+- Administração: segmento.*, usuario.*
 
