@@ -66,5 +66,9 @@ export function usePermissoes() {
     canViewAgenda: hasPermission("agenda.ver"),
     canEditMeetings: hasPermission("reuniao.editar"),
     canReceiveMeetings: hasPermission("reuniao.receber"),
+    canViewDashboardMarketing: hasPermission("dashboard.marketing"),
+    canViewDashboardAtendimento: hasPermission("dashboard.atendimento"),
+    canViewDashboardLeads: hasPermission("dashboard.leads"),
+    canViewDashboardIndividual: hasPermission("dashboard.individual"),
   };
 }
