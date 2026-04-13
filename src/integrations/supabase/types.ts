@@ -424,6 +424,7 @@ export type Database = {
         }
         Returns: string
       }
+      cancel_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
       count_leads_by_phone: {
         Args: never
         Returns: {
