@@ -57,7 +57,7 @@ function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
 export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   const { user } = useAuth();
   const { canViewAgenda } = usePermissoes();
-  const { data: usuarios } = useAllUsuarios();
+  const { data: usuarios, isLoading: usuariosLoading } = useAllUsuarios();
 
   // Lead search
   const [leadSearch, setLeadSearch] = useState("");
@@ -80,12 +80,16 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
 
   const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch, user?.analyticsId ?? null);
 
-  // Get closer email then agenda
-  const { data: closerEmail, isLoading: emailLoading, isError: emailError } = useCloserEmail(closerId);
-  const { data: agendaSlots, isLoading: agendaLoading, isError: agendaError } = useReuniaoAgenda(closerEmail ?? null);
+  // Derive closer email from already-loaded usuarios
+  const closerEmail = useMemo(() => {
+    if (!closerId || !usuarios) return null;
+    return usuarios.find(u => u.id === closerId)?.email || null;
+  }, [closerId, usuarios]);
 
-  const isLoadingAgenda = emailLoading || agendaLoading;
-  const isErrorAgenda = emailError || agendaError;
+  const { data: agendaSlots, isLoading: agendaLoading, isError: agendaError } = useReuniaoAgenda(closerEmail);
+
+  const isLoadingAgenda = usuariosLoading || agendaLoading;
+  const isErrorAgenda = agendaError || (!!closerId && !usuariosLoading && !closerEmail);
 
   const groupedSlots = useMemo(() => {
     if (!agendaSlots || agendaSlots.length === 0) return {};
