@@ -1,29 +1,28 @@
 
 
-# Plano: Corrigir feedback de loading/erro nos slots de agenda
+# Plano: Corrigir busca de email do closer
 
-## Problema raiz
+## Problema
 
-A cadeia de dados é: `closerId` → `useCloserEmail` → `closerEmail` → `useReuniaoAgenda`. O modal só verifica `agendaLoading` e `agendaError`, mas ignora completamente o estado de `useCloserEmail`. Quando o closer é selecionado:
-
-1. `useCloserEmail` começa a carregar (isLoading=true)
-2. `useReuniaoAgenda` tem `enabled: false` (email ainda é null), então `agendaLoading=false`
-3. A UI cai na condição `!agendaSlots` → mostra "Nenhum horário disponível" imediatamente
-4. Se `useCloserEmail` falhar, nenhum erro é exibido
+A query `useCloserEmail` usa `.schema("analytics").from("usuarios")`, mas o schema `analytics` não está exposto na API PostgREST. A request cai no schema `public` onde não existe a tabela `usuarios`, retornando 0 rows e erro `PGRST116`.
 
 ## Correção
 
-**Arquivo**: `src/components/reunioes/CriarReuniaoModal.tsx`
+**Abordagem**: Reutilizar os dados já carregados por `useAllUsuarios` (que chama `get_all_usuarios()` — RPC que já retorna `email`).
 
-1. Extrair `isLoading` e `isError` de `useCloserEmail`:
-```ts
-const { data: closerEmail, isLoading: emailLoading, isError: emailError } = useCloserEmail(closerId);
-```
+### 1. `src/hooks/useAllUsuarios.ts`
+- Adicionar `email` ao tipo `UsuarioSimple` e ao `.map()`
 
-2. Combinar os estados de loading e erro na seção "Data e Horário":
-- Loading: `emailLoading || agendaLoading` → mostrar spinner "Consultando agenda..."
-- Erro: `emailError || agendaError` → mostrar "Erro ao consultar agenda"
-- "Nenhum horário": só mostrar quando ambas queries terminaram sem erro e `agendaSlots` está vazio
+### 2. `src/components/reunioes/CriarReuniaoModal.tsx`
+- Remover o hook `useCloserEmail` e a query separada
+- Obter o email diretamente de `usuarios?.find(u => u.id === closerId)?.email`
+- Passar esse email para `useReuniaoAgenda`
+- Manter os estados de loading/error: se `usuarios` ainda não carregou, mostrar spinner; se `closerId` selecionado mas email não encontrado, mostrar erro
 
-Isso são ~3 linhas alteradas nas condições das linhas 216, 222 e 225.
+## Arquivos modificados
+
+| Arquivo | Mudança |
+|---|---|
+| `src/hooks/useAllUsuarios.ts` | Adicionar `email` ao tipo e ao map |
+| `src/components/reunioes/CriarReuniaoModal.tsx` | Remover `useCloserEmail`, usar email do `useAllUsuarios` |
 
