@@ -1,90 +1,66 @@
-# Plano Revisado: Camada Central de Autorização + Ajustes
-
-## Ajustes solicitados
-
-### 1. Permissões de dashboard granulares
-
-Substituir a permissão genérica `dashboard.ver` por permissões específicas:
 
 
-| Permissão               | Escopo                               | RPCs protegidas                                                                             |
-| ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `dashboard.marketing`   | Dados de custos, Meta Ads, campanhas | `get_custos_data`, `get_custos_by_date`                                                     |
-| `dashboard.atendimento` | Métricas de atendimento SDR          | `get_atendimento_data`, `get_atendimento_reunioes_by_sdr`, `get_atendimento_contato_by_sdr` |
-| `dashboard.leads`       | Sumário e funil de leads             | `get_leads_summary`, `get_leads_by_date`, `get_funnel_data`                                 |
-| `dashboard.individual`  | Métricas individuais                 | `get_sdr_individual_metrics`                                                                |
+# Plano: Corrigir Camada de Autorização e Soft Delete
 
+## Problema Identificado
 
-Para `dashboard.individual`, a RPC verificará se o usuário está pedindo os próprios dados (`p_user_id = seu analytics_id`). Se sim, permite mesmo sem a permissão de dashboard completa. Se pedir dados de outro usuário, exige a permissão `dashboard.individual`.
+A migração principal da camada de autorização **não foi aplicada corretamente**. Apenas 3 coisas foram criadas no banco:
 
-No frontend, o `usePermissoes` será expandido com:
+1. `auth_check_autenticacao()` -- OK
+2. `auth_get_usuario_id()` -- **QUEBRADA** (referencia `analytics.auth_user_map` que não existe)
+3. `auth_check_permissao()` -- OK
+4. `insert_reuniao_agendada` -- OK (mas falha porque depende do item 2)
 
-- `canViewDashboardMarketing`, `canViewDashboardAtendimento`, `canViewDashboardLeads`, `canViewDashboardIndividual`
+**O que NÃO foi aplicado:**
+- Nenhuma RPC recebeu auth checks (ex: `get_leads_kanban` continua sem verificação)
+- `delete_sdr_reuniao` ainda faz `DELETE FROM analytics.reuniao` (hard delete)
+- `delete_closer_won` ainda faz `DELETE FROM analytics.wons` (hard delete)
+- `cancel_sdr_reuniao` não foi criada
+- Nenhum filtro `WHERE deletado = false` foi adicionado nas RPCs de leitura
+- Nenhum REVOKE/GRANT foi executado
 
-Usuários sem permissão de dashboard completo mas com `dashboard.individual` verão apenas a tela com seus próprios dados via `get_sdr_individual_metrics`.
+## Plano de Execução
 
-### 2. Cancelamento de reunião = soft delete
+### Migração 1 -- Corrigir `auth_get_usuario_id` (fix imediato)
 
-A RPC `delete_sdr_reuniao` será renomeada/substituída para fazer `UPDATE analytics.reunioes SET status = 'cancelada' WHERE id = p_id` em vez de `DELETE`. A permissão associada será `reuniao.cancelar`.
+Recriar a função para usar `analytics.usuarios.auth_id` diretamente (coluna que já existe e é preenchida pelo `link_auth_user`), eliminando a dependência da tabela inexistente `auth_user_map`:
 
-### 3. Soft delete universal
-
-Todas as RPCs de "delete" que operam em tabelas com coluna `deletado` passam a fazer `UPDATE SET deletado = true` em vez de `DELETE FROM`. Tabelas identificadas:
-
-- `analytics.usuarios` → já usa soft delete (ok)
-- `analytics.reunioes` → usar mudança de status (item 2)
-- `analytics.leads_formulario` → tem coluna `deletado`
-
-Para tabelas sem coluna `deletado` o delete funcionará normal.  
-As RPCs de leitura passam a filtrar `WHERE deletado = false`.
-
-## Arquitetura de autorização (mantida do plano anterior)
-
-```text
-Chamada RPC
-  │
-  ├─ auth_check_autenticacao()   → service_role passa direto
-  ├─ auth_get_usuario_id()       → mapeia auth.uid() → analytics.usuarios.id
-  ├─ auth_check_permissao(perm)  → verifica na tabela de permissões / Admin bypassa
-  │
-  └─ Lógica de negócio executa
+```sql
+SELECT u.id INTO v_id
+FROM analytics.usuarios u
+WHERE u.auth_id = auth.uid()
+LIMIT 1;
 ```
 
-## Mapeamento RPC → Permissão (atualizado)
+Isso resolve o erro imediato de agendamento de reunião.
 
+### Migração 2 -- Auth checks em todas as RPCs + soft delete + REVOKE/GRANT
 
-| RPC                                                              | Permissão                                     |
-| ---------------------------------------------------------------- | --------------------------------------------- |
-| `get_leads_kanban`, `get_leads_paginated`, `get_leads_list`      | `lead.ver`                                    |
-| `get_reunioes_list`, `get_reunioes_kanban`                       | `reuniao.ver`                                 |
-| `get_atendimento_data`, `get_atendimento_*`                      | `dashboard.atendimento`                       |
-| `get_custos_data`, `get_custos_by_date`                          | `dashboard.marketing`                         |
-| `get_leads_summary`, `get_leads_by_date`, `get_funnel_data`      | `dashboard.leads`                             |
-| `get_sdr_individual_metrics`                                     | `dashboard.individual` (ou próprio usuário)   |
-| `insert_sdr_reuniao`                                             | `reuniao.marcar`                              |
-| `update_sdr_reuniao`                                             | `reuniao.editar`                              |
-| `delete_sdr_reuniao` → renomear para `cancel_sdr_reuniao`        | `reuniao.cancelar` (soft: status='cancelada') |
-| RPCs de admin (upsert/delete status, segmentos, times, usuarios) | `admin.*`                                     |
-| `get_all_usuarios`, `get_times_list`, `get_roles_list`           | Só autenticação                               |
-| `get_n8n_credentials`                                            | Só autenticação                               |
-| `link_auth_user`, `get_user_permissions`                         | Sem check (bootstrap)                         |
+Uma migração consolidada que:
 
+1. **Adiciona auth checks** (`auth_check_autenticacao`, `auth_get_usuario_id`, `auth_check_permissao`) em todas as RPCs conforme o mapeamento do plano original
+2. **Converte deletes para soft delete**:
+   - `delete_sdr_reuniao` → `cancel_sdr_reuniao` (UPDATE status para "Cancelada")
+   - `delete_closer_won` → UPDATE `deletado = true`
+   - Outros deletes com coluna `deletado` → UPDATE ao invés de DELETE
+3. **Filtra registros deletados** nas RPCs de leitura (`WHERE deletado = false` ou `WHERE deletado IS NOT TRUE`)
+4. **REVOKE anon / GRANT authenticated + service_role** em todas as RPCs protegidas
 
-## Migração única
+### Frontend
 
-1. Criar 3 helpers: `auth_check_autenticacao`, `auth_get_usuario_id`, `auth_check_permissao`
-2. Adicionar coluna `deletado` nas tabelas que não possuem
-3. Atualizar todas as RPCs de delete para soft delete
-4. Renomear/recriar `delete_sdr_reuniao` → `cancel_sdr_reuniao` (UPDATE status)
-5. Adicionar auth checks em todas as RPCs
-6. REVOKE anon / GRANT authenticated + service_role em todas as RPCs
-7. Atualizar RPCs de leitura para filtrar `WHERE deletado = false` nas tabelas afetadas
+- Atualizar `useAdminCrud.ts` se referencia `delete_sdr_reuniao` → `cancel_sdr_reuniao`
+- Nenhuma outra mudança de frontend necessária (usePermissoes já tem as flags granulares)
 
-## Frontend
+## Detalhes Técnicos
 
+A migração 2 será grande (~40 RPCs) mas é uma única migração SQL. Cada RPC será recriada com `CREATE OR REPLACE` (ou `DROP + CREATE` quando a assinatura mudar) seguindo o padrão:
 
-| Arquivo                      | Mudança                                                      |
-| ---------------------------- | ------------------------------------------------------------ |
-| `src/hooks/usePermissoes.ts` | Adicionar flags granulares de dashboard                      |
-| `src/hooks/useAdminCrud.ts`  | Renomear chamada `delete_sdr_reuniao` → `cancel_sdr_reuniao` |
-| Páginas de dashboard         | Usar `PermissionButton` / gates com permissões granulares    |
+```sql
+PERFORM auth_check_autenticacao();
+v_uid := auth_get_usuario_id();
+PERFORM auth_check_permissao('permissao.nome', v_uid);
+-- lógica de negócio
+```
+
+RPCs que só precisam de autenticação (sem permissão específica) terão apenas `PERFORM auth_check_autenticacao()`.
+
