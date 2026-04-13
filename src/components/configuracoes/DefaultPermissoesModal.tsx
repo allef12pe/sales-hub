@@ -1,14 +1,11 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useTimes, useRoles } from "@/hooks/useAdminData";
-import { useTimeMembros } from "@/hooks/useAdminData";
 
 const PERMISSION_CATALOG = [
   { group: "Leads", items: [
@@ -48,15 +45,13 @@ const PERMISSION_CATALOG = [
   ]},
 ];
 
-type EntityType = "time" | "role" | "usuario";
+type EntityType = "time" | "role";
 
-interface PermissionEntry {
-  permissao: string;
-  escopo: string;
-  relacao_tipo?: string;
-  time_id?: number | null;
-  role_id?: number | null;
-}
+const SCOPE_OPTIONS = [
+  { value: "proprio", label: "Próprio" },
+  { value: "todos", label: "Todos" },
+  { value: "personalizado", label: "Personalizado" },
+];
 
 interface Props {
   open: boolean;
@@ -64,71 +59,36 @@ interface Props {
   entityType: EntityType;
   entityId: number;
   entityName: string;
-  userRoleId?: number | null;
-  userTimeIds?: number[];
 }
 
-const SCOPE_OPTIONS_DEFAULT = [
-  { value: "proprio", label: "Próprio" },
-  { value: "todos", label: "Todos" },
-  { value: "personalizado", label: "Personalizado" },
-];
-
-const SCOPE_OPTIONS_USER = [
-  { value: "proprio", label: "Próprio" },
-  { value: "todos", label: "Todos" },
-  { value: "personalizado", label: "Personalizado" },
-  { value: "padrao_funcao", label: "Padrão da Função" },
-  { value: "padrao_time", label: "Padrão do Time" },
-];
-
-export default function DefaultPermissoesModal({ open, onOpenChange, entityType, entityId, entityName, userRoleId, userTimeIds = [] }: Props) {
+export default function DefaultPermissoesModal({ open, onOpenChange, entityType, entityId, entityName }: Props) {
   const qc = useQueryClient();
-  const { data: times = [] } = useTimes();
-  const { data: roles = [] } = useRoles();
-  const [permissions, setPermissions] = useState<Record<string, { escopo: string; time_id?: number | null }>>({});
+  const [permissions, setPermissions] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const queryKey = entityType === "usuario"
-    ? ["user-custom-permissions", entityId]
-    : ["default-permissions", entityType, entityId];
+  const queryKey = ["default-permissions", entityType, entityId];
 
   const { data: existingPerms, isLoading } = useQuery({
     queryKey,
     queryFn: async () => {
-      if (entityType === "usuario") {
-        const { data, error } = await supabase.rpc("get_user_custom_permissions" as any, { p_usuario_id: entityId });
-        if (error) throw error;
-        return (data as any[]) ?? [];
-      } else {
-        const { data, error } = await supabase.rpc("get_default_permissions_by_entity" as any, {
-          p_entity_type: entityType,
-          p_entity_id: entityId,
-        });
-        if (error) throw error;
-        return (data as any[]) ?? [];
-      }
+      const { data, error } = await supabase.rpc("get_default_permissions_by_entity" as any, {
+        p_entity_type: entityType,
+        p_entity_id: entityId,
+      });
+      if (error) throw error;
+      return (data as any[]) ?? [];
     },
     enabled: open && entityId > 0,
   });
 
   useEffect(() => {
     if (!existingPerms) return;
-    const map: Record<string, { escopo: string; time_id?: number | null }> = {};
+    const map: Record<string, string> = {};
     existingPerms.forEach((p: any) => {
-      if (entityType === "usuario") {
-        let escopo = p.escopo || "todos";
-        if (p.relacao_tipo === "padrao_funcao") escopo = "padrao_funcao";
-        else if (p.relacao_tipo === "padrao_time") escopo = "padrao_time";
-        map[p.permissao] = { escopo, time_id: p.time_id };
-      } else {
-        map[p.permissao] = { escopo: p.escopo || "todos" };
-      }
+      map[p.permissao] = p.escopo || "todos";
     });
     setPermissions(map);
-  }, [existingPerms, entityType]);
-
-  const scopeOptions = entityType === "usuario" ? SCOPE_OPTIONS_USER : SCOPE_OPTIONS_DEFAULT;
+  }, [existingPerms]);
 
   const handleScopeChange = (permKey: string, value: string) => {
     setPermissions(prev => {
@@ -136,53 +96,24 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
       if (value === "__none__") {
         delete updated[permKey];
       } else {
-        updated[permKey] = { escopo: value, time_id: prev[permKey]?.time_id };
+        updated[permKey] = value;
       }
       return updated;
     });
   };
 
-  const handleTimeChange = (permKey: string, timeId: string) => {
-    setPermissions(prev => ({
-      ...prev,
-      [permKey]: { ...prev[permKey], time_id: Number(timeId) },
-    }));
-  };
-
   const handleSave = async () => {
     setSaving(true);
     try {
-      if (entityType === "usuario") {
-        const permsArray = Object.entries(permissions).map(([permissao, val]) => {
-          const entry: any = { permissao, escopo: val.escopo };
-          if (val.escopo === "padrao_funcao") {
-            entry.relacao_tipo = "padrao_funcao";
-            entry.escopo = "todos";
-            entry.role_id = userRoleId;
-          } else if (val.escopo === "padrao_time") {
-            entry.relacao_tipo = "padrao_time";
-            entry.escopo = "todos";
-            entry.time_id = val.time_id || (userTimeIds.length > 0 ? userTimeIds[0] : null);
-          } else {
-            entry.relacao_tipo = "direto";
-          }
-          return entry;
-        });
-        await supabase.rpc("set_user_permissions" as any, {
-          p_usuario_id: entityId,
-          p_permissions: permsArray,
-        });
-      } else {
-        const permsArray = Object.entries(permissions).map(([permissao, val]) => ({
-          permissao,
-          escopo: val.escopo,
-        }));
-        await supabase.rpc("set_default_permissions" as any, {
-          p_entity_type: entityType,
-          p_entity_id: entityId,
-          p_permissions: permsArray,
-        });
-      }
+      const permsArray = Object.entries(permissions).map(([permissao, escopo]) => ({
+        permissao,
+        escopo,
+      }));
+      await supabase.rpc("set_default_permissions" as any, {
+        p_entity_type: entityType,
+        p_entity_id: entityId,
+        p_permissions: permsArray,
+      });
       toast.success("Permissões salvas!");
       qc.invalidateQueries({ queryKey });
       qc.invalidateQueries({ queryKey: ["user-permissions"] });
@@ -194,16 +125,16 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
     }
   };
 
-  const titleMap = { time: "Time", role: "Função", usuario: "Usuário" };
+  const titleMap = { time: "Time", role: "Função" };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Permissões — {titleMap[entityType]}: {entityName}</DialogTitle>
+          <DialogTitle>Permissões Padrão — {titleMap[entityType]}: {entityName}</DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 pr-2">
+        <ScrollArea className="flex-1 min-h-0 max-h-[60vh] pr-2">
           {isLoading ? (
             <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
           ) : (
@@ -213,8 +144,7 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
                   <h3 className="text-sm font-semibold text-muted-foreground mb-2">{group.group}</h3>
                   <div className="space-y-2">
                     {group.items.map(item => {
-                      const current = permissions[item.key];
-                      const currentScope = current?.escopo || "__none__";
+                      const currentScope = permissions[item.key] || "__none__";
                       return (
                         <div key={item.key} className="flex items-center gap-3 py-1.5 px-2 rounded-md hover:bg-muted/30">
                           <span className="text-sm flex-1 min-w-0">{item.label}</span>
@@ -226,27 +156,11 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
                               <SelectItem value="__none__">
                                 <span className="text-muted-foreground">Não definido</span>
                               </SelectItem>
-                              {scopeOptions.map(opt => (
+                              {SCOPE_OPTIONS.map(opt => (
                                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
-                          {entityType === "usuario" && currentScope === "padrao_time" && userTimeIds.length > 1 && (
-                            <Select
-                              value={String(current?.time_id || userTimeIds[0])}
-                              onValueChange={v => handleTimeChange(item.key, v)}
-                            >
-                              <SelectTrigger className="w-32 h-8 text-xs">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {userTimeIds.map(tid => {
-                                  const t = times.find(t => t.id === tid);
-                                  return <SelectItem key={tid} value={String(tid)}>{t?.nome ?? tid}</SelectItem>;
-                                })}
-                              </SelectContent>
-                            </Select>
-                          )}
                         </div>
                       );
                     })}
