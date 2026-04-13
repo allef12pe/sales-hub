@@ -113,10 +113,18 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
 
     setSaving(true);
     try {
-      toast.info("Reunião criada! (Webhook de agendamento será configurado)");
+      const { data, error } = await supabase.rpc("insert_reuniao_agendada" as any, {
+        p_closer_id: closerId,
+        p_sdr_id: creatorId ?? user?.analyticsId ?? 0,
+        p_lead_id: selectedLead.id,
+        p_lead_number: selectedLead.lead_number,
+        p_data_inicial: dateTime,
+      });
+      if (error) throw error;
+      toast.success("Reunião agendada com sucesso!");
       onCreated();
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao criar reunião.");
+      toast.error(e.message ?? "Erro ao agendar reunião.");
     } finally {
       setSaving(false);
     }

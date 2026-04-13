@@ -1057,6 +1057,16 @@ export type Database = {
             }
             Returns: undefined
           }
+      insert_reuniao_agendada: {
+        Args: {
+          p_closer_id: number
+          p_data_inicial: string
+          p_lead_id: number
+          p_lead_number: number
+          p_sdr_id: number
+        }
+        Returns: number
+      }
       insert_sdr_reuniao:
         | { Args: { p_sdr_id: number }; Returns: undefined }
         | {
