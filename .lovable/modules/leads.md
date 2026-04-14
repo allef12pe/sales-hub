@@ -21,8 +21,8 @@
 - `useReunioesDoLead(leadId)` — reuniões do lead
 
 ## UI
-- `src/pages/Leads.tsx` — página principal com toggle lista/kanban/perfil
+- `src/pages/Leads.tsx` — página principal com toggle lista/kanban; rota `/leads/:leadNumber` abre perfil
 - `src/components/leads/LeadsListView.tsx` — tabela paginada
 - `src/components/leads/LeadsKanbanView.tsx` — kanban
-- `src/components/leads/LeadProfileView.tsx` — subview de perfil do lead (substitui modal)
+- `src/components/leads/LeadProfileView.tsx` — subview de perfil do lead com chevron steps e botão de agendar reunião
 - `src/components/leads/DynamicFilterBuilder.tsx` — filtros dinâmicos

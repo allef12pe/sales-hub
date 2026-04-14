@@ -84,6 +84,7 @@ const App = () => (
               <Route path="/comercial/closer/gerencial/weekly" element={<CloserDaily />} />
               <Route path="/comercial/closer/individual" element={<CloserIndividual />} />
               <Route path="/reunioes" element={<Reunioes />} />
+              <Route path="/leads/:leadNumber" element={<Leads />} />
               <Route path="/leads" element={<Leads />} />
               <Route path="/configuracoes" element={<Configuracoes />}>
                 <Route index element={<ConfiguracoesPerfil />} />

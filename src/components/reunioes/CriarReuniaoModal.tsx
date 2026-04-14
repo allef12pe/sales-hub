@@ -16,10 +16,18 @@ import { ptBR } from "date-fns/locale";
 import { Search, ChevronsUpDown, Loader2, Clock, CalendarDays } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
+export interface PreSelectedLead {
+  id: number;
+  nome: string;
+  empresa: string | null;
+  lead_number: number;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
   onCreated: () => void;
+  preSelectedLead?: PreSelectedLead | null;
 }
 
 // Search leads hook
@@ -42,7 +50,6 @@ function useLeadSearch(search: string, analyticsId: number | null) {
   });
 }
 
-
 // Group slots by day
 function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
   const groups: Record<string, AgendaSlot[]> = {};
@@ -54,7 +61,7 @@ function groupSlotsByDay(slots: AgendaSlot[]): Record<string, AgendaSlot[]> {
   return groups;
 }
 
-export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
+export default function CriarReuniaoModal({ open, onClose, onCreated, preSelectedLead }: Props) {
   const { user } = useAuth();
   const { canViewAgenda } = usePermissoes();
   const { data: usuarios, isLoading: usuariosLoading } = useAllUsuarios();
@@ -62,7 +69,7 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   // Lead search
   const [leadSearch, setLeadSearch] = useState("");
   const [leadOpen, setLeadOpen] = useState(false);
-  const [selectedLead, setSelectedLead] = useState<{ id: number; nome: string; empresa: string; lead_number: number } | null>(null);
+  const [selectedLead, setSelectedLead] = useState<{ id: number; nome: string; empresa: string | null; lead_number: number } | null>(null);
 
   // Creator (quem está marcando)
   const [creatorId, setCreatorId] = useState<number | null>(user?.analyticsId ?? null);
@@ -133,13 +140,15 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
   // Reset on open
   useEffect(() => {
     if (open) {
-      setSelectedLead(null);
+      setSelectedLead(preSelectedLead ?? null);
       setLeadSearch("");
       setCloserId(null);
       setCreatorId(user?.analyticsId ?? null);
       setDateTime("");
     }
-  }, [open, user?.analyticsId]);
+  }, [open, user?.analyticsId, preSelectedLead]);
+
+  const isLeadLocked = !!preSelectedLead;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -261,41 +270,50 @@ export default function CriarReuniaoModal({ open, onClose, onCreated }: Props) {
           {/* Lead search */}
           <div className="space-y-1.5">
             <Label>Lead</Label>
-            <Popover open={leadOpen} onOpenChange={setLeadOpen} modal={true}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
-                  {selectedLead
-                    ? `${selectedLead.nome} - ${selectedLead.empresa ?? ""} (#${selectedLead.lead_number})`
-                    : "Buscar lead..."
-                  }
-                  <Search className="h-3.5 w-3.5 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[400px] p-0" align="start" sideOffset={4} collisionPadding={16}>
-                <Command shouldFilter={false}>
-                  <CommandInput placeholder="Nome, empresa, lead #..." value={leadSearch} onValueChange={setLeadSearch} />
-                  <CommandList>
-                    {leadsLoading && <div className="p-3 text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />Buscando...</div>}
-                    <CommandEmpty>{leadSearch.length < 2 ? "Digite pelo menos 2 caracteres" : "Nenhum lead encontrado"}</CommandEmpty>
-                    {(leads ?? []).map((l: any) => (
-                      <CommandItem
-                        key={l.id}
-                        value={`${l.nome}-${l.id}`}
-                        onSelect={() => {
-                          setSelectedLead({ id: l.id, nome: l.nome, empresa: l.empresa, lead_number: l.lead_number });
-                          setLeadOpen(false);
-                        }}
-                      >
-                        <div className="flex flex-col">
-                          <span className="text-sm">{l.nome ?? "Sem nome"} <span className="text-muted-foreground text-xs">#{l.lead_number}</span></span>
-                          <span className="text-xs text-muted-foreground">{l.empresa ?? "—"}</span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            {isLeadLocked ? (
+              <div className="flex items-center h-9 px-3 rounded-md border border-input bg-muted text-sm">
+                {selectedLead
+                  ? `${selectedLead.nome} - ${selectedLead.empresa ?? ""} (#${selectedLead.lead_number})`
+                  : "—"
+                }
+              </div>
+            ) : (
+              <Popover open={leadOpen} onOpenChange={setLeadOpen} modal={true}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between h-9 text-sm font-normal">
+                    {selectedLead
+                      ? `${selectedLead.nome} - ${selectedLead.empresa ?? ""} (#${selectedLead.lead_number})`
+                      : "Buscar lead..."
+                    }
+                    <Search className="h-3.5 w-3.5 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[400px] p-0" align="start" sideOffset={4} collisionPadding={16}>
+                  <Command shouldFilter={false}>
+                    <CommandInput placeholder="Nome, empresa, lead #..." value={leadSearch} onValueChange={setLeadSearch} />
+                    <CommandList>
+                      {leadsLoading && <div className="p-3 text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />Buscando...</div>}
+                      <CommandEmpty>{leadSearch.length < 2 ? "Digite pelo menos 2 caracteres" : "Nenhum lead encontrado"}</CommandEmpty>
+                      {(leads ?? []).map((l: any) => (
+                        <CommandItem
+                          key={l.id}
+                          value={`${l.nome}-${l.id}`}
+                          onSelect={() => {
+                            setSelectedLead({ id: l.id, nome: l.nome, empresa: l.empresa, lead_number: l.lead_number });
+                            setLeadOpen(false);
+                          }}
+                        >
+                          <div className="flex flex-col">
+                            <span className="text-sm">{l.nome ?? "Sem nome"} <span className="text-muted-foreground text-xs">#{l.lead_number}</span></span>
+                            <span className="text-xs text-muted-foreground">{l.empresa ?? "—"}</span>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
