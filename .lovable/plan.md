@@ -1,35 +1,40 @@
 
 
-# Plano: Corrigir bugs do Lead Profile
+# Plano: Ajustes no Lead Profile
 
-## Problemas identificados
+## 1. Botão "Agendar Reunião" funcional
 
-1. **Tag não adiciona**: A RPC `add_lead_tag` faz INSERT em `analytics.lead_tags` sem fornecer `id` (bigint NOT NULL sem default). Além disso, `lead_tags.tag` tem FK para `analytics.tag(tag)`, então a tag precisa existir na tabela `analytics.tag` antes de ser vinculada. A RPC não faz esse INSERT prévio.
+O `CriarReuniaoModal` precisa aceitar uma prop opcional `preSelectedLead` para travar o lead. Quando fornecida, o campo de busca de lead fica desabilitado e o lead já vem selecionado.
 
-2. **Status não muda**: A RPC `update_lead_status_id` existe no arquivo de migração mas **não existe no banco** (migração falhou porque o `add_lead_tag` acima deu erro antes). Todas as 5 RPCs da migração precisam ser recriadas.
+**Arquivos:**
+- `CriarReuniaoModal.tsx` — nova prop `preSelectedLead?: { id, nome, empresa, lead_number }`. No `useEffect` de reset, se `preSelectedLead` existir, seta `selectedLead` com ele. O Popover de lead fica desabilitado.
+- `LeadProfileView.tsx` — importar `CriarReuniaoModal` e `usePermissoes`. Estado `showReuniaoModal`. O botão "Agendar Reunião" fica habilitado se `canCreateMeetings`, ao clicar abre o modal passando o lead como `preSelectedLead`.
 
-3. **Lead number posicionado embaixo do nome**: O `#lead_number` está em uma `<span>` abaixo do `<h1>` do nome, precisa ficar inline à esquerda.
+## 2. Barra de etapas em formato de flechas (chevron/arrow steps)
 
-4. **Sem texto "Adicionar tag" quando vazio**: O `TagManager` não mostra placeholder quando não há tags.
+Substituir as barras arredondadas por elementos em forma de flecha usando CSS `clip-path`. Cada etapa mostra o nome do status.
 
-## Alterações
+```text
+┌──────────\  ┌──────────\  ┌──────────\
+│ Etapa X   > │ Etapa Y   > │ Etapa Z   >
+└──────────/  └──────────/  └──────────/
+```
 
-### 1. Migração SQL — recriar as 5 RPCs com correções
+**Arquivo:** `LeadProfileView.tsx` — substituir o `div` com `h-2 rounded-full` por componentes com `clip-path: polygon(...)` que formam setas, exibindo `s.status` como texto dentro.
 
-- **`add_lead_tag`**: Antes de inserir em `lead_tags`, fazer `INSERT INTO analytics.tag (tag) VALUES (p_tag) ON CONFLICT DO NOTHING`. Gerar `id` para `lead_tags` via `nextval` ou usar `DEFAULT` se adicionarmos um sequence. Solução: adicionar `DEFAULT` na coluna `id` com `ALTER TABLE analytics.lead_tags ALTER COLUMN id SET DEFAULT nextval(pg_get_serial_sequence(...))` — ou criar uma sequence nova. Mais simples: alterar a coluna para ter um default com `generated always as identity` fallback, ou simplesmente fornecer `(SELECT COALESCE(MAX(id),0)+1 FROM analytics.lead_tags)` no INSERT.
-- **`remove_lead_tag`**: Sem mudanças (funciona se a RPC existir).
-- **`get_all_tags`**: Buscar de `analytics.tag` em vez de `lead_tags` para incluir tags sem uso.
-- **`update_lead_assignee`** e **`update_lead_status_id`**: Recriar (mesma lógica, a migração anterior falhou).
+## 3. Lead Profile em rota separada `/leads/:leadNumber`
 
-### 2. Atualizar `LeadProfileView.tsx`
+- **`App.tsx`**: Adicionar rota `<Route path="/leads/:leadNumber" element={<Leads />} />` antes da rota `/leads`.
+- **`Leads.tsx`**: Usar `useParams` para ler `leadNumber`. Se presente, buscar o lead por `lead_number` (nova RPC ou adaptar `get_leads_paginated` com search exato). Renderizar `LeadProfileView` diretamente. O `onBack` faz `navigate("/leads")`. Ao clicar em um lead na lista, faz `navigate(\`/leads/${lead.lead_number}\`)` em vez de `setSelectedLeadId`.
+- **RPC necessária**: `get_lead_id_by_number(p_lead_number)` — retorna o `id` do lead pelo `lead_number`. Simples SELECT.
 
-- **Lead number inline**: Mover `#lead_number` para dentro da mesma linha do nome, à esquerda: `<span className="font-mono text-muted-foreground mr-1">#{lead.lead_number}</span> <h1>Nome</h1>`
-- **TagManager placeholder**: Quando `tags.length === 0`, exibir texto "Adicionar tag" ao lado do botão `+`
-
-## Arquivos
+## Arquivos modificados
 
 | Arquivo | Ação |
 |---|---|
-| Migração SQL | Recriar 5 RPCs + ALTER lead_tags.id default + fix add_lead_tag |
-| `src/components/leads/LeadProfileView.tsx` | Fix layout nome/number + placeholder tags |
+| Migração SQL | Criar RPC `get_lead_id_by_number` |
+| `src/App.tsx` | Adicionar rota `/leads/:leadNumber` |
+| `src/pages/Leads.tsx` | Usar `useParams`, navegar por URL |
+| `src/components/leads/LeadProfileView.tsx` | Botão reunião funcional + barra de flechas |
+| `src/components/reunioes/CriarReuniaoModal.tsx` | Prop `preSelectedLead` |
 
