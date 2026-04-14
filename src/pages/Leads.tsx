@@ -28,7 +28,7 @@ export default function Leads() {
   const parsedLeadNumber = leadNumber ? parseInt(leadNumber, 10) : null;
 
   // Resolve the internal ID from leadNumber
-  const { data: resolvedLeadId, isLoading: loadingLeadId } = useLeadIdByNumber(
+  const { data: resolvedLeadId, isLoading: loadingLeadId, isError: errorLeadId } = useLeadIdByNumber(
     parsedLeadNumber && !isNaN(parsedLeadNumber) ? parsedLeadNumber : null
   );
 
