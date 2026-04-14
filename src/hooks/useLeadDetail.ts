@@ -22,7 +22,6 @@ export interface LeadDetail {
   lead_number: number | null;
   possui100k: boolean | null;
   nutshell_lead_id: number | null;
-  step_submitted: number | null;
   status_id: number | null;
   status_nome: string | null;
   assignee_id: number | null;

@@ -623,7 +623,6 @@ export type Database = {
           source_tag: string
           status_id: number
           status_nome: string
-          step_submitted: number
           tags: Json
           telefone: string
         }[]
@@ -656,7 +655,6 @@ export type Database = {
           source_tag: string
           status_id: number
           status_nome: string
-          step_submitted: number
           tags: Json
           telefone: string
         }[]
