@@ -16,12 +16,23 @@ import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useReunioesDoLead } from "@/hooks/useReunioesDoLead";
 import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { useAllTags, useAddLeadTag, useRemoveLeadTag } from "@/hooks/useLeadTags";
-import { useUpdateLeadAssignee, useUpdateLeadStatus } from "@/hooks/useLeadMutations";
+import { useUpdateLeadAssignee, useUpdateLeadStatus, useUpdateLeadEtapa } from "@/hooks/useLeadMutations";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import { ReuniaoCard } from "@/components/reunioes/ReuniaoCard";
 import CriarReuniaoModal from "@/components/reunioes/CriarReuniaoModal";
 import type { PaginatedReuniao } from "@/hooks/useReunioesPaginated";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLeadEtapas } from "@/hooks/useLeadEtapas";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   leadId: number;

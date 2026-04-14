@@ -32,3 +32,19 @@ export function useUpdateLeadStatus(leadId: number) {
     },
   });
 }
+
+export function useUpdateLeadEtapa(leadId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (etapaId: number) => {
+      const { error } = await supabase.rpc("update_lead_etapa" as any, {
+        p_lead_id: leadId,
+        p_etapa_id: etapaId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["lead-detail", leadId] });
+    },
+  });
+}

@@ -36,6 +36,8 @@ export interface LeadDetail {
   source_tag: string | null;
   tags: { tag: string }[];
   interesses: LeadInteresse[];
+  etapa_id: number | null;
+  etapa_nome: string | null;
 }
 
 export function useLeadDetail(leadId: number | null) {
