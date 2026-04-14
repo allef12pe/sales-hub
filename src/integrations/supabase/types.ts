@@ -634,6 +634,12 @@ export type Database = {
           nutshell_id: number
         }[]
       }
+      get_lead_id_by_number: {
+        Args: { p_lead_number: number }
+        Returns: {
+          id: number
+        }[]
+      }
       get_lead_statuses: {
         Args: never
         Returns: {
