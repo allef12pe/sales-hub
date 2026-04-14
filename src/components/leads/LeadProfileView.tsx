@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { PermissionButton } from "@/components/ui/PermissionButton";
-import { useLeadDetail } from "@/hooks/useLeadDetail";
+import { useLeadDetailByNumber } from "@/hooks/useLeadDetail";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useReunioesDoLead } from "@/hooks/useReunioesDoLead";
 import { useAllUsuarios } from "@/hooks/useAllUsuarios";
@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface Props {
-  leadId: number;
+  leadNumber: number;
   onBack: () => void;
 }
 
@@ -184,15 +184,16 @@ function ChevronSteps({
   );
 }
 
-export function LeadProfileView({ leadId, onBack }: Props) {
-  const { data: lead, isLoading } = useLeadDetail(leadId);
+export function LeadProfileView({ leadNumber, onBack }: Props) {
+  const { data: lead, isLoading } = useLeadDetailByNumber(leadNumber);
+  const leadId = lead?.id ?? null;
   const { data: statuses } = useLeadStatuses();
   const { data: etapas } = useLeadEtapas();
-  const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId);
+  const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId!);
   const { data: usuarios } = useAllUsuarios();
-  const updateAssignee = useUpdateLeadAssignee(leadId);
-  const updateStatus = useUpdateLeadStatus(leadId);
-  const updateEtapa = useUpdateLeadEtapa(leadId);
+  const updateAssignee = useUpdateLeadAssignee(leadId ?? 0);
+  const updateStatus = useUpdateLeadStatus(leadId ?? 0);
+  const updateEtapa = useUpdateLeadEtapa(leadId ?? 0);
   const { canCreateMeetings } = usePermissoes();
   const queryClient = useQueryClient();
 

@@ -40,6 +40,12 @@ export interface LeadDetail {
   etapa_nome: string | null;
 }
 
+function parseRow(row: LeadDetail): LeadDetail {
+  if (typeof row.tags === "string") row.tags = JSON.parse(row.tags);
+  if (typeof row.interesses === "string") row.interesses = JSON.parse(row.interesses);
+  return row;
+}
+
 export function useLeadDetail(leadId: number | null) {
   return useQuery({
     queryKey: ["lead-detail", leadId],
@@ -50,12 +56,24 @@ export function useLeadDetail(leadId: number | null) {
       if (error) throw error;
       const rows = data as unknown as LeadDetail[];
       if (!rows?.length) return null;
-      const row = rows[0];
-      // Parse JSON fields if they come as strings
-      if (typeof row.tags === "string") row.tags = JSON.parse(row.tags);
-      if (typeof row.interesses === "string") row.interesses = JSON.parse(row.interesses);
-      return row;
+      return parseRow(rows[0]);
     },
     enabled: !!leadId,
+  });
+}
+
+export function useLeadDetailByNumber(leadNumber: number | null) {
+  return useQuery({
+    queryKey: ["lead-detail-by-number", leadNumber],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_detail_by_number" as any, {
+        p_lead_number: leadNumber,
+      });
+      if (error) throw error;
+      const rows = data as unknown as LeadDetail[];
+      if (!rows?.length) return null;
+      return parseRow(rows[0]);
+    },
+    enabled: !!leadNumber,
   });
 }

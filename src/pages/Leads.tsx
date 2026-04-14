@@ -10,26 +10,8 @@ import { LeadsListView } from "@/components/leads/LeadsListView";
 import { LeadsKanbanView } from "@/components/leads/LeadsKanbanView";
 import { LeadProfileView } from "@/components/leads/LeadProfileView";
 import type { LeadCardData } from "@/components/leads/LeadCard";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Skeleton } from "@/components/ui/skeleton";
 
 type ViewMode = "list" | "kanban";
-
-function useLeadIdByNumber(leadNumber: number | null) {
-  return useQuery({
-    queryKey: ["lead-id-by-number", leadNumber],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_lead_id_by_number" as any, {
-        p_lead_number: leadNumber,
-      });
-      if (error) throw error;
-      const rows = data as any[];
-      return rows?.[0]?.id ?? null;
-    },
-    enabled: !!leadNumber,
-  });
-}
 
 export default function Leads() {
   const { leadNumber } = useParams<{ leadNumber: string }>();
@@ -42,9 +24,6 @@ export default function Leads() {
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
 
   const parsedLeadNumber = leadNumber ? parseInt(leadNumber, 10) : null;
-  const { data: resolvedLeadId, isLoading: resolvingLead } = useLeadIdByNumber(
-    parsedLeadNumber && !isNaN(parsedLeadNumber) ? parsedLeadNumber : null
-  );
 
   const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth, reorderColumns } = useLeadsColumnPreferences();
 
@@ -65,21 +44,11 @@ export default function Leads() {
 
   // Show profile subview when a leadNumber is in the URL
   if (parsedLeadNumber && !isNaN(parsedLeadNumber)) {
-    if (resolvingLead) {
-      return (
-        <div className="flex flex-col gap-4 p-6">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      );
-    }
-    if (resolvedLeadId) {
-      return (
-        <div className="flex flex-col h-full min-h-0 w-full">
-          <LeadProfileView leadId={resolvedLeadId} onBack={() => navigate("/leads")} />
-        </div>
-      );
-    }
+    return (
+      <div className="flex flex-col h-full min-h-0 w-full">
+        <LeadProfileView leadNumber={parsedLeadNumber} onBack={() => navigate("/leads")} />
+      </div>
+    );
   }
 
   return (
