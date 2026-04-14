@@ -1262,15 +1262,10 @@ export type Database = {
         Args: { p_assignee_id: number; p_lead_id: number }
         Returns: undefined
       }
-      update_lead_status_id:
-        | {
-            Args: { p_lead_id: number; p_status_id?: number }
-            Returns: undefined
-          }
-        | {
-            Args: { p_lead_id: number; p_status_id?: number }
-            Returns: undefined
-          }
+      update_lead_status_id: {
+        Args: { p_lead_id: number; p_status_id?: number }
+        Returns: undefined
+      }
       update_sdr_reuniao:
         | {
             Args: {

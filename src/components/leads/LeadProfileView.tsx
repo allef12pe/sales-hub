@@ -113,8 +113,9 @@ function TagManager({ leadId, tags }: { leadId: number; tags: { tag: string }[] 
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 rounded-full" title="Adicionar tag">
+          <Button variant="ghost" size="sm" className="h-6 gap-1 px-1.5 text-xs text-muted-foreground" title="Adicionar tag">
             <Plus className="h-3 w-3" />
+            {tags.length === 0 && "Adicionar tag"}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-56 p-0" align="start">
@@ -218,11 +219,11 @@ export function LeadProfileView({ leadId, onBack }: Props) {
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0" onClick={onBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold truncate">{lead.nome ?? `Lead #${lead.lead_number ?? lead.id}`}</h1>
+          <div className="flex items-baseline gap-2 min-w-0">
             {lead.lead_number && (
-              <span className="text-xs text-muted-foreground font-mono">#{lead.lead_number}</span>
+              <span className="text-sm text-muted-foreground font-mono shrink-0">#{lead.lead_number}</span>
             )}
+            <h1 className="text-xl font-bold truncate">{lead.nome ?? `Lead #${lead.lead_number ?? lead.id}`}</h1>
           </div>
           <Badge variant="secondary" className="text-xs shrink-0">{valorFormatted}</Badge>
 
