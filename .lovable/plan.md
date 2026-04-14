@@ -1,104 +1,61 @@
 
-Objetivo: fazer `/leads/:leadNumber` abrir o perfil do lead de forma confiável, buscando diretamente em `analytics.leads_formulario` e eliminando a ambiguidade atual nas RPCs.
+Objetivo: voltar o fluxo de detalhe do lead para o caminho simples e confiável que você descreveu: `/leads/:leadNumber` -> buscar o `id` pelo `leadNumber` -> usar o `id` nas RPCs já existentes.
 
 Diagnóstico
-- O problema principal não é mais só permissão.
-- A tipagem gerada em `src/integrations/supabase/types.ts` mostra claramente ambiguidade em `get_lead_detail`: existem duas versões da função no banco (`int8` e `int4`), o que pode quebrar a chamada RPC.
-- O fluxo atual ainda depende de 2 passos:
-  1. `get_lead_id_by_number`
-  2. `get_lead_detail`
-- Mesmo que o lookup do ID funcione, a segunda chamada pode falhar ou retornar vazio por causa do overload legado.
-- Além disso, há histórico no projeto de que overloads de RPC precisam ser removidos explicitamente para evitar esse tipo de erro.
+- O problema não está na rota em si. `src/pages/Leads.tsx` já recebe `:leadNumber` corretamente.
+- O fluxo atual foi desviado para `useLeadDetailByNumber()` em `src/components/leads/LeadProfileView.tsx`.
+- Esse hook depende da RPC nova `get_lead_detail_by_number`, criada na migração `supabase/migrations/20260414160725_ab208c70-eacd-4cfc-a9b6-9523a26ff618.sql`.
+- Nessa migração há forte indício de quebra: ela usa `analytics.lead_statuses` e `analytics.produtos`, enquanto o restante do projeto/migrações usa `analytics.lead_status` e `analytics.produto`.
+- Ou seja: a tela de detalhe ficou dependendo de uma RPC nova e mais frágil, em vez de seguir o fluxo simples que já existia por `leadNumber -> id -> detalhe por id`.
 
-Correção proposta
-1. Simplificar a rota `/leads/:leadNumber`
-- Remover a dependência do hook `useLeadIdByNumber` na página `src/pages/Leads.tsx`.
-- Quando existir `leadNumber` na URL, renderizar o perfil passando o próprio número do lead, não o ID resolvido antes.
+Plano de correção
+1. Simplificar a entrada da rota
+- Em `src/pages/Leads.tsx`, manter `/leads/:leadNumber` apenas como ponto de entrada.
+- Ao entrar nessa rota, resolver o `id` interno do lead usando a função existente `get_lead_id_by_number`.
+- Só renderizar o perfil quando o `id` tiver sido encontrado.
 
-2. Ajustar o perfil para buscar direto por `leadNumber`
-- Atualizar `LeadProfileView.tsx` para aceitar `leadNumber` como prop opcional, além de `leadId`.
-- O perfil deve carregar os dados por uma única query, sem etapa intermediária de resolução de ID.
+2. Voltar o perfil para o fluxo por `id`
+- Em `src/components/leads/LeadProfileView.tsx`, parar de usar `useLeadDetailByNumber`.
+- O componente deve receber `leadId` e usar `useLeadDetail(leadId)`.
+- Assim, reuniões, tags, status, etapa e demais ações continuam usando o mesmo `id` interno em todo o restante do fluxo.
 
-3. Criar uma RPC única para abrir lead por número
-- Criar nova função, por exemplo `get_lead_detail_by_number(p_lead_number integer)`.
-- Essa função deve:
-  - consultar `analytics.leads_formulario` diretamente por `l."leadNumber" = p_lead_number`
-  - retornar o mesmo payload de `get_lead_detail`, incluindo `etapa_id` e `etapa_nome`
-  - manter `SECURITY DEFINER`
-  - usar `auth_check_autenticacao()`
-  - aplicar o mesmo filtro de `deletado IS NOT TRUE`
+3. Ajustar os hooks para o caminho correto
+- Em `src/hooks/useLeadDetail.ts`, manter `useLeadDetail(leadId)` como hook principal do perfil.
+- Se existir `useLeadDetailByNumber`, ele deixa de ser usado nessa tela.
+- Se necessário, criar/reativar um hook simples `useLeadIdByNumber(leadNumber)` só para resolver o `id` da rota.
 
-4. Eliminar a ambiguidade da RPC atual
-- Criar migração para remover explicitamente as versões antigas de `get_lead_detail`.
-- Recriar apenas uma versão oficial de `get_lead_detail`, com assinatura única e consistente.
-- Isso evita novos erros PGRST de “Could not choose the best candidate function”.
+4. Corrigir a RPC nova quebrada no banco
+- Criar uma migração para corrigir ou remover a dependência de `get_lead_detail_by_number`.
+- Se a função for mantida, ela precisa usar os nomes reais das tabelas já adotados no projeto (`analytics.lead_status` e `analytics.produto`, não os nomes pluralizados).
+- Se a função não for mais necessária para a tela, o perfil deixa de depender dela.
 
-5. Atualizar hooks
-- Em vez de depender só de `useLeadDetail(leadId)`, adaptar o hook para suportar:
-  - `leadId`, quando já existir
-  - `leadNumber`, para a rota direta
-- Alternativamente, criar `useLeadDetailByNumber(leadNumber)` se isso deixar o fluxo mais limpo.
-
-6. Comportamento esperado após a correção
-- Acessar `/leads/12345` deve:
-  - consultar direto `analytics.leads_formulario`
-  - carregar o lead correto
-  - abrir o `LeadProfileView`
-  - manter funcionando troca de etapa, status, tags e reuniões, porque o payload continuará trazendo o `id` interno do lead
+5. Ajustar invalidação de cache
+- Mutations e tags hoje invalidam `["lead-detail", leadId]`.
+- Como o detalhe voltará a ser carregado por `id`, isso fica consistente novamente.
+- Se algum fluxo ainda usar `leadNumber`, revisar a invalidação para evitar tela stale após editar etapa/status/tags.
 
 Arquivos a alterar
-- Nova migração SQL
-  - criar `get_lead_detail_by_number`
-  - remover overloads antigos de `get_lead_detail`
-  - recriar a versão única de `get_lead_detail`
 - `src/pages/Leads.tsx`
-  - parar de resolver ID antes de abrir o perfil
-- `src/hooks/useLeadDetail.ts`
-  - suportar busca por `leadNumber` ou criar hook dedicado
 - `src/components/leads/LeadProfileView.tsx`
-  - aceitar abertura por `leadNumber` e continuar operando com o `id` retornado no detalhe
-
-Detalhes técnicos
-```text
-Fluxo atual:
-URL /leads/:leadNumber
--> get_lead_id_by_number
--> get_lead_detail
--> falha por overload/ambiguidade
-
-Fluxo proposto:
-URL /leads/:leadNumber
--> get_lead_detail_by_number
--> perfil abre direto
-```
-
-SQL esperado conceitualmente
-```sql
-DROP FUNCTION IF EXISTS public.get_lead_detail(bigint);
-DROP FUNCTION IF EXISTS public.get_lead_detail(integer);
-
-CREATE OR REPLACE FUNCTION public.get_lead_detail(...)
-...
-
-CREATE OR REPLACE FUNCTION public.get_lead_detail_by_number(p_lead_number integer)
-RETURNS TABLE(...)
-AS $$
-BEGIN
-  PERFORM auth_check_autenticacao();
-
-  RETURN QUERY
-  SELECT ...
-  FROM analytics.leads_formulario l
-  ...
-  WHERE l."leadNumber" = p_lead_number
-    AND l.deletado IS NOT TRUE
-  LIMIT 1;
-END;
-$$;
-```
+- `src/hooks/useLeadDetail.ts`
+- possivelmente um hook de lookup por número (`useLeadIdByNumber`)
+- nova migração em `supabase/migrations/`
 
 Resultado esperado
-- O lead passa a abrir corretamente pela URL.
-- O frontend deixa de depender de uma RPC intermediária desnecessária.
-- A ambiguidade de `get_lead_detail` é removida de vez.
-- O comportamento fica alinhado ao que você pediu: consultar `leads_formulario`, obter o lead certo e então usar os demais dados normalmente.
+- Clicar em um lead em `/leads` navega para `/leads/:leadNumber`
+- A tela resolve o `id` interno pela função já existente
+- O perfil carrega usando `get_lead_detail(p_lead_id)`
+- As demais consultas continuam funcionando com o `id` do lead
+- O comportamento fica exatamente no fluxo que você descreveu
+
+Detalhe técnico
+```text
+Fluxo corrigido:
+Lista /leads
+-> navigate("/leads/:leadNumber")
+-> get_lead_id_by_number(:leadNumber)
+-> recebe id
+-> LeadProfileView(leadId)
+-> useLeadDetail(leadId)
+-> demais hooks usam o mesmo id
+```
