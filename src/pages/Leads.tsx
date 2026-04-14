@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { Search, LayoutList, Columns } from "lucide-react";
 import { useLeadsPaginated } from "@/hooks/useLeadsPaginated";
 import { useLeadsColumnPreferences } from "@/hooks/useLeadsColumnPreferences";
@@ -9,17 +10,41 @@ import { LeadsListView } from "@/components/leads/LeadsListView";
 import { LeadsKanbanView } from "@/components/leads/LeadsKanbanView";
 import { LeadProfileView } from "@/components/leads/LeadProfileView";
 import type { LeadCardData } from "@/components/leads/LeadCard";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type ViewMode = "list" | "kanban";
 
+function useLeadIdByNumber(leadNumber: number | null) {
+  return useQuery({
+    queryKey: ["lead-id-by-number", leadNumber],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_id_by_number" as any, {
+        p_lead_number: leadNumber,
+      });
+      if (error) throw error;
+      const rows = data as any[];
+      return rows?.[0]?.id ?? null;
+    },
+    enabled: !!leadNumber,
+  });
+}
+
 export default function Leads() {
+  const { leadNumber } = useParams<{ leadNumber: string }>();
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
-  const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
+
+  const parsedLeadNumber = leadNumber ? parseInt(leadNumber, 10) : null;
+  const { data: resolvedLeadId, isLoading: resolvingLead } = useLeadIdByNumber(
+    parsedLeadNumber && !isNaN(parsedLeadNumber) ? parsedLeadNumber : null
+  );
 
   const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth, reorderColumns } = useLeadsColumnPreferences();
 
@@ -36,15 +61,25 @@ export default function Leads() {
     filters: dynamicFilters.length ? dynamicFilters : undefined,
   });
 
-  const handleDetail = (lead: LeadCardData) => setSelectedLeadId(lead.id);
+  const handleDetail = (lead: LeadCardData) => navigate(`/leads/${lead.lead_number}`);
 
-  // Show profile subview when a lead is selected
-  if (selectedLeadId) {
-    return (
-      <div className="flex flex-col h-full min-h-0 w-full">
-        <LeadProfileView leadId={selectedLeadId} onBack={() => setSelectedLeadId(null)} />
-      </div>
-    );
+  // Show profile subview when a leadNumber is in the URL
+  if (parsedLeadNumber && !isNaN(parsedLeadNumber)) {
+    if (resolvingLead) {
+      return (
+        <div className="flex flex-col gap-4 p-6">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      );
+    }
+    if (resolvedLeadId) {
+      return (
+        <div className="flex flex-col h-full min-h-0 w-full">
+          <LeadProfileView leadId={resolvedLeadId} onBack={() => navigate("/leads")} />
+        </div>
+      );
+    }
   }
 
   return (

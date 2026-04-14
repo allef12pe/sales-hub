@@ -10,14 +10,18 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { PermissionButton } from "@/components/ui/PermissionButton";
 import { useLeadDetail } from "@/hooks/useLeadDetail";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useReunioesDoLead } from "@/hooks/useReunioesDoLead";
 import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { useAllTags, useAddLeadTag, useRemoveLeadTag } from "@/hooks/useLeadTags";
 import { useUpdateLeadAssignee, useUpdateLeadStatus } from "@/hooks/useLeadMutations";
+import { usePermissoes } from "@/hooks/usePermissoes";
 import { ReuniaoCard } from "@/components/reunioes/ReuniaoCard";
+import CriarReuniaoModal from "@/components/reunioes/CriarReuniaoModal";
 import type { PaginatedReuniao } from "@/hooks/useReunioesPaginated";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface Props {
   leadId: number;
@@ -42,33 +46,6 @@ function CollapsibleSection({ title, defaultOpen = true, children, badge }: {
         {children}
       </CollapsibleContent>
     </Collapsible>
-  );
-}
-
-function ActionButtons({ lead }: { lead: { telefone?: string | null; nutshell_lead_id?: number | null } }) {
-  const whatsappUrl = lead.telefone
-    ? `https://wa.me/55${lead.telefone.replace(/\D/g, "")}`
-    : null;
-  const nutshellUrl = lead.nutshell_lead_id
-    ? `https://app.nutshell.com/lead/id/${lead.nutshell_lead_id}`
-    : null;
-
-  return (
-    <div className="flex items-center gap-2">
-      {whatsappUrl && (
-        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => window.open(whatsappUrl, "_blank")}>
-          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-        </Button>
-      )}
-      {nutshellUrl && (
-        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => window.open(nutshellUrl, "_blank")}>
-          <ExternalLink className="h-3.5 w-3.5 text-orange-500" /> Nutshell
-        </Button>
-      )}
-      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" disabled>
-        <CalendarPlus className="h-3.5 w-3.5" /> Agendar Reunião
-      </Button>
-    </div>
   );
 }
 
@@ -145,6 +122,44 @@ function TagManager({ leadId, tags }: { leadId: number; tags: { tag: string }[] 
   );
 }
 
+/* Chevron step component */
+function ChevronSteps({ statuses, currentStatusId }: { statuses: { id: number; status: string; ordem: number }[]; currentStatusId: number | null }) {
+  const currentOrdem = statuses.find(s => s.id === currentStatusId)?.ordem ?? -1;
+
+  return (
+    <div className="flex items-stretch w-full">
+      {statuses.map((s, i) => {
+        const isActive = s.id === currentStatusId;
+        const isPast = currentStatusId != null && s.ordem < currentOrdem;
+        const isFirst = i === 0;
+        const isLast = i === statuses.length - 1;
+
+        let bg = "bg-muted text-muted-foreground";
+        if (isActive) bg = "bg-primary text-primary-foreground";
+        else if (isPast) bg = "bg-primary/30 text-primary-foreground/70";
+
+        return (
+          <div key={s.id} className="flex-1 relative flex items-center" style={{ minWidth: 0 }}>
+            <div
+              className={`${bg} h-8 w-full flex items-center justify-center text-[10px] font-medium truncate px-3 transition-colors`}
+              style={{
+                clipPath: isFirst
+                  ? "polygon(0% 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%)"
+                  : isLast
+                    ? "polygon(10px 0%, 100% 0%, 100% 100%, 0% 100%, 10px 0%, 0% 50%, 10px 100%)"
+                    : "polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 100%, 10px 0%, 0% 50%, 10px 100%)",
+              }}
+              title={s.status}
+            >
+              {s.status}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LeadProfileView({ leadId, onBack }: Props) {
   const { data: lead, isLoading } = useLeadDetail(leadId);
   const { data: statuses } = useLeadStatuses();
@@ -152,6 +167,10 @@ export function LeadProfileView({ leadId, onBack }: Props) {
   const { data: usuarios } = useAllUsuarios();
   const updateAssignee = useUpdateLeadAssignee(leadId);
   const updateStatus = useUpdateLeadStatus(leadId);
+  const { canCreateMeetings } = usePermissoes();
+  const queryClient = useQueryClient();
+
+  const [showReuniaoModal, setShowReuniaoModal] = useState(false);
 
   const topRef = useRef<HTMLDivElement>(null);
   const [showStickyHeader, setShowStickyHeader] = useState(false);
@@ -193,6 +212,46 @@ export function LeadProfileView({ leadId, onBack }: Props) {
     ? `R$ ${Number(leadValor).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`
     : "R$ 0";
 
+  const preSelectedLead = {
+    id: lead.id,
+    nome: lead.nome ?? `Lead #${lead.lead_number ?? lead.id}`,
+    empresa: lead.empresa,
+    lead_number: lead.lead_number ?? 0,
+  };
+
+  const ActionButtons = () => {
+    const whatsappUrl = lead.telefone
+      ? `https://wa.me/55${lead.telefone.replace(/\D/g, "")}`
+      : null;
+    const nutshellUrl = lead.nutshell_lead_id
+      ? `https://app.nutshell.com/lead/id/${lead.nutshell_lead_id}`
+      : null;
+
+    return (
+      <div className="flex items-center gap-2">
+        {whatsappUrl && (
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => window.open(whatsappUrl, "_blank")}>
+            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+          </Button>
+        )}
+        {nutshellUrl && (
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => window.open(nutshellUrl, "_blank")}>
+            <ExternalLink className="h-3.5 w-3.5 text-orange-500" /> Nutshell
+          </Button>
+        )}
+        <PermissionButton
+          allowed={canCreateMeetings}
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 text-xs"
+          onClick={() => setShowReuniaoModal(true)}
+        >
+          <CalendarPlus className="h-3.5 w-3.5" /> Agendar Reunião
+        </PermissionButton>
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col h-full min-h-0 overflow-y-auto">
       {/* Sticky header */}
@@ -208,7 +267,7 @@ export function LeadProfileView({ leadId, onBack }: Props) {
               <span className="text-xs text-muted-foreground truncate">→ {lead.assignee_nome}</span>
             )}
           </div>
-          <ActionButtons lead={lead} />
+          <ActionButtons />
         </div>
       )}
 
@@ -285,27 +344,13 @@ export function LeadProfileView({ leadId, onBack }: Props) {
           </div>
         </div>
 
-        {/* Row 4: Stage progress bar */}
+        {/* Row 4: Chevron stage progress */}
         {statuses && statuses.length > 0 && (
-          <div className="flex items-center gap-1">
-            {statuses.map((s) => {
-              const isActive = lead.status_id === s.id;
-              const isPast = lead.status_id != null && s.ordem <= (statuses.find(x => x.id === lead.status_id)?.ordem ?? 0);
-              return (
-                <div
-                  key={s.id}
-                  className={`h-2 flex-1 rounded-full transition-colors ${
-                    isActive ? "bg-primary" : isPast ? "bg-primary/40" : "bg-muted"
-                  }`}
-                  title={s.status}
-                />
-              );
-            })}
-          </div>
+          <ChevronSteps statuses={statuses} currentStatusId={lead.status_id} />
         )}
 
         {/* Row 5: Action buttons */}
-        <ActionButtons lead={lead} />
+        <ActionButtons />
       </div>
 
       {/* Main grid: left (3) + right (1) */}
@@ -441,6 +486,17 @@ export function LeadProfileView({ leadId, onBack }: Props) {
           </CollapsibleSection>
         </div>
       </div>
+
+      {/* Modal de reunião */}
+      <CriarReuniaoModal
+        open={showReuniaoModal}
+        onClose={() => setShowReuniaoModal(false)}
+        onCreated={() => {
+          setShowReuniaoModal(false);
+          queryClient.invalidateQueries({ queryKey: ["reunioes-do-lead", leadId] });
+        }}
+        preSelectedLead={preSelectedLead}
+      />
     </div>
   );
 }
