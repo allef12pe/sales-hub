@@ -1,78 +1,35 @@
-# Plano: Reorganizar bloco superior do Lead Profile
-
-## Resumo
-
-Reorganizar o layout do bloco superior da subview de perfil do lead e tornar Responsavel/Status editaveis via Select, alem de implementar gerenciamento de tags com autocomplete.
-
-## Layout proposto
-
-```text
-┌──────────────────────────────────────────────────────┐
-│ ← | Nome Lead  |  R$ Valor  |  [Select Responsavel] | [Select Status] │
-│     #lead_number                                      │
-│     [tag1] [tag2] [+ adicionar tag (popover)]         │
-│     Criado por: Fulano  |  Criado em: 01 de Jan, 2025│
-│     ████████░░░░ (barra de etapas)                    │
-│     [WhatsApp] [Nutshell] [Agendar Reunião]           │
-└──────────────────────────────────────────────────────┘
-```
-
-## Alteracoes
-
-### 1. Migração SQL -- 2 RPCs + 1 update function
-
-- `**get_all_tags()**`: Retorna `SELECT DISTINCT tag FROM analytics.lead_tags ORDER BY tag` para alimentar o autocomplete
-- `**add_lead_tag(p_lead_id, p_tag)**`: Insere em `analytics.lead_tags` (com verificacao de duplicata)
-- `**remove_lead_tag(p_lead_id, p_tag)**`: Deleta de `analytics.lead_tags`
-- `**update_lead_assignee(p_lead_id, p_assignee_id)**`: Atualiza `assignee_id` em `analytics.leads_formulario`
-- `**update_lead_status(p_lead_id, p_status_id)**`: Atualiza `status_id` em `analytics.leads_formulario`
-
-Todas com `SECURITY DEFINER` e verificacao de permissao `lead.editar`.
-
-### 2. Novo hook: `useLeadTags`
-
-- `src/hooks/useLeadTags.ts`
-- Busca todas as tags existentes via `get_all_tags`
-- Mutations para adicionar/remover tags de um lead
-
-### 3. Novo hook: `useLeadMutations`
-
-- `src/hooks/useLeadMutations.ts`
-- Mutations para atualizar assignee e status do lead
-- Invalida query `lead-detail` ao mutar
-
-### 4. Atualizar `LeadProfileView.tsx`
-
-**Linha 1 (Nome + Valor + Responsavel + Status):**
-
-- Nome e Valor (Badge) permanecem
-- Responsavel: `Select` com lista de usuarios (de `useAllUsuarios`), desabilitado se `!canEditLeads`
-- Status: `Select` com lista de statuses (de `useLeadStatuses`), desabilitado se `!canEditLeads`
-
-**Linha 2 (Tags):**
-
-- Tags com badges + botao "+" que abre Popover com Combobox (Command)
-- Digitar filtra tags existentes; opcao "Criar tag" aparece se nao existe
-- Cada tag tem um "x" para remover
-
-**Linha 3 (Criado por / Criado em):**
-
-Texto simples com label
-
-**Linha 4 (Barra de etapas):**
-
-- Permanece igual
-
-**Linha 5 (Botoes de acao):**
-
-- Mover ActionButtons para ca (remover do topo)
-
-### 5. Arquivos
 
 
-| Arquivo                                    | Acao                               |
-| ------------------------------------------ | ---------------------------------- |
-| Migracao SQL                               | Criar 5 RPCs                       |
-| `src/hooks/useLeadTags.ts`                 | Novo                               |
-| `src/hooks/useLeadMutations.ts`            | Novo                               |
-| `src/components/leads/LeadProfileView.tsx` | Modificar layout do bloco superior |
+# Plano: Corrigir bugs do Lead Profile
+
+## Problemas identificados
+
+1. **Tag não adiciona**: A RPC `add_lead_tag` faz INSERT em `analytics.lead_tags` sem fornecer `id` (bigint NOT NULL sem default). Além disso, `lead_tags.tag` tem FK para `analytics.tag(tag)`, então a tag precisa existir na tabela `analytics.tag` antes de ser vinculada. A RPC não faz esse INSERT prévio.
+
+2. **Status não muda**: A RPC `update_lead_status_id` existe no arquivo de migração mas **não existe no banco** (migração falhou porque o `add_lead_tag` acima deu erro antes). Todas as 5 RPCs da migração precisam ser recriadas.
+
+3. **Lead number posicionado embaixo do nome**: O `#lead_number` está em uma `<span>` abaixo do `<h1>` do nome, precisa ficar inline à esquerda.
+
+4. **Sem texto "Adicionar tag" quando vazio**: O `TagManager` não mostra placeholder quando não há tags.
+
+## Alterações
+
+### 1. Migração SQL — recriar as 5 RPCs com correções
+
+- **`add_lead_tag`**: Antes de inserir em `lead_tags`, fazer `INSERT INTO analytics.tag (tag) VALUES (p_tag) ON CONFLICT DO NOTHING`. Gerar `id` para `lead_tags` via `nextval` ou usar `DEFAULT` se adicionarmos um sequence. Solução: adicionar `DEFAULT` na coluna `id` com `ALTER TABLE analytics.lead_tags ALTER COLUMN id SET DEFAULT nextval(pg_get_serial_sequence(...))` — ou criar uma sequence nova. Mais simples: alterar a coluna para ter um default com `generated always as identity` fallback, ou simplesmente fornecer `(SELECT COALESCE(MAX(id),0)+1 FROM analytics.lead_tags)` no INSERT.
+- **`remove_lead_tag`**: Sem mudanças (funciona se a RPC existir).
+- **`get_all_tags`**: Buscar de `analytics.tag` em vez de `lead_tags` para incluir tags sem uso.
+- **`update_lead_assignee`** e **`update_lead_status_id`**: Recriar (mesma lógica, a migração anterior falhou).
+
+### 2. Atualizar `LeadProfileView.tsx`
+
+- **Lead number inline**: Mover `#lead_number` para dentro da mesma linha do nome, à esquerda: `<span className="font-mono text-muted-foreground mr-1">#{lead.lead_number}</span> <h1>Nome</h1>`
+- **TagManager placeholder**: Quando `tags.length === 0`, exibir texto "Adicionar tag" ao lado do botão `+`
+
+## Arquivos
+
+| Arquivo | Ação |
+|---|---|
+| Migração SQL | Recriar 5 RPCs + ALTER lead_tags.id default + fix add_lead_tag |
+| `src/components/leads/LeadProfileView.tsx` | Fix layout nome/number + placeholder tags |
+
