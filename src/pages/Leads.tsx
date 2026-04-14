@@ -9,6 +9,8 @@ import { DynamicFilterBuilder, type DynamicFilter } from "@/components/leads/Dyn
 import { LeadsListView } from "@/components/leads/LeadsListView";
 import { LeadsKanbanView } from "@/components/leads/LeadsKanbanView";
 import { LeadProfileView } from "@/components/leads/LeadProfileView";
+import { useLeadIdByNumber } from "@/hooks/useLeadDetail";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { LeadCardData } from "@/components/leads/LeadCard";
 
 type ViewMode = "list" | "kanban";
@@ -24,6 +26,11 @@ export default function Leads() {
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
 
   const parsedLeadNumber = leadNumber ? parseInt(leadNumber, 10) : null;
+
+  // Resolve the internal ID from leadNumber
+  const { data: resolvedLeadId, isLoading: loadingLeadId } = useLeadIdByNumber(
+    parsedLeadNumber && !isNaN(parsedLeadNumber) ? parsedLeadNumber : null
+  );
 
   const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth, reorderColumns } = useLeadsColumnPreferences();
 
@@ -44,9 +51,25 @@ export default function Leads() {
 
   // Show profile subview when a leadNumber is in the URL
   if (parsedLeadNumber && !isNaN(parsedLeadNumber)) {
+    if (loadingLeadId) {
+      return (
+        <div className="flex flex-col gap-4 p-6">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      );
+    }
+    if (!resolvedLeadId) {
+      return (
+        <div className="flex flex-col items-center justify-center h-64 gap-3">
+          <p className="text-muted-foreground">Lead #{parsedLeadNumber} não encontrado.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/leads")}>Voltar</Button>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col h-full min-h-0 w-full">
-        <LeadProfileView leadNumber={parsedLeadNumber} onBack={() => navigate("/leads")} />
+        <LeadProfileView leadId={resolvedLeadId} onBack={() => navigate("/leads")} />
       </div>
     );
   }
