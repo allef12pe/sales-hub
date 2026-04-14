@@ -585,6 +585,37 @@ export type Database = {
           won: number
         }[]
       }
+      get_lead_detail: {
+        Args: { p_lead_id: number }
+        Returns: {
+          assignee_id: number
+          assignee_nome: string
+          campaign: string
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          email: string
+          empresa: string
+          faturamento: string
+          id: number
+          interesses: Json
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_nome: string
+          source: string
+          source_tag: string
+          status_id: number
+          status_nome: string
+          step_submitted: number
+          tags: Json
+          telefone: string
+        }[]
+      }
       get_lead_statuses: {
         Args: never
         Returns: {
@@ -852,6 +883,42 @@ export type Database = {
           id: number
           label: string
           ordem: number
+        }[]
+      }
+      get_reunioes_by_lead: {
+        Args: { p_lead_id: number }
+        Returns: {
+          bant: Json
+          bant_status: string
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          data_final_agendada: string
+          data_inicial_agendada: string
+          data_realizada: string
+          duracao: number
+          id: number
+          lead_email: string
+          lead_empresa: string
+          lead_faturamento: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          lead_telefone: string
+          link_gravacao: string
+          link_reuniao: string
+          link_transcricao: string
+          observacoes: string
+          resultado: string
+          sdr_id: number
+          sdr_nome: string
+          status_id: number
+          status_label: string
+          tipo_id: number
+          tipo_nome: string
+          updated_at: string
         }[]
       }
       get_reunioes_kanban: {
