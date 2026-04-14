@@ -1,114 +1,78 @@
-# Plano: Lead Profile Subview
+# Plano: Reorganizar bloco superior do Lead Profile
 
 ## Resumo
 
-Substituir o modal de detalhes do lead por uma subview completa (inline na página), inspirada no layout do Nutshell (imagens de referencia). A subview terá um bloco superior com informacoes principais e um grid 4 colunas abaixo com painel de informacoes a direita e area de conteudo a esquerda.
+Reorganizar o layout do bloco superior da subview de perfil do lead e tornar Responsavel/Status editaveis via Select, alem de implementar gerenciamento de tags com autocomplete.
 
-## Estrutura da Subview
+## Layout proposto
 
 ```text
-┌─────────────────────────────────────────────────────┐
-│ HEADER (sticky quando bloco superior sai da tela)   │
-│ ← Voltar | Nome | Valor | Assignee | Botões Ação    │
-├─────────────────────────────────────────────────────┤
-│ BLOCO SUPERIOR                                      │
-│ Nome, Valor, Assignee, Status, Tags, Criado por,    │
-│ Criado em, Etapas do Lead (barra de progresso)      │
-├───────────────────────────────┬─────────────────────┤
-│ COLUNA ESQUERDA (col-span-3) │ COLUNA DIREITA (1)   │
-│ overflow-y-auto              │ overflow-y-auto      │
-│                              │                      │
-│ • Botões de ação (WhatsApp,  │ ▼ Contato            │
-│   Nutshell, Agendar reunião) │   Empresa, Email,    │
-│                              │   Telefone + WA      │
-│ ▼ Tarefas da Etapa           │                      │
-│   (placeholder futuro)       │ ▼ Interesses         │
-│                              │   Produtos da tabela │
-│ ▼ Atividades                 │   lead_interesses    │
-│   Cards de reuniões do lead  │                      │
-│   (ReuniaoCard reutilizado)  │ ▼ Origem             │
-|                              │   Source, Campanha   │
-│ ▼ Qualificação               |                      │
-│   (placeholder futuro)       │ ▼ Perfil             │
-│                              │   Faturamento,       │
-|  ▼ Linha do Tempo            │   Possui 100k?       |
-│   (placeholder futuro)       │                      │
-└──────────────────────────────┴──────────────────────┘
+┌──────────────────────────────────────────────────────┐
+│ ← | Nome Lead  |  R$ Valor  |  [Select Responsavel] | [Select Status] │
+│     #lead_number                                      │
+│     [tag1] [tag2] [+ adicionar tag (popover)]         │
+│     Criado por: Fulano  |  Criado em: 01 de Jan, 2025│
+│     ████████░░░░ (barra de etapas)                    │
+│     [WhatsApp] [Nutshell] [Agendar Reunião]           │
+└──────────────────────────────────────────────────────┘
 ```
 
-## Alterações
+## Alteracoes
 
-### 1. Nova RPC SQL: `get_lead_detail`
+### 1. Migração SQL -- 2 RPCs + 1 update function
 
-Busca dados completos de um lead pelo ID:
+- `**get_all_tags()**`: Retorna `SELECT DISTINCT tag FROM analytics.lead_tags ORDER BY tag` para alimentar o autocomplete
+- `**add_lead_tag(p_lead_id, p_tag)**`: Insere em `analytics.lead_tags` (com verificacao de duplicata)
+- `**remove_lead_tag(p_lead_id, p_tag)**`: Deleta de `analytics.lead_tags`
+- `**update_lead_assignee(p_lead_id, p_assignee_id)**`: Atualiza `assignee_id` em `analytics.leads_formulario`
+- `**update_lead_status(p_lead_id, p_status_id)**`: Atualiza `status_id` em `analytics.leads_formulario`
 
-- Dados de `analytics.leads_formulario` (nome, email, telefone, empresa, faturamento, source, campaign, etc.)
-- Nome do assignee, SDR, closer e creator via JOIN com `analytics.usuarios`
-- Status via JOIN com `analytics.lead_status`
-- Tags via subquery em `analytics.lead_tags`
-- Interesses via subquery em `analytics.lead_interesses` + JOIN `analytics.produto`
-- Controle de acesso (mesma logica de visibilidade existente)
+Todas com `SECURITY DEFINER` e verificacao de permissao `lead.editar`.
 
-### 2. Nova RPC SQL: `get_reunioes_by_lead`
+### 2. Novo hook: `useLeadTags`
 
-Busca reuniões vinculadas a um lead (para a seção Atividades):
+- `src/hooks/useLeadTags.ts`
+- Busca todas as tags existentes via `get_all_tags`
+- Mutations para adicionar/remover tags de um lead
 
-- Dados de `analytics.reuniao_novo WHERE lead_id = p_lead_id`
-- JOINs com status, tipo, closer, SDR
-- Retorna no formato compativel com `PaginatedReuniao` para reutilizar `ReuniaoCard`
+### 3. Novo hook: `useLeadMutations`
 
-### 3. Novo hook: `useLeadDetail`
+- `src/hooks/useLeadMutations.ts`
+- Mutations para atualizar assignee e status do lead
+- Invalida query `lead-detail` ao mutar
 
-- `src/hooks/useLeadDetail.ts`
-- Chama `get_lead_detail` por ID
-- Retorna dados completos do lead + tags + interesses
+### 4. Atualizar `LeadProfileView.tsx`
 
-### 4. Novo hook: `useReunioesDoLead`
+**Linha 1 (Nome + Valor + Responsavel + Status):**
 
-- `src/hooks/useReunioesDoLead.ts`
-- Chama `get_reunioes_by_lead` por lead_id
+- Nome e Valor (Badge) permanecem
+- Responsavel: `Select` com lista de usuarios (de `useAllUsuarios`), desabilitado se `!canEditLeads`
+- Status: `Select` com lista de statuses (de `useLeadStatuses`), desabilitado se `!canEditLeads`
 
-### 5. Novo componente: `LeadProfileView`
+**Linha 2 (Tags):**
 
-- `src/components/leads/LeadProfileView.tsx`
-- Subview completa com:
-  - Bloco superior com nome, valor (produto mais recente de lead_interesses), responsável (assignee), status select(podendo editar status do lead), tags(com botao de + para adicionar nova tag), criado por(creator), criado em (created_at), barra de etapas
-  - Sticky header que aparece ao scrollar (com nome, valor, assignee, botões de ação)
-  - Grid 4 colunas:
-    - Esquerda (col-span-3): botões ação, seções retráteis (Collapsible) para Tarefas (placeholder), Atividades (ReuniaoCard), Linha do Tempo (placeholder)
-    - Direita (col-span-1): seções retráteis para Contato, Interesses, Origem, Qualificação
+- Tags com badges + botao "+" que abre Popover com Combobox (Command)
+- Digitar filtra tags existentes; opcao "Criar tag" aparece se nao existe
+- Cada tag tem um "x" para remover
 
-### 6. Atualizar `Leads.tsx`
+**Linha 3 (Criado por / Criado em):**
 
-- Substituir `LeadDetailModal` por `LeadProfileView` inline
-- Quando `selectedLead` existe, esconder a lista/kanban e mostrar a subview
-- Botão voltar retorna à lista
+Texto simples com label
 
-### 7. Remover `LeadDetailModal.tsx`
+**Linha 4 (Barra de etapas):**
 
-- Não será mais utilizado
+- Permanece igual
 
-## Detalhes Técnicos
+**Linha 5 (Botoes de acao):**
 
-**Tabelas envolvidas:**
+- Mover ActionButtons para ca (remover do topo)
 
-- `analytics.leads_formulario` — dados base do lead (inclui `assignee_id`, `creator_id`, `status_id`)
-- `analytics.lead_tags` — tags do lead (`lead_id`, `tag`)
-- `analytics.lead_interesses` — produtos de interesse (`lead_id`, `produto_id`, `etapa`)
-- `analytics.produto` — nome e valor base do produto
-- `analytics.lead_etapas` — definição das etapas (nome, ordem)
-- `analytics.lead_status` — nome do status
-- `analytics.reuniao_novo` — reuniões vinculadas ao lead
+### 5. Arquivos
 
-**Seções retráteis:** Usarão `Collapsible` do Radix (já disponível em `src/components/ui/collapsible.tsx`)
 
-**Sticky header:** Detectado via `IntersectionObserver` no bloco superior; quando sai da tela, header sticky aparece com resumo + botões
-
-**Arquivos criados/modificados:**
-
-- Migração SQL (2 RPCs)
-- `src/hooks/useLeadDetail.ts` (novo)
-- `src/hooks/useReunioesDoLead.ts` (novo)
-- `src/components/leads/LeadProfileView.tsx` (novo)
-- `src/pages/Leads.tsx` (modificado)
-- `src/components/leads/LeadDetailModal.tsx` (removido)
+| Arquivo                                    | Acao                               |
+| ------------------------------------------ | ---------------------------------- |
+| Migracao SQL                               | Criar 5 RPCs                       |
+| `src/hooks/useLeadTags.ts`                 | Novo                               |
+| `src/hooks/useLeadMutations.ts`            | Novo                               |
+| `src/components/leads/LeadProfileView.tsx` | Modificar layout do bloco superior |
