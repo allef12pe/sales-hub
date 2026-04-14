@@ -595,19 +595,72 @@ export type Database = {
           won: number
         }[]
       }
-      get_lead_detail:
-        | {
-            Args: { p_lead_id: number }
-            Returns: {
-              error: true
-            } & "Could not choose the best candidate function between: public.get_lead_detail(p_lead_id => int8), public.get_lead_detail(p_lead_id => int4). Try renaming the parameters or the function itself in the database so function overloading can be resolved"[]
-          }
-        | {
-            Args: { p_lead_id: number }
-            Returns: {
-              error: true
-            } & "Could not choose the best candidate function between: public.get_lead_detail(p_lead_id => int8), public.get_lead_detail(p_lead_id => int4). Try renaming the parameters or the function itself in the database so function overloading can be resolved"[]
-          }
+      get_lead_detail: {
+        Args: { p_lead_id: number }
+        Returns: {
+          assignee_id: number
+          assignee_nome: string
+          campaign: string
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          email: string
+          empresa: string
+          etapa_id: number
+          etapa_nome: string
+          faturamento: string
+          id: number
+          interesses: Json
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_nome: string
+          source: string
+          source_tag: string
+          status_id: number
+          status_nome: string
+          step_submitted: number
+          tags: Json
+          telefone: string
+        }[]
+      }
+      get_lead_detail_by_number: {
+        Args: { p_lead_number: number }
+        Returns: {
+          assignee_id: number
+          assignee_nome: string
+          campaign: string
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          email: string
+          empresa: string
+          etapa_id: number
+          etapa_nome: string
+          faturamento: string
+          id: number
+          interesses: Json
+          lead_number: number
+          nome: string
+          nutshell_lead_id: number
+          possui100k: boolean
+          sdr_id: number
+          sdr_nome: string
+          source: string
+          source_tag: string
+          status_id: number
+          status_nome: string
+          step_submitted: number
+          tags: Json
+          telefone: string
+        }[]
+      }
       get_lead_etapas_closer: {
         Args: never
         Returns: {
