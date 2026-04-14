@@ -187,14 +187,17 @@ function ChevronSteps({
 export function LeadProfileView({ leadId, onBack }: Props) {
   const { data: lead, isLoading } = useLeadDetail(leadId);
   const { data: statuses } = useLeadStatuses();
+  const { data: etapas } = useLeadEtapas();
   const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId);
   const { data: usuarios } = useAllUsuarios();
   const updateAssignee = useUpdateLeadAssignee(leadId);
   const updateStatus = useUpdateLeadStatus(leadId);
+  const updateEtapa = useUpdateLeadEtapa(leadId);
   const { canCreateMeetings } = usePermissoes();
   const queryClient = useQueryClient();
 
   const [showReuniaoModal, setShowReuniaoModal] = useState(false);
+  const [confirmEtapa, setConfirmEtapa] = useState<{ id: number; nome: string } | null>(null);
 
   const topRef = useRef<HTMLDivElement>(null);
   const [showStickyHeader, setShowStickyHeader] = useState(false);
@@ -369,8 +372,16 @@ export function LeadProfileView({ leadId, onBack }: Props) {
         </div>
 
         {/* Row 4: Chevron stage progress */}
-        {statuses && statuses.length > 0 && (
-          <ChevronSteps statuses={statuses} currentStatusId={lead.status_id} />
+        {etapas && etapas.length > 0 && (
+          <ChevronSteps
+            etapas={etapas}
+            currentEtapaId={lead.etapa_id}
+            onClickEtapa={(etapa) => {
+              if (etapa.id !== lead.etapa_id) {
+                setConfirmEtapa(etapa);
+              }
+            }}
+          />
         )}
 
         {/* Row 5: Action buttons */}
