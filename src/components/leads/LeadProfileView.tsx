@@ -532,6 +532,31 @@ export function LeadProfileView({ leadId, onBack }: Props) {
         }}
         preSelectedLead={preSelectedLead}
       />
+
+      {/* Modal de confirmação de etapa */}
+      <AlertDialog open={!!confirmEtapa} onOpenChange={(open) => !open && setConfirmEtapa(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Alterar etapa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deseja mover este lead para a etapa <strong>{confirmEtapa?.nome}</strong>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (confirmEtapa) {
+                  updateEtapa.mutate(confirmEtapa.id);
+                  setConfirmEtapa(null);
+                }
+              }}
+            >
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
