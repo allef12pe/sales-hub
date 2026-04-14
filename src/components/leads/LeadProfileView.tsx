@@ -189,11 +189,11 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
   const { data: statuses } = useLeadStatuses();
   const { data: etapas } = useLeadEtapas();
-  const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId!);
+  const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId);
   const { data: usuarios } = useAllUsuarios();
-  const updateAssignee = useUpdateLeadAssignee(leadId ?? 0);
-  const updateStatus = useUpdateLeadStatus(leadId ?? 0);
-  const updateEtapa = useUpdateLeadEtapa(leadId ?? 0);
+  const updateAssignee = useUpdateLeadAssignee(leadId);
+  const updateStatus = useUpdateLeadStatus(leadId);
+  const updateEtapa = useUpdateLeadEtapa(leadId);
   const { canCreateMeetings } = usePermissoes();
   const queryClient = useQueryClient();
 
