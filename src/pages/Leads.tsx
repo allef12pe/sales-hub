@@ -28,7 +28,7 @@ export default function Leads() {
   const parsedLeadNumber = leadNumber ? parseInt(leadNumber, 10) : null;
 
   // Resolve the internal ID from leadNumber
-  const { data: resolvedLeadId, isLoading: loadingLeadId } = useLeadIdByNumber(
+  const { data: resolvedLeadId, isLoading: loadingLeadId, isError: errorLeadId } = useLeadIdByNumber(
     parsedLeadNumber && !isNaN(parsedLeadNumber) ? parsedLeadNumber : null
   );
 
@@ -59,10 +59,18 @@ export default function Leads() {
         </div>
       );
     }
-    if (!resolvedLeadId) {
+    if (!resolvedLeadId && !errorLeadId) {
       return (
         <div className="flex flex-col items-center justify-center h-64 gap-3">
           <p className="text-muted-foreground">Lead #{parsedLeadNumber} não encontrado.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/leads")}>Voltar</Button>
+        </div>
+      );
+    }
+    if (errorLeadId) {
+      return (
+        <div className="flex flex-col items-center justify-center h-64 gap-3">
+          <p className="text-destructive">Erro ao carregar lead #{parsedLeadNumber}.</p>
           <Button variant="outline" size="sm" onClick={() => navigate("/leads")}>Voltar</Button>
         </div>
       );
