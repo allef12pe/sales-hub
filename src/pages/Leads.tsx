@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DynamicFilterBuilder, type DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 import { LeadsListView } from "@/components/leads/LeadsListView";
 import { LeadsKanbanView } from "@/components/leads/LeadsKanbanView";
-import { LeadDetailModal } from "@/components/leads/LeadDetailModal";
+import { LeadProfileView } from "@/components/leads/LeadProfileView";
 import type { LeadCardData } from "@/components/leads/LeadCard";
 
 type ViewMode = "list" | "kanban";
@@ -19,17 +19,15 @@ export default function Leads() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
-  const [selectedLead, setSelectedLead] = useState<LeadCardData | null>(null);
+  const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
 
   const { allColumns, visibleKeys, orderedVisible, columnWidths, toggleColumn, setColumnWidth, reorderColumns } = useLeadsColumnPreferences();
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => { setDebouncedSearch(searchInput); setPage(1); }, 400);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Reset page on filter change
   useEffect(() => { setPage(1); }, [dynamicFilters]);
 
   const { data: paginatedData, isLoading, isFetching } = useLeadsPaginated({
@@ -37,6 +35,17 @@ export default function Leads() {
     search: debouncedSearch || undefined,
     filters: dynamicFilters.length ? dynamicFilters : undefined,
   });
+
+  const handleDetail = (lead: LeadCardData) => setSelectedLeadId(lead.id);
+
+  // Show profile subview when a lead is selected
+  if (selectedLeadId) {
+    return (
+      <div className="flex flex-col h-full min-h-0 w-full">
+        <LeadProfileView leadId={selectedLeadId} onBack={() => setSelectedLeadId(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
@@ -76,7 +85,7 @@ export default function Leads() {
             isFetching={isFetching}
             onPageChange={setPage}
             onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
-            onDetail={setSelectedLead}
+            onDetail={handleDetail}
             orderedVisible={orderedVisible}
             allColumns={allColumns}
             visibleKeys={visibleKeys}
@@ -89,12 +98,10 @@ export default function Leads() {
           <LeadsKanbanView
             search={debouncedSearch || undefined}
             filters={dynamicFilters.length ? dynamicFilters : undefined}
-            onDetail={setSelectedLead}
+            onDetail={handleDetail}
           />
         )}
       </div>
-
-      <LeadDetailModal lead={selectedLead} open={!!selectedLead} onClose={() => setSelectedLead(null)} />
     </div>
   );
 }
