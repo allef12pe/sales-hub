@@ -1,0 +1,59 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface LeadInteresse {
+  produto_id: number;
+  produto_nome: string | null;
+  valor_base: number | null;
+  etapa: string;
+  created_at: string;
+}
+
+export interface LeadDetail {
+  id: number;
+  created_at: string;
+  nome: string | null;
+  email: string | null;
+  telefone: string | null;
+  empresa: string | null;
+  faturamento: string | null;
+  source: string | null;
+  campaign: string | null;
+  lead_number: number | null;
+  possui100k: boolean | null;
+  nutshell_lead_id: number | null;
+  step_submitted: number | null;
+  status_id: number | null;
+  status_nome: string | null;
+  assignee_id: number | null;
+  assignee_nome: string | null;
+  sdr_id: number | null;
+  sdr_nome: string | null;
+  closer_id: number | null;
+  closer_nome: string | null;
+  creator_id: number | null;
+  creator_nome: string | null;
+  source_tag: string | null;
+  tags: { tag: string }[];
+  interesses: LeadInteresse[];
+}
+
+export function useLeadDetail(leadId: number | null) {
+  return useQuery({
+    queryKey: ["lead-detail", leadId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_detail" as any, {
+        p_lead_id: leadId,
+      });
+      if (error) throw error;
+      const rows = data as unknown as LeadDetail[];
+      if (!rows?.length) return null;
+      const row = rows[0];
+      // Parse JSON fields if they come as strings
+      if (typeof row.tags === "string") row.tags = JSON.parse(row.tags);
+      if (typeof row.interesses === "string") row.interesses = JSON.parse(row.interesses);
+      return row;
+    },
+    enabled: !!leadId,
+  });
+}
