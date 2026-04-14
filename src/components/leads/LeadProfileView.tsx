@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { ArrowLeft, MessageCircle, ExternalLink, CalendarPlus, ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeft, MessageCircle, ExternalLink, CalendarPlus, ChevronDown, ChevronRight, Plus, X, Check, ChevronsUpDown } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useLeadDetail } from "@/hooks/useLeadDetail";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useReunioesDoLead } from "@/hooks/useReunioesDoLead";
+import { useAllUsuarios } from "@/hooks/useAllUsuarios";
+import { useAllTags, useAddLeadTag, useRemoveLeadTag } from "@/hooks/useLeadTags";
+import { useUpdateLeadAssignee, useUpdateLeadStatus } from "@/hooks/useLeadMutations";
 import { ReuniaoCard } from "@/components/reunioes/ReuniaoCard";
 import type { PaginatedReuniao } from "@/hooks/useReunioesPaginated";
 
@@ -75,10 +81,76 @@ function InfoField({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
+function TagManager({ leadId, tags }: { leadId: number; tags: { tag: string }[] }) {
+  const { data: allTags } = useAllTags();
+  const addTag = useAddLeadTag(leadId);
+  const removeTag = useRemoveLeadTag(leadId);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const existingSet = new Set(tags.map(t => t.tag));
+  const filtered = (allTags || []).filter(t => !existingSet.has(t) && t.toLowerCase().includes(search.toLowerCase()));
+  const showCreate = search.trim() && !existingSet.has(search.trim()) && !filtered.includes(search.trim());
+
+  const handleAdd = (tag: string) => {
+    addTag.mutate(tag);
+    setSearch("");
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      {tags.map((t, i) => (
+        <Badge key={i} variant="secondary" className="text-[10px] gap-1 pr-1">
+          {t.tag}
+          <button
+            className="ml-0.5 hover:text-destructive transition-colors"
+            onClick={() => removeTag.mutate(t.tag)}
+          >
+            <X className="h-2.5 w-2.5" />
+          </button>
+        </Badge>
+      ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 rounded-full" title="Adicionar tag">
+            <Plus className="h-3 w-3" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-56 p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Buscar ou criar tag..." value={search} onValueChange={setSearch} />
+            <CommandList>
+              <CommandEmpty>
+                {showCreate ? null : "Nenhuma tag encontrada."}
+              </CommandEmpty>
+              <CommandGroup>
+                {filtered.map(t => (
+                  <CommandItem key={t} onSelect={() => handleAdd(t)}>
+                    {t}
+                  </CommandItem>
+                ))}
+                {showCreate && (
+                  <CommandItem onSelect={() => handleAdd(search.trim())} className="text-primary">
+                    <Plus className="h-3 w-3 mr-1" /> Criar "{search.trim()}"
+                  </CommandItem>
+                )}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
 export function LeadProfileView({ leadId, onBack }: Props) {
   const { data: lead, isLoading } = useLeadDetail(leadId);
   const { data: statuses } = useLeadStatuses();
   const { data: reunioes, isLoading: loadingReunioes } = useReunioesDoLead(leadId);
+  const { data: usuarios } = useAllUsuarios();
+  const updateAssignee = useUpdateLeadAssignee(leadId);
+  const updateStatus = useUpdateLeadStatus(leadId);
 
   const topRef = useRef<HTMLDivElement>(null);
   const [showStickyHeader, setShowStickyHeader] = useState(false);
@@ -115,18 +187,14 @@ export function LeadProfileView({ leadId, onBack }: Props) {
     );
   }
 
-  // Calculate lead value from most recent interest
-  const leadValor = lead.interesses?.length
-    ? lead.interesses[0].valor_base
-    : null;
-
+  const leadValor = lead.interesses?.length ? lead.interesses[0].valor_base : null;
   const valorFormatted = leadValor != null
     ? `R$ ${Number(leadValor).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`
     : "R$ 0";
 
   return (
     <div className="flex flex-col h-full min-h-0 overflow-y-auto">
-      {/* Sticky header — appears when top block scrolls out */}
+      {/* Sticky header */}
       {showStickyHeader && (
         <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 py-2 flex items-center gap-4">
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onBack}>
@@ -145,59 +213,78 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
       {/* Top summary block */}
       <div ref={topRef} className="shrink-0 px-4 pt-4 pb-3 space-y-3 border-b border-border">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onBack}>
+        {/* Row 1: Back + Name + Value + Assignee Select + Status Select */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0" onClick={onBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold truncate">{lead.nome ?? `Lead #${lead.lead_number ?? lead.id}`}</h1>
-              <Badge variant="secondary" className="text-xs">{valorFormatted}</Badge>
-            </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold truncate">{lead.nome ?? `Lead #${lead.lead_number ?? lead.id}`}</h1>
             {lead.lead_number && (
               <span className="text-xs text-muted-foreground font-mono">#{lead.lead_number}</span>
             )}
           </div>
-          <ActionButtons lead={lead} />
+          <Badge variant="secondary" className="text-xs shrink-0">{valorFormatted}</Badge>
+
+          {/* Assignee Select */}
+          <div className="flex items-center gap-1.5 ml-auto">
+            <span className="text-xs text-muted-foreground">Responsável:</span>
+            <Select
+              value={lead.assignee_id?.toString() ?? ""}
+              onValueChange={(v) => updateAssignee.mutate(Number(v))}
+            >
+              <SelectTrigger className="h-8 w-40 text-xs">
+                <SelectValue placeholder="Selecionar..." />
+              </SelectTrigger>
+              <SelectContent>
+                {(usuarios || []).map((u) => (
+                  <SelectItem key={u.id} value={u.id.toString()}>
+                    {u.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Status Select */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Status:</span>
+            <Select
+              value={lead.status_id?.toString() ?? ""}
+              onValueChange={(v) => updateStatus.mutate(Number(v))}
+            >
+              <SelectTrigger className="h-8 w-36 text-xs">
+                <SelectValue placeholder="Sem status" />
+              </SelectTrigger>
+              <SelectContent>
+                {(statuses || []).map((s) => (
+                  <SelectItem key={s.id} value={s.id.toString()}>
+                    {s.status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        {/* Meta row: Assignee, Status, Tags, Creator, Created */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <div>
-            <span className="text-muted-foreground text-xs">Responsável</span>
-            <p className="font-medium">{lead.assignee_nome ?? lead.sdr_nome ?? "—"}</p>
-          </div>
-          <div>
-            <span className="text-muted-foreground text-xs">Status</span>
-            <p>
-              <Badge variant="outline" className="text-xs">
-                {lead.status_nome ?? "Sem status"}
-              </Badge>
-            </p>
-          </div>
+        {/* Row 2: Tags */}
+        <TagManager leadId={leadId} tags={lead.tags || []} />
+
+        {/* Row 3: Criado por / Criado em */}
+        <div className="flex items-center gap-x-6 gap-y-1 text-sm flex-wrap">
           <div>
             <span className="text-muted-foreground text-xs">Criado por</span>
-            <p className="font-medium">{lead.creator_nome ?? "—"}</p>
+            <p className="font-medium text-sm">{lead.creator_nome ?? "—"}</p>
           </div>
           <div>
             <span className="text-muted-foreground text-xs">Criado em</span>
-            <p className="font-medium">
+            <p className="font-medium text-sm">
               {format(new Date(lead.created_at), "dd 'de' MMM, yyyy", { locale: ptBR })}
             </p>
           </div>
         </div>
 
-        {/* Tags */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {lead.tags?.map((t, i) => (
-            <Badge key={i} variant="secondary" className="text-[10px]">{t.tag}</Badge>
-          ))}
-          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 rounded-full" disabled title="Adicionar tag">
-            <Plus className="h-3 w-3" />
-          </Button>
-        </div>
-
-        {/* Stage progress bar */}
+        {/* Row 4: Stage progress bar */}
         {statuses && statuses.length > 0 && (
           <div className="flex items-center gap-1">
             {statuses.map((s) => {
@@ -215,13 +302,15 @@ export function LeadProfileView({ leadId, onBack }: Props) {
             })}
           </div>
         )}
+
+        {/* Row 5: Action buttons */}
+        <ActionButtons lead={lead} />
       </div>
 
       {/* Main grid: left (3) + right (1) */}
       <div className="flex-1 min-h-0 grid grid-cols-4 gap-0">
         {/* Left column */}
         <div className="col-span-3 overflow-y-auto border-r border-border p-4 space-y-2">
-          {/* Tarefas da Etapa */}
           <CollapsibleSection title="Tarefas da Etapa">
             <div className="text-sm text-muted-foreground py-4 text-center italic">
               Em breve — tarefas serão implementadas aqui.
@@ -230,7 +319,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Atividades (Reuniões) */}
           <CollapsibleSection
             title="Atividades"
             badge={reunioes?.length ? (
@@ -261,7 +349,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Qualificação */}
           <CollapsibleSection title="Qualificação">
             <div className="text-sm text-muted-foreground py-4 text-center italic">
               Em breve — qualificação será implementada aqui.
@@ -270,7 +357,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Linha do Tempo */}
           <CollapsibleSection title="Linha do Tempo" defaultOpen={false}>
             <div className="text-sm text-muted-foreground py-4 text-center italic">
               Em breve — eventos serão exibidos aqui.
@@ -280,7 +366,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
         {/* Right column */}
         <div className="col-span-1 overflow-y-auto p-4 space-y-2">
-          {/* Contato */}
           <CollapsibleSection title="Contato">
             <div className="space-y-3 pt-1">
               <InfoField label="Empresa" value={lead.empresa} />
@@ -306,7 +391,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Interesses */}
           <CollapsibleSection
             title="Interesses"
             badge={lead.interesses?.length ? (
@@ -336,7 +420,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Origem */}
           <CollapsibleSection title="Origem">
             <div className="space-y-3 pt-1">
               <InfoField label="Source" value={lead.source ?? lead.source_tag} />
@@ -346,7 +429,6 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
           <Separator />
 
-          {/* Perfil */}
           <CollapsibleSection title="Perfil">
             <div className="space-y-3 pt-1">
               <InfoField label="Faturamento" value={lead.faturamento} />

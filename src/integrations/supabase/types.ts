@@ -401,6 +401,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_lead_tag: {
+        Args: { p_lead_id: number; p_tag: string }
+        Returns: undefined
+      }
       auth_check_autenticacao: { Args: never; Returns: undefined }
       auth_check_permissao: {
         Args: { p_permissao: string; p_usuario_id: number }
@@ -441,6 +445,12 @@ export type Database = {
       delete_time: { Args: { p_id: number }; Returns: undefined }
       delete_usuario: { Args: { p_id: number }; Returns: undefined }
       delete_usuario_permissao: { Args: { p_id: number }; Returns: undefined }
+      get_all_tags: {
+        Args: never
+        Returns: {
+          tag: string
+        }[]
+      }
       get_all_usuarios: {
         Args: never
         Returns: {
@@ -1194,6 +1204,10 @@ export type Database = {
           photo_url: string
         }[]
       }
+      remove_lead_tag: {
+        Args: { p_lead_id: number; p_tag: string }
+        Returns: undefined
+      }
       reorder_lead_statuses: { Args: { p_ids: number[] }; Returns: undefined }
       reorder_reuniao_statuses: {
         Args: { p_ids: number[] }
@@ -1236,10 +1250,19 @@ export type Database = {
             }
             Returns: undefined
           }
-      update_lead_status_id: {
-        Args: { p_lead_id: number; p_status_id?: number }
+      update_lead_assignee: {
+        Args: { p_assignee_id: number; p_lead_id: number }
         Returns: undefined
       }
+      update_lead_status_id:
+        | {
+            Args: { p_lead_id: number; p_status_id?: number }
+            Returns: undefined
+          }
+        | {
+            Args: { p_lead_id: number; p_status_id?: number }
+            Returns: undefined
+          }
       update_sdr_reuniao:
         | {
             Args: {
