@@ -134,35 +134,48 @@ function TagManager({ leadId, tags }: { leadId: number; tags: { tag: string }[] 
 }
 
 /* Chevron step component */
-function ChevronSteps({ statuses, currentStatusId }: { statuses: { id: number; status: string; ordem: number }[]; currentStatusId: number | null }) {
-  const currentOrdem = statuses.find(s => s.id === currentStatusId)?.ordem ?? -1;
+function ChevronSteps({
+  etapas,
+  currentEtapaId,
+  onClickEtapa,
+}: {
+  etapas: { id: number; nome: string; ordem: number }[];
+  currentEtapaId: number | null;
+  onClickEtapa: (etapa: { id: number; nome: string }) => void;
+}) {
+  const currentOrdem = etapas.find(s => s.id === currentEtapaId)?.ordem ?? -1;
 
   return (
     <div className="flex items-stretch w-full">
-      {statuses.map((s, i) => {
-        const isActive = s.id === currentStatusId;
-        const isPast = currentStatusId != null && s.ordem < currentOrdem;
+      {etapas.map((s, i) => {
+        const isActive = s.id === currentEtapaId;
+        const isPast = currentEtapaId != null && s.ordem < currentOrdem;
         const isFirst = i === 0;
-        const isLast = i === statuses.length - 1;
+        const isLast = i === etapas.length - 1;
 
         let bg = "bg-muted text-muted-foreground";
         if (isActive) bg = "bg-primary text-primary-foreground";
         else if (isPast) bg = "bg-primary/30 text-primary-foreground/70";
 
+        const clipPath = isFirst
+          ? "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%)"
+          : isLast
+            ? "polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%)"
+            : "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)";
+
         return (
-          <div key={s.id} className="flex-1 relative flex items-center" style={{ minWidth: 0 }}>
+          <div
+            key={s.id}
+            className="flex-1 relative flex items-center cursor-pointer"
+            style={{ minWidth: 0, marginLeft: i === 0 ? 0 : -6 }}
+            onClick={() => onClickEtapa(s)}
+          >
             <div
-              className={`${bg} h-8 w-full flex items-center justify-center text-[10px] font-medium truncate px-3 transition-colors`}
-              style={{
-                clipPath: isFirst
-                  ? "polygon(0% 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%)"
-                  : isLast
-                    ? "polygon(10px 0%, 100% 0%, 100% 100%, 0% 100%, 10px 0%, 0% 50%, 10px 100%)"
-                    : "polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 100%, 10px 0%, 0% 50%, 10px 100%)",
-              }}
-              title={s.status}
+              className={`${bg} h-8 w-full flex items-center justify-center text-[10px] font-medium truncate px-4 transition-colors`}
+              style={{ clipPath }}
+              title={s.nome}
             >
-              {s.status}
+              {s.nome}
             </div>
           </div>
         );
