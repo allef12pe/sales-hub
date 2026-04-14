@@ -626,6 +626,14 @@ export type Database = {
           telefone: string
         }[]
       }
+      get_lead_etapas_closer: {
+        Args: never
+        Returns: {
+          id: number
+          nome: string
+          nutshell_id: number
+        }[]
+      }
       get_lead_statuses: {
         Args: never
         Returns: {
