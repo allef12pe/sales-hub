@@ -62,6 +62,22 @@ export function useLeadDetail(leadId: number | null) {
   });
 }
 
+export function useLeadIdByNumber(leadNumber: number | null) {
+  return useQuery({
+    queryKey: ["lead-id-by-number", leadNumber],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_id_by_number" as any, {
+        p_lead_number: leadNumber,
+      });
+      if (error) throw error;
+      const rows = data as unknown as { id: number }[];
+      if (!rows?.length) return null;
+      return rows[0].id;
+    },
+    enabled: !!leadNumber,
+  });
+}
+
 export function useLeadDetailByNumber(leadNumber: number | null) {
   return useQuery({
     queryKey: ["lead-detail-by-number", leadNumber],
