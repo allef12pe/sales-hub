@@ -362,9 +362,9 @@ function IconRail({
               onClick={onHomeClick}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                !isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive
-                  ? "bg-sidebar-accent text-sidebar-foreground"
-                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              !isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive && !isVendasActive
+                ? "bg-sidebar-accent text-sidebar-foreground"
+                : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <Home className="h-5 w-5" />
@@ -441,6 +441,23 @@ function IconRail({
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">Reunião Realizada</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("vendas")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                isVendasActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <DollarSign className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Vendas</TooltipContent>
         </Tooltip>
       </div>
 
