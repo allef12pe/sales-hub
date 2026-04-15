@@ -332,6 +332,7 @@ function IconRail({
   isReunioesActive,
   isLeadsActive,
   isReuniaoRealizadaActive,
+  isVendasActive,
 }: {
   activeSection: string | null;
   onSectionClick: (section: string) => void;
@@ -343,6 +344,7 @@ function IconRail({
   isReunioesActive: boolean;
   isLeadsActive: boolean;
   isReuniaoRealizadaActive: boolean;
+  isVendasActive: boolean;
 }) {
   return (
     <div className="w-14 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full shrink-0">
