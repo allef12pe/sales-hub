@@ -329,6 +329,9 @@ function IconRail({
   showDashboards,
   isComercialActive,
   isConfiguracoesActive,
+  isReunioesActive,
+  isLeadsActive,
+  isReuniaoRealizadaActive,
 }: {
   activeSection: string | null;
   onSectionClick: (section: string) => void;
@@ -337,6 +340,9 @@ function IconRail({
   showDashboards: boolean;
   isComercialActive: boolean;
   isConfiguracoesActive: boolean;
+  isReunioesActive: boolean;
+  isLeadsActive: boolean;
+  isReuniaoRealizadaActive: boolean;
 }) {
   return (
     <div className="w-14 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full shrink-0">
@@ -354,7 +360,7 @@ function IconRail({
               onClick={onHomeClick}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                !isComercialActive && !isConfiguracoesActive
+                !isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive
                   ? "bg-sidebar-accent text-sidebar-foreground"
                   : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
@@ -390,7 +396,9 @@ function IconRail({
               onClick={() => onSectionClick("reunioes")}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+                isReunioesActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <CalendarDays className="h-5 w-5" />
@@ -405,7 +413,9 @@ function IconRail({
               onClick={() => onSectionClick("leads")}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+                isLeadsActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <Users className="h-5 w-5" />
@@ -420,7 +430,9 @@ function IconRail({
               onClick={() => onSectionClick("reuniao-realizada")}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+                isReuniaoRealizadaActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <FileText className="h-5 w-5" />
@@ -543,6 +555,9 @@ export function AppSidebar() {
   const p = location.pathname;
   const isComercialActive = p.startsWith("/comercial");
   const isConfiguracoesActive = p.startsWith("/configuracoes");
+  const isReunioesActive = p.startsWith("/reunioes");
+  const isLeadsActive = p.startsWith("/leads");
+  const isReuniaoRealizadaActive = p.startsWith("/reuniao-realizada");
 
   const { canAdminister } = usePermissoes();
 
@@ -607,6 +622,9 @@ export function AppSidebar() {
           showDashboards={showDashboards}
           isComercialActive={isComercialActive}
           isConfiguracoesActive={isConfiguracoesActive}
+          isReunioesActive={isReunioesActive}
+          isLeadsActive={isLeadsActive}
+          isReuniaoRealizadaActive={isReuniaoRealizadaActive}
         />
         {showComercialSecondary && (
           <SecondaryPanel
