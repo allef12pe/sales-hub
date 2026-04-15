@@ -27,6 +27,7 @@ import Leads from "./pages/Leads";
 import ReuniaoRealizada from "./pages/ReuniaoRealizada";
 import ReuniaoRealizadaHistory from "./pages/ReuniaoRealizadaHistory";
 import ReuniaoRealizadaDetail from "./pages/ReuniaoRealizadaDetail";
+import ReuniaoRealizadaHistoryIndicacao from "./pages/ReuniaoRealizadaHistoryIndicacao";
 import Configuracoes from "./pages/Configuracoes";
 import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
 import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
@@ -90,6 +91,7 @@ const App = () => (
               <Route path="/reuniao-realizada" element={<ReuniaoRealizada />} />
               <Route path="/reuniao-realizada/history" element={<ReuniaoRealizadaHistory />} />
               <Route path="/reuniao-realizada/history/:id" element={<ReuniaoRealizadaDetail />} />
+              <Route path="/reuniao-realizada/history-indicacao" element={<ReuniaoRealizadaHistoryIndicacao />} />
               <Route path="/leads/:leadNumber" element={<Leads />} />
               <Route path="/leads" element={<Leads />} />
               <Route path="/configuracoes" element={<Configuracoes />}>

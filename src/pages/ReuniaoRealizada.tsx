@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -550,13 +551,24 @@ export default function ReuniaoRealizada() {
         {/* Header with history link */}
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-lg font-bold text-foreground">Reunião Realizada</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/reuniao-realizada/history")}
-            className="flex items-center gap-1.5 rounded-lg border border-input bg-secondary px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Clock className="h-3.5 w-3.5" /> Histórico
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 rounded-lg border border-input bg-secondary px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <Clock className="h-3.5 w-3.5" /> Histórico <ChevronDown className="h-3 w-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => navigate("/reuniao-realizada/history")}>
+                Histórico de RRs
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/reuniao-realizada/history-indicacao")}>
+                Histórico de Indicações
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <Accordion type="multiple" value={openSections} onValueChange={setOpenSections}>
