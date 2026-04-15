@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings, FileText } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings, FileText, DollarSign } from "lucide-react";
 import { usePermissoes } from "@/hooks/usePermissoes";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
