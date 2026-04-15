@@ -480,24 +480,9 @@ export default function ReuniaoRealizada() {
   // SDR search state
   const [sdrSearch, setSdrSearch] = useState("");
   const [sdrDropdownOpen, setSdrDropdownOpen] = useState(false);
-  const sdrInputRef = useRef<HTMLInputElement>(null);
-  const sdrDropdownRef = useRef<HTMLDivElement>(null);
 
   const filteredSdrs = sdrList.filter((s) => s.name.toLowerCase().includes(sdrSearch.toLowerCase()));
   const selectedSdr = sdrList.find((s) => s.id === formData.sdrId);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        sdrDropdownRef.current && !sdrDropdownRef.current.contains(e.target as Node) &&
-        sdrInputRef.current && !sdrInputRef.current.contains(e.target as Node)
-      ) {
-        setSdrDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
   const dateTimeDisplay = (() => {
     if (!formData.meetingDate) return "";
