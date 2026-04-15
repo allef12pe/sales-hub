@@ -545,6 +545,7 @@ function MobileNav({
           <LeafItem to="/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/leads" label="Leads" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/reuniao-realizada" label="Reunião Realizada" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/vendas" label="Vendas" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/configuracoes" label="Configurações" currentPath={currentPath} onNavigate={handleNav} />
         </nav>
         <div className="absolute bottom-4 left-0 right-0 px-2">
