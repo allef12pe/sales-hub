@@ -115,6 +115,10 @@ export default function ReuniaoRealizadaHistoryIndicacao() {
   return (
     <div className="flex-1 overflow-auto pb-12">
       <div className="mx-auto max-w-3xl px-4 pt-6">
+        <Link to="/reuniao-realizada" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </Link>
         <h1 className="mb-6 text-lg font-bold text-foreground">Histórico de Indicações</h1>
 
         {/* Search + Refresh */}
