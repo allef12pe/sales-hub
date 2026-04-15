@@ -93,8 +93,12 @@ export default function ReuniaoRealizadaHistory() {
   }, [user?.nutshellId]);
 
   useEffect(() => {
+    if (!user?.nutshellId) {
+      setIsLoading(false);
+      return;
+    }
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, user?.nutshellId]);
 
   const filtered = useMemo(() => {
     let data = entries;
