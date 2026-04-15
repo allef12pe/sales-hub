@@ -1,34 +1,94 @@
 
 
-# Plano: Completar a inclusao de nutshell_id em link_auth_user + AuthContext
+# Fase 1: Front-end do Formulario RR — Plano com dados corretos
 
-## Problema
-A funcao `link_auth_user` retorna `u.nutshell_id` no SELECT interno, mas a assinatura `RETURNS TABLE` ainda e `(id bigint, nome text, email text, funcao text, photo_url text)` — sem `nutshell_id`. O Postgres ignora a coluna extra. Alem disso, o `INSERT RETURNING` (usuario novo) nao inclui `nutshell_id`.
+## Resumo
+Copiar os componentes visuais do projeto "Formulario RR" para o Hub, adaptando imports e autenticacao. Nesta fase o submit envia ao webhook existente; hooks de dados (SDR list, produtos, etapas) ja funcionam pois usam as mesmas RPCs do Supabase.
 
-## Mudancas
+## Mapeamento de Auth (corrigido)
 
-### 1. Migracao SQL
-Recriar `link_auth_user` com a assinatura correta:
+| RR (CloserAuthContext) | Hub (AuthContext) | Tipo |
+|---|---|---|
+| `closer.id` | `user.analyticsId` | `number` |
+| `closer.name` | `user.name` | `string` |
+| `closer.email` | `user.email` | `string` |
+| `closer.avatarUrl` | `user.photoUrl` | `string` |
+| `closer.nutshellId` | `user.nutshellId` | `number` |
+| `isAuthorized` | sempre `true` (ProtectedRoute) | - |
+| `isLoading` | removido (ProtectedRoute ja trata) | - |
 
-```sql
-DROP FUNCTION IF EXISTS public.link_auth_user(uuid, text, text, text);
+## Arquivos a criar (7 novos)
 
-CREATE OR REPLACE FUNCTION public.link_auth_user(...)
-RETURNS TABLE(id bigint, nutshell_id bigint, nome text, email text, funcao text, photo_url text)
+### 1. Hooks (3 arquivos — copia direta)
+- **`src/hooks/useCloserForm.ts`** — copia integral (estado local do formulario, localStorage draft, validacao). Auto-contido.
+- **`src/hooks/useReferralForm.ts`** — copia integral (leads de indicacao, localStorage draft). Auto-contido.
+- **`src/hooks/useNutshellLookup.ts`** — copia integral (busca lead por numero via `analytics.leads_formulario`). Usa o mesmo `supabase` client.
+
+### 2. Componente (1 arquivo)
+- **`src/components/reuniao-realizada/LeadBlock.tsx`** — copia do RR, ajuste de import de `useReferralForm` para `@/hooks/useReferralForm`.
+
+### 3. Paginas (3 arquivos)
+
+**`src/pages/ReuniaoRealizada.tsx`** — adaptacao de `ReferralForm.tsx`:
+- Substituir `useCloserAuthContext()` por `useAuth()` do Hub
+- `closer.id` → `user?.analyticsId` (number)
+- `closer.nutshellId` → `user?.nutshellId` (number)
+- `closer.name` → `user?.name`, `closer.email` → `user?.email`
+- Remover bloco "Acesso Negado" e loading de auth (linhas 625-654)
+- Navegacao: `/history` → `/reuniao-realizada/history`
+- Submit permanece funcional (webhook POST ja existe)
+
+**`src/pages/ReuniaoRealizadaHistory.tsx`** — adaptacao de `HistoryRR.tsx`:
+- Substituir `useCloserAuthContext()` por `useAuth()`
+- `closer.nutshellId` → `user?.nutshellId`
+- Navegacao: `/history/:id` → `/reuniao-realizada/history/:id`
+- Exportar interface `RREntry` para uso no Detail
+
+**`src/pages/ReuniaoRealizadaDetail.tsx`** — adaptacao de `HistoryRRDetail.tsx`:
+- Substituir `useCloserAuthContext()` por `useAuth()`
+- `closer.nutshellId` → `user?.nutshellId`
+- Link de volta: `/history` → `/reuniao-realizada/history`
+- Importar `RREntry` de `ReuniaoRealizadaHistory`
+
+## Arquivos a editar (2 existentes)
+
+### `src/App.tsx`
+Adicionar 3 rotas dentro do bloco ProtectedRoute > AppLayout:
+```
+<Route path="/reuniao-realizada" element={<ReuniaoRealizada />} />
+<Route path="/reuniao-realizada/history" element={<ReuniaoRealizadaHistory />} />
+<Route path="/reuniao-realizada/history/:id" element={<ReuniaoRealizadaDetail />} />
 ```
 
-- O SELECT ja retorna `u.nutshell_id` (manter)
-- O INSERT RETURNING deve incluir `analytics.usuarios.nutshell_id`
+### `src/components/AppSidebar.tsx`
+- Importar `FileText` de lucide-react
+- Adicionar icone no IconRail entre "Leads" e o Separator inferior:
+```tsx
+<Tooltip>
+  <TooltipTrigger asChild>
+    <button onClick={() => onSectionClick("reuniao-realizada")} ...>
+      <FileText className="h-5 w-5" />
+    </button>
+  </TooltipTrigger>
+  <TooltipContent side="right">Reuniao Realizada</TooltipContent>
+</Tooltip>
+```
+- Adicionar handler em `handleSectionClick`:
+```tsx
+if (section === "reuniao-realizada") {
+  setActiveSection("reuniao-realizada");
+  navigate("/reuniao-realizada");
+}
+```
+- Adicionar no MobileNav:
+```tsx
+<LeafItem to="/reuniao-realizada" label="Reuniao Realizada" ... />
+```
 
-### 2. `src/contexts/AuthContext.tsx`
-- Adicionar `nutshellId?: number` a interface `User`
-- No `linkAndBuildUser`, mapear `row.nutshell_id`:
-  ```ts
-  nutshellId: row.nutshell_id ? Number(row.nutshell_id) : undefined
-  ```
+## O que NAO sera alterado
+- Nenhum arquivo existente sofre alteracao estrutural
+- Apenas `App.tsx` (3 rotas) e `AppSidebar.tsx` (1 icone + 1 handler) recebem edicoes pontuais
+- Todos os componentes UI do Hub permanecem intactos
 
-| Arquivo | Acao |
-|---|---|
-| Nova migracao SQL | DROP + CREATE de `link_auth_user` com `nutshell_id` no RETURNS TABLE e no INSERT RETURNING |
-| `src/contexts/AuthContext.tsx` | Adicionar `nutshellId` a interface User e mapear do resultado da RPC |
+## Total: 7 arquivos novos + 2 edicoes pontuais
 
