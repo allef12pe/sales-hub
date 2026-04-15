@@ -577,6 +577,7 @@ export function AppSidebar() {
   const isReunioesActive = p.startsWith("/reunioes");
   const isLeadsActive = p.startsWith("/leads");
   const isReuniaoRealizadaActive = p.startsWith("/reuniao-realizada");
+  const isVendasActive = p.startsWith("/vendas");
 
   const { canAdminister } = usePermissoes();
 
