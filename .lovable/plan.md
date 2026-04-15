@@ -1,30 +1,44 @@
 
 
-# Correção: Loading infinito no Histórico de RR
+# Correção: Estado ativo dos ícones na Sidebar
 
 ## Problema
-Na página `/reuniao-realizada/history`, quando `user?.nutshellId` é `undefined` ou `null`, a função `fetchData` retorna sem nunca setar `isLoading = false`, causando o loading infinito.
+Os botões de **Reuniões**, **Leads** e **Reunião Realizada** no Icon Rail nunca mostram estado ativo porque o `className` deles está hardcoded como inativo — diferente de Home, Comercial e Configurações que verificam `isComercialActive`/`isConfiguracoesActive`.
 
 ## Solução
 
-### `src/pages/ReuniaoRealizadaHistory.tsx`
-- Alterar o `useEffect` para verificar se `nutshellId` existe antes de chamar `fetchData`, e caso não exista, setar `isLoading = false` imediatamente (mesmo padrão usado na página de Indicações)
-- Mudança no `useEffect` (linhas 95-97):
+### `src/components/AppSidebar.tsx`
+
+**1. Passar flags de rota ativa ao `IconRail`** (já existem `isComercialActive` e `isConfiguracoesActive`; adicionar 3 novas):
 
 ```ts
-useEffect(() => {
-  if (!user?.nutshellId) {
-    setIsLoading(false);
-    return;
-  }
-  fetchData();
-}, [fetchData, user?.nutshellId]);
+const isReunioesActive = p.startsWith("/reunioes");
+const isLeadsActive = p.startsWith("/leads");
+const isReuniaoRealizadaActive = p.startsWith("/reuniao-realizada");
 ```
 
-Isso garante que quando não há `nutshellId` (ou quando a RPC retorna 0 registros), a página renderiza normalmente mostrando o estado vazio ("Nenhum resultado encontrado") em vez de ficar no skeleton infinito.
+**2. Atualizar a prop interface do `IconRail`** para receber essas 3 flags.
 
-## Paginação
-Ambas as páginas (history e history-indicacao) já possuem paginação completa com seletor de itens por página e navegação. Nenhuma alteração necessária.
+**3. Usar as flags no className** dos 3 botões (linhas ~387-431), trocando o `"text-muted-foreground hover:..."` fixo pelo mesmo padrão condicional usado em Home/Comercial:
 
-## Total: 1 edição pontual (3 linhas)
+```tsx
+// Reuniões
+className={cn(
+  "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+  isReunioesActive
+    ? "bg-sidebar-accent text-sidebar-foreground"
+    : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+)}
+
+// Leads (mesma lógica com isLeadsActive)
+// Reunião Realizada (mesma lógica com isReuniaoRealizadaActive)
+```
+
+**4. Corrigir a lógica do Home** — atualmente Home fica ativa quando nenhum dos outros está ativo (`!isComercialActive && !isConfiguracoesActive`). Precisa incluir as 3 novas flags na negação:
+
+```tsx
+!isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive
+```
+
+## Total: 1 arquivo editado, ~15 linhas alteradas
 
