@@ -480,24 +480,9 @@ export default function ReuniaoRealizada() {
   // SDR search state
   const [sdrSearch, setSdrSearch] = useState("");
   const [sdrDropdownOpen, setSdrDropdownOpen] = useState(false);
-  const sdrInputRef = useRef<HTMLInputElement>(null);
-  const sdrDropdownRef = useRef<HTMLDivElement>(null);
 
   const filteredSdrs = sdrList.filter((s) => s.name.toLowerCase().includes(sdrSearch.toLowerCase()));
   const selectedSdr = sdrList.find((s) => s.id === formData.sdrId);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        sdrDropdownRef.current && !sdrDropdownRef.current.contains(e.target as Node) &&
-        sdrInputRef.current && !sdrInputRef.current.contains(e.target as Node)
-      ) {
-        setSdrDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
   const dateTimeDisplay = (() => {
     if (!formData.meetingDate) return "";
@@ -638,36 +623,44 @@ export default function ReuniaoRealizada() {
                   <SectionLabel>Closer Responsável *</SectionLabel>
                   <input className={`${fieldClass} opacity-60 cursor-not-allowed`} value={formData.closerName} readOnly disabled />
                 </div>
-                <div className="relative">
+                <div>
                   <SectionLabel>SDR que Agendou *</SectionLabel>
-                  <input
-                    ref={sdrInputRef}
-                    className={fieldClass}
-                    placeholder={isLoadingSdrList ? "Carregando SDRs..." : "Buscar SDR..."}
-                    disabled={isLoadingSdrList}
-                    value={sdrDropdownOpen ? sdrSearch : selectedSdr?.name || sdrSearch}
-                    onChange={(e) => { setSdrSearch(e.target.value); setSdrDropdownOpen(true); if (!e.target.value) updateField("sdrId", ""); }}
-                    onFocus={() => { setSdrDropdownOpen(true); setSdrSearch(""); }}
-                  />
-                  {sdrDropdownOpen && filteredSdrs.length > 0 && (
-                    <div ref={sdrDropdownRef} className="absolute z-50 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-border bg-card shadow-lg">
-                      {filteredSdrs.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          className={cn("w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-accent", formData.sdrId === s.id && "bg-accent font-medium")}
-                          onClick={() => { updateField("sdrId", s.id); setSdrSearch(s.name); setSdrDropdownOpen(false); }}
-                        >
-                          {s.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {sdrDropdownOpen && !isLoadingSdrList && filteredSdrs.length === 0 && sdrSearch && (
-                    <div ref={sdrDropdownRef} className="absolute z-50 mt-1 w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-lg">
-                      Nenhum SDR encontrado
-                    </div>
-                  )}
+                  <Popover open={sdrDropdownOpen} onOpenChange={setSdrDropdownOpen}>
+                    <PopoverTrigger asChild>
+                      <button type="button" className={cn(fieldClass, "flex items-center justify-between text-left", !selectedSdr && "text-muted-foreground")} disabled={isLoadingSdrList}>
+                        <span className="truncate">{isLoadingSdrList ? "Carregando SDRs..." : selectedSdr?.name || "Buscar SDR..."}</span>
+                        <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" sideOffset={4}>
+                      <div className="p-2 border-b border-border">
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <input
+                            className="h-9 w-full rounded-md bg-secondary pl-8 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                            placeholder="Buscar SDR..."
+                            value={sdrSearch}
+                            onChange={(e) => setSdrSearch(e.target.value)}
+                            autoFocus
+                          />
+                        </div>
+                      </div>
+                      <div className="max-h-72 overflow-auto p-1">
+                        {filteredSdrs.length > 0 ? filteredSdrs.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            className={cn("w-full px-3 py-2 text-left text-sm rounded-md transition-colors hover:bg-accent", formData.sdrId === s.id && "bg-accent font-medium")}
+                            onClick={() => { updateField("sdrId", s.id); setSdrSearch(""); setSdrDropdownOpen(false); }}
+                          >
+                            {s.name}
+                          </button>
+                        )) : (
+                          <div className="px-3 py-4 text-sm text-muted-foreground text-center">Nenhum SDR encontrado</div>
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                   <FieldError msg={closerErrors.sdrId} />
                 </div>
                 <div className="sm:col-span-2">
@@ -951,34 +944,93 @@ export default function ReuniaoRealizada() {
                               </button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="end" side="bottom" sideOffset={8} collisionPadding={16} avoidCollisions>
-                              <Calendar
-                                mode="single"
-                                selected={(() => {
+                              {(() => {
+                                const returnSelectedDate = (() => {
                                   if (!formData.returnDate || formData.returnDate.length < 10) return undefined;
                                   const [d, m, y] = formData.returnDate.slice(0, 10).split("/").map(Number);
                                   const dt = new Date(y, m - 1, d);
                                   return isNaN(dt.getTime()) ? undefined : dt;
-                                })()}
-                                onSelect={(d) => {
-                                  if (!d) return;
-                                  const dd = String(d.getDate()).padStart(2, "0");
-                                  const mm = String(d.getMonth() + 1).padStart(2, "0");
-                                  const yyyy = d.getFullYear();
-                                  const currentTime = formData.returnDate.length >= 16 ? formData.returnDate.slice(11, 16) : "10:00";
-                                  updateField("returnDate", `${dd}/${mm}/${yyyy} ${currentTime}`);
-                                }}
-                                disabled={(date) => {
-                                  if (formData.meetingDate) {
-                                    const meetDate = new Date(formData.meetingDate);
-                                    meetDate.setHours(0, 0, 0, 0);
-                                    if (date < meetDate) return true;
-                                  }
-                                  return false;
-                                }}
-                                locale={ptBR}
-                                initialFocus
-                                className={cn("p-3 pointer-events-auto")}
-                              />
+                                })();
+                                const returnHour = formData.returnDate && formData.returnDate.length >= 13 ? parseInt(formData.returnDate.slice(11, 13), 10) : -1;
+                                const returnMinute = formData.returnDate && formData.returnDate.length >= 16 ? parseInt(formData.returnDate.slice(14, 16), 10) : -1;
+                                return (
+                                  <div className="flex">
+                                    <Calendar
+                                      mode="single"
+                                      selected={returnSelectedDate}
+                                      onSelect={(d) => {
+                                        if (!d) return;
+                                        const dd = String(d.getDate()).padStart(2, "0");
+                                        const mm = String(d.getMonth() + 1).padStart(2, "0");
+                                        const yyyy = d.getFullYear();
+                                        const currentTime = formData.returnDate.length >= 16 ? formData.returnDate.slice(11, 16) : "10:00";
+                                        updateField("returnDate", `${dd}/${mm}/${yyyy} ${currentTime}`);
+                                      }}
+                                      disabled={(date) => {
+                                        if (formData.meetingDate) {
+                                          const meetDate = new Date(formData.meetingDate);
+                                          meetDate.setHours(0, 0, 0, 0);
+                                          if (date < meetDate) return true;
+                                        }
+                                        return false;
+                                      }}
+                                      locale={ptBR}
+                                      initialFocus
+                                      className={cn("p-3 pointer-events-auto")}
+                                    />
+                                    <div className="flex border-l border-border">
+                                      <div className="flex flex-col">
+                                        <div className="px-3 py-2 text-xs font-semibold text-muted-foreground text-center border-b border-border">HR</div>
+                                        <div className="h-[280px] overflow-auto px-1 py-1 scrollbar-thin">
+                                          {hours.map((h) => (
+                                            <button key={h} type="button" onClick={() => {
+                                              if (!formData.returnDate || formData.returnDate.length < 10) {
+                                                const today = new Date();
+                                                const dd = String(today.getDate()).padStart(2, "0");
+                                                const mm = String(today.getMonth() + 1).padStart(2, "0");
+                                                const yyyy = today.getFullYear();
+                                                updateField("returnDate", `${dd}/${mm}/${yyyy} ${String(h).padStart(2, "0")}:${returnMinute >= 0 ? String(returnMinute).padStart(2, "0") : "00"}`);
+                                              } else {
+                                                const datePart = formData.returnDate.slice(0, 10);
+                                                const min = returnMinute >= 0 ? String(returnMinute).padStart(2, "0") : "00";
+                                                updateField("returnDate", `${datePart} ${String(h).padStart(2, "0")}:${min}`);
+                                              }
+                                            }}
+                                              className={cn("flex h-9 w-12 items-center justify-center rounded-lg text-sm transition-colors", returnHour === h ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:bg-accent")}
+                                            >
+                                              {String(h).padStart(2, "0")}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                      <div className="flex flex-col border-l border-border">
+                                        <div className="px-3 py-2 text-xs font-semibold text-muted-foreground text-center border-b border-border">MIN</div>
+                                        <div className="h-[280px] overflow-auto px-1 py-1 scrollbar-thin">
+                                          {minuteOptions.map((m) => (
+                                            <button key={m} type="button" onClick={() => {
+                                              if (!formData.returnDate || formData.returnDate.length < 10) {
+                                                const today = new Date();
+                                                const dd = String(today.getDate()).padStart(2, "0");
+                                                const mm2 = String(today.getMonth() + 1).padStart(2, "0");
+                                                const yyyy = today.getFullYear();
+                                                updateField("returnDate", `${dd}/${mm2}/${yyyy} ${returnHour >= 0 ? String(returnHour).padStart(2, "0") : "10"}:${String(m).padStart(2, "0")}`);
+                                              } else {
+                                                const datePart = formData.returnDate.slice(0, 10);
+                                                const hr = returnHour >= 0 ? String(returnHour).padStart(2, "0") : "10";
+                                                updateField("returnDate", `${datePart} ${hr}:${String(m).padStart(2, "0")}`);
+                                              }
+                                            }}
+                                              className={cn("flex h-9 w-12 items-center justify-center rounded-lg text-sm transition-colors", returnMinute === m ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:bg-accent")}
+                                            >
+                                              {String(m).padStart(2, "0")}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </PopoverContent>
                           </Popover>
                         </div>
