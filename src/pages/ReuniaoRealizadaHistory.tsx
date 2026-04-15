@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
@@ -156,6 +157,10 @@ export default function ReuniaoRealizadaHistory() {
   return (
     <div className="flex-1 overflow-auto pb-12">
       <div className="mx-auto max-w-3xl px-4 pt-6">
+        <Link to="/reuniao-realizada" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </Link>
         {/* Filters */}
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="relative">
