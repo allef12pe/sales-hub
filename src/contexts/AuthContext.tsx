@@ -65,6 +65,7 @@ async function linkAndBuildUser(supabaseUser: SupabaseUser): Promise<User> {
     roles: row.funcao ? [row.funcao.toUpperCase()] : [],
     photoUrl: row.photo_url ?? undefined,
     analyticsId: row.id ? Number(row.id) : undefined,
+    nutshellId: row.nutshell_id ? Number(row.nutshell_id) : undefined,
   };
 }
 
