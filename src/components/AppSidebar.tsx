@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings, FileText } from "lucide-react";
 import { usePermissoes } from "@/hooks/usePermissoes";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
@@ -413,6 +413,21 @@ function IconRail({
           </TooltipTrigger>
           <TooltipContent side="right">Leads</TooltipContent>
         </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("reuniao-realizada")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <FileText className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Reunião Realizada</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Footer */}
@@ -498,6 +513,7 @@ function MobileNav({
           <Separator className="my-2" />
           <LeafItem to="/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/leads" label="Leads" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/reuniao-realizada" label="Reunião Realizada" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/configuracoes" label="Configurações" currentPath={currentPath} onNavigate={handleNav} />
         </nav>
         <div className="absolute bottom-4 left-0 right-0 px-2">
@@ -552,6 +568,9 @@ export function AppSidebar() {
     if (section === "reunioes") {
       setActiveSection("reunioes");
       navigate("/reunioes");
+    } else if (section === "reuniao-realizada") {
+      setActiveSection("reuniao-realizada");
+      navigate("/reuniao-realizada");
     } else if (section === "leads") {
       setActiveSection("leads");
       navigate("/leads");
