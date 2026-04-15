@@ -1,32 +1,30 @@
 
 
-# Plano: Página de Histórico de Indicações + Dropdown no botão de histórico
+# Correção: Loading infinito no Histórico de RR
 
-## Resumo
-Criar a página `/reuniao-realizada/history-indicacao` adaptada do projeto RR e transformar o botão "Histórico" em um dropdown com duas opções.
+## Problema
+Na página `/reuniao-realizada/history`, quando `user?.nutshellId` é `undefined` ou `null`, a função `fetchData` retorna sem nunca setar `isLoading = false`, causando o loading infinito.
 
-## Arquivos a criar (1)
+## Solução
 
-### `src/pages/ReuniaoRealizadaHistoryIndicacao.tsx`
-- Copia de `HistoryIndicacao.tsx` do projeto RR
-- Substituir `useCloserAuthContext()` por `useAuth()` do Hub
-- `sdr.nutshellId` → `user?.nutshellId`
-- Remover wrapper `min-h-screen` (já dentro do AppLayout)
-- Usar mesma estrutura flex-1 overflow-auto das outras páginas
-- RPC `get_referral_history_by_closer` permanece inalterada (já existe no DB)
+### `src/pages/ReuniaoRealizadaHistory.tsx`
+- Alterar o `useEffect` para verificar se `nutshellId` existe antes de chamar `fetchData`, e caso não exista, setar `isLoading = false` imediatamente (mesmo padrão usado na página de Indicações)
+- Mudança no `useEffect` (linhas 95-97):
 
-## Arquivos a editar (2)
+```ts
+useEffect(() => {
+  if (!user?.nutshellId) {
+    setIsLoading(false);
+    return;
+  }
+  fetchData();
+}, [fetchData, user?.nutshellId]);
+```
 
-### `src/App.tsx`
-- Importar `ReuniaoRealizadaHistoryIndicacao`
-- Adicionar rota: `<Route path="/reuniao-realizada/history-indicacao" element={<ReuniaoRealizadaHistoryIndicacao />} />`
+Isso garante que quando não há `nutshellId` (ou quando a RPC retorna 0 registros), a página renderiza normalmente mostrando o estado vazio ("Nenhum resultado encontrado") em vez de ficar no skeleton infinito.
 
-### `src/pages/ReuniaoRealizada.tsx` (linhas 553-559)
-- Substituir o `<button>` simples por um `DropdownMenu` (shadcn) com duas opções:
-  - "Histórico de RRs" → navega para `/reuniao-realizada/history`
-  - "Histórico de Indicações" → navega para `/reuniao-realizada/history-indicacao`
-- Importar `DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem` de `@/components/ui/dropdown-menu`
-- Manter o mesmo estilo visual do botão atual como trigger
+## Paginação
+Ambas as páginas (history e history-indicacao) já possuem paginação completa com seletor de itens por página e navegação. Nenhuma alteração necessária.
 
-## Total: 1 arquivo novo + 2 edições pontuais
+## Total: 1 edição pontual (3 linhas)
 
