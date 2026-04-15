@@ -9,6 +9,7 @@ export interface User {
   roles: string[];
   photoUrl?: string;
   analyticsId?: number;
+  nutshellId?: number;
 }
 
 interface AuthContextType {

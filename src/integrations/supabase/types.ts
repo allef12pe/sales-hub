@@ -1256,6 +1256,7 @@ export type Database = {
           funcao: string
           id: number
           nome: string
+          nutshell_id: number
           photo_url: string
         }[]
       }
