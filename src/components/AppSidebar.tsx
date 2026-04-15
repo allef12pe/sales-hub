@@ -645,6 +645,7 @@ export function AppSidebar() {
           isReunioesActive={isReunioesActive}
           isLeadsActive={isLeadsActive}
           isReuniaoRealizadaActive={isReuniaoRealizadaActive}
+          isVendasActive={isVendasActive}
         />
         {showComercialSecondary && (
           <SecondaryPanel
