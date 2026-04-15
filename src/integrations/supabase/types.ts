@@ -935,7 +935,7 @@ export type Database = {
         Returns: {
           id: number
           nome: string
-          nutshell_id: number
+          valor_base: number
         }[]
       }
       get_referral_history_by_closer: {
@@ -1185,6 +1185,76 @@ export type Database = {
           photo_url: string
         }[]
       }
+      get_wons_kanban: {
+        Args: {
+          p_filters?: Json
+          p_is_null_status?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_segmento_id?: number
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          closer_id: number
+          closer_nome: string
+          data_won: string
+          id: number
+          lead_empresa: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          produto_nome: string
+          sdr_id: number
+          sdr_nome: string
+          status_id: number
+          status_nome: string
+          total_count: number
+          valor: number
+        }[]
+      }
+      get_wons_list: {
+        Args: {
+          p_filters?: Json
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_segmento_id?: number
+          p_status_id?: number
+          p_usuario_id: number
+        }
+        Returns: {
+          cashback: number
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          data_won: string
+          id: number
+          lead_empresa: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          produto_id: number
+          produto_nome: string
+          sdr_id: number
+          sdr_nome: string
+          status_id: number
+          status_nome: string
+          total_count: number
+          valor: number
+        }[]
+      }
+      get_wons_statuses: {
+        Args: never
+        Returns: {
+          id: number
+          label: string
+          ordem: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1244,6 +1314,16 @@ export type Database = {
             }
             Returns: undefined
           }
+      insert_won_novo: {
+        Args: {
+          p_lead_id: number
+          p_lead_number: number
+          p_pagamentos: Json
+          p_produto_id: number
+          p_valor: number
+        }
+        Returns: number
+      }
       link_auth_user: {
         Args: {
           p_auth_id: string

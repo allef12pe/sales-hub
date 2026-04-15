@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings, FileText } from "lucide-react";
+import { Home, BarChart3, LogOut, User, ChevronDown, Menu, X, PanelLeftClose, PanelLeft, Check, CalendarDays, Users, Settings, FileText, DollarSign } from "lucide-react";
 import { usePermissoes } from "@/hooks/usePermissoes";
 
 type PanelMode = "expanded" | "collapsed" | "hover";
@@ -332,6 +332,7 @@ function IconRail({
   isReunioesActive,
   isLeadsActive,
   isReuniaoRealizadaActive,
+  isVendasActive,
 }: {
   activeSection: string | null;
   onSectionClick: (section: string) => void;
@@ -343,6 +344,7 @@ function IconRail({
   isReunioesActive: boolean;
   isLeadsActive: boolean;
   isReuniaoRealizadaActive: boolean;
+  isVendasActive: boolean;
 }) {
   return (
     <div className="w-14 bg-sidebar border-r border-sidebar-border flex flex-col items-center py-3 h-full shrink-0">
@@ -360,9 +362,9 @@ function IconRail({
               onClick={onHomeClick}
               className={cn(
                 "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-                !isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive
-                  ? "bg-sidebar-accent text-sidebar-foreground"
-                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              !isComercialActive && !isConfiguracoesActive && !isReunioesActive && !isLeadsActive && !isReuniaoRealizadaActive && !isVendasActive
+                ? "bg-sidebar-accent text-sidebar-foreground"
+                : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <Home className="h-5 w-5" />
@@ -439,6 +441,23 @@ function IconRail({
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">Reunião Realizada</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onSectionClick("vendas")}
+              className={cn(
+                "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
+                isVendasActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
+              )}
+            >
+              <DollarSign className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Vendas</TooltipContent>
         </Tooltip>
       </div>
 
@@ -526,6 +545,7 @@ function MobileNav({
           <LeafItem to="/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/leads" label="Leads" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/reuniao-realizada" label="Reunião Realizada" currentPath={currentPath} onNavigate={handleNav} />
+          <LeafItem to="/vendas" label="Vendas" currentPath={currentPath} onNavigate={handleNav} />
           <LeafItem to="/configuracoes" label="Configurações" currentPath={currentPath} onNavigate={handleNav} />
         </nav>
         <div className="absolute bottom-4 left-0 right-0 px-2">
@@ -558,6 +578,7 @@ export function AppSidebar() {
   const isReunioesActive = p.startsWith("/reunioes");
   const isLeadsActive = p.startsWith("/leads");
   const isReuniaoRealizadaActive = p.startsWith("/reuniao-realizada");
+  const isVendasActive = p.startsWith("/vendas");
 
   const { canAdminister } = usePermissoes();
 
@@ -589,6 +610,9 @@ export function AppSidebar() {
     } else if (section === "leads") {
       setActiveSection("leads");
       navigate("/leads");
+    } else if (section === "vendas") {
+      setActiveSection("vendas");
+      navigate("/vendas");
     } else if (section === "configuracoes") {
       setActiveSection("configuracoes");
       navigate("/configuracoes/perfil");
@@ -625,6 +649,7 @@ export function AppSidebar() {
           isReunioesActive={isReunioesActive}
           isLeadsActive={isLeadsActive}
           isReuniaoRealizadaActive={isReuniaoRealizadaActive}
+          isVendasActive={isVendasActive}
         />
         {showComercialSecondary && (
           <SecondaryPanel

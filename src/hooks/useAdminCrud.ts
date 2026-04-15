@@ -17,6 +17,36 @@ export function useLeadStatuses() {
   });
 }
 
+// Won statuses
+export interface WonStatus { id: number; label: string; ordem: number; }
+
+export function useWonStatuses() {
+  return useQuery({
+    queryKey: ["won-statuses"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_wons_statuses" as any);
+      if (error) throw error;
+      return (data as unknown as WonStatus[]) ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Produtos
+export interface Produto { id: number; nome: string; valor_base: number | null; }
+
+export function useProdutos() {
+  return useQuery({
+    queryKey: ["produtos-ativos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_produtos_ativos" as any);
+      if (error) throw error;
+      return (data as unknown as Produto[]) ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 // Reuniao statuses (uses id, not chave)
 export interface ReuniaoStatus { id: number; label: string; ordem: number; }
 
