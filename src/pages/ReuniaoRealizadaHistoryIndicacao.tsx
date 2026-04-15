@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import {
   Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
-  Clock, Inbox, Building2, User, Phone, MessageSquare, RefreshCw,
+  Clock, Inbox, Building2, User, Phone, MessageSquare, RefreshCw, ArrowLeft,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
