@@ -24,6 +24,9 @@ import CloserIndividual from "./pages/CloserIndividual";
 import SdrIndividualDetail from "./pages/SdrIndividualDetail";
 import Reunioes from "./pages/Reunioes";
 import Leads from "./pages/Leads";
+import ReuniaoRealizada from "./pages/ReuniaoRealizada";
+import ReuniaoRealizadaHistory from "./pages/ReuniaoRealizadaHistory";
+import ReuniaoRealizadaDetail from "./pages/ReuniaoRealizadaDetail";
 import Configuracoes from "./pages/Configuracoes";
 import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
 import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
@@ -84,6 +87,9 @@ const App = () => (
               <Route path="/comercial/closer/gerencial/weekly" element={<CloserDaily />} />
               <Route path="/comercial/closer/individual" element={<CloserIndividual />} />
               <Route path="/reunioes" element={<Reunioes />} />
+              <Route path="/reuniao-realizada" element={<ReuniaoRealizada />} />
+              <Route path="/reuniao-realizada/history" element={<ReuniaoRealizadaHistory />} />
+              <Route path="/reuniao-realizada/history/:id" element={<ReuniaoRealizadaDetail />} />
               <Route path="/leads/:leadNumber" element={<Leads />} />
               <Route path="/leads" element={<Leads />} />
               <Route path="/configuracoes" element={<Configuracoes />}>
