@@ -609,6 +609,9 @@ export function AppSidebar() {
     } else if (section === "leads") {
       setActiveSection("leads");
       navigate("/leads");
+    } else if (section === "vendas") {
+      setActiveSection("vendas");
+      navigate("/vendas");
     } else if (section === "configuracoes") {
       setActiveSection("configuracoes");
       navigate("/configuracoes/perfil");
