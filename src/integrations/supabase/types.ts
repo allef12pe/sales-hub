@@ -1569,6 +1569,10 @@ export type Database = {
         }
         Returns: number
       }
+      upsert_status_formulario: {
+        Args: { p_campos: Json; p_entidade_tipo: string; p_status_id: number }
+        Returns: undefined
+      }
       upsert_time: {
         Args: { p_id?: number; p_nome?: string; p_nutshell_id?: number }
         Returns: number
