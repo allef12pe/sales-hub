@@ -23,6 +23,8 @@ import CriarReuniaoModal from "@/components/reunioes/CriarReuniaoModal";
 import type { PaginatedReuniao } from "@/hooks/useReunioesPaginated";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLeadEtapas } from "@/hooks/useLeadEtapas";
+import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -339,7 +341,16 @@ export function LeadProfileView({ leadId, onBack }: Props) {
             <span className="text-xs text-muted-foreground">Status:</span>
             <Select
               value={lead.status_id?.toString() ?? ""}
-              onValueChange={(v) => updateStatus.mutate(Number(v))}
+              onValueChange={async (v) => {
+                const nextStatusId = Number(v);
+                const campos = await getRequiredStatusFields("lead", leadId, nextStatusId);
+                const missing = getMissingRequiredFields(campos);
+                if (missing.length > 0) {
+                  toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+                  return;
+                }
+                updateStatus.mutate(nextStatusId);
+              }}
             >
               <SelectTrigger className="h-8 w-36 text-xs">
                 <SelectValue placeholder="Sem status" />
