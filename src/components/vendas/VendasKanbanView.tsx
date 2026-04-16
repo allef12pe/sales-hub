@@ -13,8 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 import type { PaginatedWon } from "@/hooks/useWonsPaginated";
 import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useUpdateWonStatus } from "@/hooks/useWonDetail";
 import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
 
 interface Props {
@@ -27,7 +27,6 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useWonStatuses();
   const [activeCard, setActiveCard] = useState<KanbanWon | null>(null);
   const queryClient = useQueryClient();
-  const updateStatus = useUpdateWonStatus(activeCard?.id ?? 0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -59,8 +58,14 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
         return;
       }
 
-      await updateStatus.mutateAsync(targetStatusId);
+      const { error } = await supabase.rpc("update_won_status" as any, {
+        p_won_id: venda.id,
+        p_status_id: targetStatusId,
+      });
+      if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["wons-kanban"] });
+      queryClient.invalidateQueries({ queryKey: ["wons-paginated"] });
+      queryClient.invalidateQueries({ queryKey: ["won-detail", venda.id] });
       toast.success("Status atualizado");
     } catch {
       toast.error("Erro ao atualizar status");
