@@ -1,102 +1,114 @@
 
 
-# Módulo Vendas — Nova seção na sidebar + página completa
+# Venda View — Página de detalhes completa (estilo Lead Profile)
 
 ## Resumo
-Criar o módulo "Vendas" com uma página inspirada na de Reuniões, usando dados de `wons_novo`, `wons_status`, `wons_pagamento`, `leads_formulario`, `usuarios` e `produto`. Inclui listagem cards/kanban, filtros dinâmicos, tabs por status, e formulário "Nova Venda" com suporte a múltiplas formas de pagamento.
+Substituir o modal simples `VendaDetailModal` por uma view completa inline (como `LeadProfileView`) que abre ao clicar no card. A rota `/vendas/:vendaId` exibirá o perfil detalhado da venda com header, tabs, seções retráteis e edição inline.
 
-## Banco de Dados (4 migrações)
+## Banco de Dados
 
-### 1. RPCs `get_wons_list` e `get_wons_kanban`
-Criar duas RPCs SECURITY DEFINER no schema `public`, seguindo o padrão exato de `get_reunioes_list` e `get_reunioes_kanban`, mas consultando:
-- `analytics.wons_novo w` (em vez de `reuniao_novo r`)
-- `analytics.wons_status ws` (em vez de `reuniao_status`)
-- `analytics.leads_formulario lf` (JOIN em `w.lead_id`)
-- `analytics.usuarios` para closer e sdr
-- `analytics.produto p ON p.id = w.produto_id`
-- Retorno: `id, lead_id, lead_number, lead_nome, lead_empresa, closer_id, closer_nome, sdr_id, sdr_nome, data_won, status_id, status_nome, produto_nome, valor, cashback, total_count`
-- Usa `build_dynamic_where('won', ...)` para filtros dinâmicos
-- `WHERE w.deletado IS NOT TRUE`
+### 1. Migração: adicionar colunas e RPC de detalhe
 
-### 2. RPC `get_wons_statuses`
-Igual a `get_reuniao_statuses` mas consultando `analytics.wons_status`:
-```sql
-RETURN QUERY SELECT ws.id, ws.nome::text AS label, ws.ordem 
-FROM analytics.wons_status ws WHERE ws.deletado IS NOT TRUE AND ws.ativo = true ORDER BY ws.ordem;
-```
+**Adicionar coluna em `wons_novo`:**
+- `fechou_na_chamada boolean NOT NULL DEFAULT false`
 
-### 3. RPC `insert_won_novo`
-Nova RPC para inserir venda + pagamentos:
-- Parâmetros: `p_lead_id bigint, p_lead_number bigint, p_produto_id bigint, p_valor numeric, p_pagamentos jsonb` (array de `{forma_pagamento, valor, parcelas, sinal, link_gerado}`)
-- Insere em `wons_novo`, obtém `won_id`
-- Loop nos pagamentos e insere cada um em `wons_pagamento`
-- Retorna `won_id`
+**Nova RPC `get_won_detail(p_won_id bigint)`** — SECURITY DEFINER, retorna dados completos:
+- `wons_novo` (valor, cashback, data_won, status_id, closer_id, sdr_id, creator_id, created_at, fechou_na_chamada)
+- JOIN `leads_formulario` (nome, empresa, lead_number)
+- JOIN `usuarios` para closer_nome, sdr_nome, creator_nome
+- JOIN `wons_status` para status_nome, ordem, proxima_etapa
+- JOIN `produto` para produto_nome
 
-### 4. Configurar `entidade_tipo` e `entidade_atributo` para filtros
-- Atualizar `entidade_tipo` onde `code = 'wons'`: setar `source_relation = 'analytics.wons_novo e'`
-- Ou criar novo entry `code = 'won'` apontando para `wons_novo`
-- Inserir `entidade_atributo` com `entidade_tipo = 'won'`:
-  - `lead_nome` (text, `lf.nome`)
-  - `lead_empresa` (text, `lf.empresa`)
-  - `closer_id` (enum, `w.closer_id`)
-  - `sdr_id` (enum, `w.sdr_id`)
-  - `data_won` (timestamptz, `w.data_won`)
-  - `valor` (numeric, `w.valor`)
-  - `produto_id` (enum, `w.produto_id`)
+**Nova RPC `get_won_pagamentos(p_won_id bigint)`** — retorna todos os pagamentos de `wons_pagamento` com `deletado IS NOT TRUE` + os cancelados (com flag)
 
-### 5. RPC `get_produtos`
-Retorna lista de produtos ativos:
-```sql
-RETURN QUERY SELECT p.id, p.nome, p.valor_base FROM analytics.produto p 
-WHERE p.deletado IS NOT TRUE AND p.ativo = true ORDER BY p.nome;
-```
+**Nova RPC `get_won_cliente(p_won_id bigint)`** — retorna dados de `analytics.cliente` via `lead_id`
 
-## Frontend (novos arquivos)
+**Nova RPC `get_won_lead_perfil(p_won_id bigint)`** — retorna dados de `analytics.lead_perfil` via `lead_id`
 
-### 1. `src/pages/Vendas.tsx`
-- Cópia funcional de `Reunioes.tsx`
-- Título "Vendas", subtítulo "Gerencie e acompanhe todas as vendas"
-- Botão "Nova Venda" em vez de "Nova Reunião"
-- Tabs com status de `wons_status` (via `useWonStatuses`)
-- Filtros dinâmicos com `entidadeTipo="won"`
-- Cards via `useWonsPaginated`
-- Kanban via `VendasKanbanView`
+**Nova RPC `update_won_field(p_won_id bigint, p_field text, p_value text)`** — atualiza campo individual de `wons_novo` (para edição inline genérica)
 
-### 2. `src/hooks/useWonsPaginated.ts`
-- Hook seguindo padrão de `useReunioesPaginated`, chamando RPC `get_wons_list`
+**Nova RPC `update_won_status(p_won_id bigint, p_status_id bigint)`** — mover para próxima etapa ou status específico
 
-### 3. `src/hooks/useWonsKanban.ts`
-- Hook seguindo padrão de `useReunioesKanban`, chamando RPC `get_wons_kanban`
+**Nova RPC `cancel_won(p_won_id bigint)`** — soft delete (`deletado = true`)
 
-### 4. `src/hooks/useAdminCrud.ts`
-- Adicionar `useWonStatuses()` chamando `get_wons_statuses`
-- Adicionar `useProdutos()` chamando `get_produtos`
+**Nova RPC `soft_delete_pagamento(p_pagamento_id bigint)`** — marca `deletado = true` em `wons_pagamento`
 
-### 5. `src/components/vendas/VendaCard.tsx`
-- Mesmo estilo de `ReuniaoCard` mas mostrando: lead_nome, lead_empresa, closer_nome, sdr_nome, data_won, status_nome, produto_nome, valor
+### 2. Inserir atributos de entidade
+Adicionar em `entidade_atributo` os atributos faltantes para vendas, leads (perfil, interesses) e reuniões para que o modal genérico de edição consulte a tabela para saber tipo/operadores.
 
-### 6. `src/components/vendas/VendasKanbanView.tsx`
-- Cópia de `ReunioesKanbanView` adaptada para wons, usando `useWonsKanban`
+## Frontend
 
-### 7. `src/components/vendas/VendaDetailModal.tsx`
-- Modal de detalhes da venda (similar ao `ReuniaoDetailModal`)
+### 1. Nova rota `/vendas/:vendaId`
+- Em `App.tsx`, adicionar rota `/vendas/:vendaId` apontando para `Vendas.tsx`
+- `Vendas.tsx` detecta `vendaId` param e renderiza `VendaProfileView` (como `Leads.tsx` faz com `LeadProfileView`)
 
-### 8. `src/components/vendas/CriarVendaModal.tsx`
-- **Lead**: Popover+Command com busca (mesmo padrão do `CriarReuniaoModal`)
-- **Produto**: Select com produtos da tabela `produto`
-- **Valor total**: Input numérico
-- **Formas de pagamento**: Array dinâmico, botão "Adicionar pagamento"
-  - Cada item: forma (boleto/cartão), valor, parcelas (se cartão), sinal (sim/não), gerar link (sim/não → salva "pendente" ou "nao solicitado" em `link_gerado`)
-- Submete via RPC `insert_won_novo`
+### 2. `src/components/vendas/VendaProfileView.tsx` (novo)
+Layout inspirado em `LeadProfileView`:
 
-### 9. Rotas e Sidebar
-- **`src/App.tsx`**: Adicionar `<Route path="/vendas" element={<Vendas />} />`
-- **`src/components/AppSidebar.tsx`**:
-  - Adicionar flag `isVendasActive = p.startsWith("/vendas")`
-  - Incluir na negação do Home
-  - Adicionar ícone (DollarSign ou ShoppingBag) abaixo de "Reunião Realizada" no IconRail
-  - Adicionar no MobileNav
-  - `onSectionClick("vendas")` navega para `/vendas`
+**HEADER (topo fixo com sticky):**
+- Título: `Venda de {lead_nome} #{won_id}`
+- Valor (badge), Cashback
+- Assistência (sdr_nome), Closer (closer_nome)
+- Lead (link para `/leads/:leadNumber`)
+- Data da venda, Criado por, Criado em
+- Status (badge/select)
+- Botões: "Próxima Etapa" (usa `proxima_etapa` do status), "Cancelar Venda" (confirma com AlertDialog)
+- Chevron steps com os `wons_status` ordenados
 
-## Total estimado: ~5 migrações SQL + ~9 arquivos frontend novos/editados
+**GRID (col-span-3 esquerda + col-span-1 direita):**
+
+**Coluna esquerda (col-span-3):**
+
+**Tabs (Dados da etapa / Informações Gerais):**
+1. **Dados da etapa** — vazio com placeholder "Em breve"
+2. **Informações Gerais** — campos editáveis com ícone de edição ao lado de cada campo. Ao clicar, abre modal genérico de edição.
+
+**Modal genérico de edição (`EditFieldModal`):**
+- Recebe: `entidadeTipo`, `atributoCode`, valor atual
+- Consulta `entidade_atributo` para saber o `dado_tipo` (text, numeric, boolean, enum, date)
+- Renderiza input adequado (text → Input, numeric → Input number, boolean → Switch, enum → Select com opções, date → Calendar)
+- Ao salvar, chama RPC `update_won_field`
+
+**Seções retráteis (Collapsible):**
+
+**Pagamentos:**
+- Lista todos os pagamentos (forma, valor, parcelas, sinal, link_gerado, pago, validado)
+- Pagamentos cancelados (deletado=true) aparecem com badge "Cancelado"
+- Botão "Anexar comprovante" → upload para Supabase Storage
+- Botão "Editar" se já tem comprovante
+- Botão "Cancelar pagamento" → confirma e faz soft delete
+
+**Dados da Venda:**
+- `tem_radar` (do `cliente`)
+- `fechou_na_chamada` (sim/não, do `wons_novo`)
+
+**Dados de Faturamento (tabela `cliente`):**
+- nome_completo, cpf, cnpj, email, telefone, endereco, cidade, estado, cep, empresa, cargo_empresa, projeto, sexo, data_nascimento
+
+**Perfil do Cliente (tabela `lead_perfil`):**
+- personalidade, comunicacao, motivacao, gatilhos, duvidas, objecoes, pontos_conexao, concorrentes, expectativas, ja_importou, pesquisou_servicos, cargo_empresa, valor_investimento, ramo_atuacao, perfil_negocio, BANT (budget/authority/need/timing)
+
+### 3. Hooks novos
+- `useWonDetail(wonId)` — chama `get_won_detail`
+- `useWonPagamentos(wonId)` — chama `get_won_pagamentos`
+- `useWonCliente(wonId)` — chama `get_won_cliente`
+- `useWonLeadPerfil(wonId)` — chama `get_won_lead_perfil`
+
+### 4. Atualizar navegação
+- `VendaCard.onDetail` navega para `/vendas/${venda.id}` em vez de abrir modal
+- `AppSidebar` — flag `isVendasActive` já cobre `/vendas/:id`
+
+### 5. Storage bucket
+- Criar bucket `comprovantes` (público) para upload de comprovantes de pagamento
+
+## Arquivos
+- 1 migração SQL (colunas + ~7 RPCs + entidade_atributo inserts + bucket)
+- `src/components/vendas/VendaProfileView.tsx` (novo, ~500 linhas)
+- `src/components/vendas/EditFieldModal.tsx` (novo, modal genérico)
+- `src/hooks/useWonDetail.ts` (novo)
+- `src/hooks/useWonPagamentos.ts` (novo)
+- `src/hooks/useWonCliente.ts` (novo)
+- `src/hooks/useWonLeadPerfil.ts` (novo)
+- `src/pages/Vendas.tsx` (editar — adicionar detecção de param + profile view)
+- `src/App.tsx` (editar — adicionar rota `/vendas/:vendaId`)
 
