@@ -10,23 +10,63 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useLeadStatuses, useReuniaoStatuses, useWonStatuses, useAdminMutations, type LeadStatus, type ReuniaoStatus, type WonStatus } from "@/hooks/useAdminCrud";
-import { useStatusFormularioCampos, useUpsertStatusFormulario, useMultiEntidadeAtributos } from "@/hooks/useStatusFormulario";
+import {
+  useLeadStatuses,
+  useReuniaoStatuses,
+  useWonStatuses,
+  useAdminMutations,
+  type LeadStatus,
+  type ReuniaoStatus,
+  type WonStatus,
+} from "@/hooks/useAdminCrud";
+import {
+  useStatusFormularioCampos,
+  useUpsertStatusFormulario,
+  useMultiEntidadeAtributos,
+} from "@/hooks/useStatusFormulario";
 import { toast } from "sonner";
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent,
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
 } from "@dnd-kit/core";
 import {
-  arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 // ── Generic sortable row ──
-function SortableRow({ id, index, label, onEdit, onDelete }: {
-  id: number; index: number; label: string;
-  onEdit: () => void; onDelete: () => void;
+function SortableRow({
+  id,
+  index,
+  label,
+  onEdit,
+  onDelete,
+}: {
+  id: number;
+  index: number;
+  label: string;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
@@ -35,7 +75,11 @@ function SortableRow({ id, index, label, onEdit, onDelete }: {
     <TableRow ref={setNodeRef} style={style}>
       <TableCell className="w-12">
         <div className="flex items-center gap-1">
-          <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+          <button
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+          >
             <GripVertical className="h-4 w-4" />
           </button>
           <span className="text-xs text-muted-foreground font-mono w-4">{index + 1}</span>
@@ -44,8 +88,12 @@ function SortableRow({ id, index, label, onEdit, onDelete }: {
       <TableCell className="font-medium">{label}</TableCell>
       <TableCell className="w-24">
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}><Pencil className="h-3.5 w-3.5" /></Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={onDelete}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
         </div>
       </TableCell>
     </TableRow>
@@ -54,7 +102,9 @@ function SortableRow({ id, index, label, onEdit, onDelete }: {
 
 // ── Entity type labels ──
 const ENTITY_LABELS: Record<string, string> = {
-  won: "Venda", lead: "Lead", reuniao: "Reunião",
+  won: "Venda",
+  lead: "Lead",
+  reuniao: "Reunião",
 };
 
 // ── Unified Status Edit Modal ──
@@ -126,7 +176,10 @@ function StatusEditModal({
   };
 
   const handleSave = async () => {
-    if (!nome.trim()) { toast.error("Nome obrigatório"); return; }
+    if (!nome.trim()) {
+      toast.error("Nome obrigatório");
+      return;
+    }
     setSaving(true);
     try {
       await onSaveName(nome);
@@ -134,7 +187,9 @@ function StatusEditModal({
       // Save form fields config (only for existing statuses)
       if (!isNew && statusId > 0) {
         const campos = Array.from(selected.entries()).map(([attrId, cfg], i) => ({
-          entidade_atributo_id: attrId, ordem: i, obrigatorio: cfg.obrigatorio,
+          entidade_atributo_id: attrId,
+          ordem: i,
+          obrigatorio: cfg.obrigatorio,
         }));
         await upsertFormMutation.mutateAsync({ entidadeTipo, statusId, campos });
       }
@@ -169,7 +224,7 @@ function StatusEditModal({
                 <p className="text-[11px] text-muted-foreground">
                   Selecione os campos que devem ser preenchidos nesta etapa.
                 </p>
-                <ScrollArea className="max-h-[40vh]">
+                <ScrollArea className="max-h-[40vh] overflow-y-auto">
                   {atributosGrupos.map((grupo) => (
                     <div key={grupo.entidadeTipo} className="mb-3">
                       <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 px-2">
@@ -182,11 +237,16 @@ function StatusEditModal({
                           const isSelected = selected.has(attr.id);
                           const cfg = selected.get(attr.id);
                           return (
-                            <div key={attr.id} className="flex items-center gap-3 px-2 py-1.5 rounded hover:bg-accent/50">
+                            <div
+                              key={attr.id}
+                              className="flex items-center gap-3 px-2 py-1.5 rounded hover:bg-accent/50"
+                            >
                               <Checkbox checked={isSelected} onCheckedChange={() => toggle(attr.id)} />
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{attr.label}</p>
-                                <p className="text-[10px] text-muted-foreground">{attr.code} · {attr.dado_tipo}</p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  {attr.code} · {attr.dado_tipo}
+                                </p>
                               </div>
                               {isSelected && (
                                 <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
@@ -211,7 +271,9 @@ function StatusEditModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose}>Cancelar</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Cancelar
+          </Button>
           <Button size="sm" onClick={handleSave} disabled={saving}>
             {saving ? "Salvando..." : "Salvar"}
           </Button>
@@ -283,7 +345,9 @@ function GenericStatusTab<T extends { id: number; ordem: number }>({
   return (
     <>
       <div className="flex justify-end mb-3">
-        <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
+        <Button size="sm" onClick={openNew}>
+          <Plus className="h-4 w-4 mr-1" /> Adicionar
+        </Button>
       </div>
 
       {isLoading ? (
@@ -302,7 +366,9 @@ function GenericStatusTab<T extends { id: number; ordem: number }>({
               <SortableContext items={sortedItems.map((s) => s.id)} strategy={verticalListSortingStrategy}>
                 {sortedItems.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell>
+                    <TableCell colSpan={3} className="text-center text-muted-foreground">
+                      Nenhum status cadastrado.
+                    </TableCell>
                   </TableRow>
                 ) : (
                   sortedItems.map((s, i) => (
@@ -438,9 +504,15 @@ export default function AdminFunil() {
             <TabsTrigger value="reunioes">Status de Reunião</TabsTrigger>
             <TabsTrigger value="wons">Status de Venda</TabsTrigger>
           </TabsList>
-          <TabsContent value="leads"><LeadStatusTab /></TabsContent>
-          <TabsContent value="reunioes"><ReuniaoStatusTab /></TabsContent>
-          <TabsContent value="wons"><WonStatusTab /></TabsContent>
+          <TabsContent value="leads">
+            <LeadStatusTab />
+          </TabsContent>
+          <TabsContent value="reunioes">
+            <ReuniaoStatusTab />
+          </TabsContent>
+          <TabsContent value="wons">
+            <WonStatusTab />
+          </TabsContent>
         </Tabs>
       </div>
     </div>
