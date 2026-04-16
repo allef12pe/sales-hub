@@ -446,6 +446,7 @@ export type Database = {
       delete_time: { Args: { p_id: number }; Returns: undefined }
       delete_usuario: { Args: { p_id: number }; Returns: undefined }
       delete_usuario_permissao: { Args: { p_id: number }; Returns: undefined }
+      delete_wons_status: { Args: { p_id: number }; Returns: undefined }
       get_all_tags: {
         Args: never
         Returns: {
@@ -578,6 +579,14 @@ export type Database = {
       }
       get_entidade_atributos: {
         Args: { p_entidade_tipo: string }
+        Returns: Json
+      }
+      get_etapa_dados: {
+        Args: {
+          p_entidade_tipo: string
+          p_entity_id: number
+          p_status_id: number
+        }
         Returns: Json
       }
       get_funnel_data: {
@@ -1441,6 +1450,7 @@ export type Database = {
         Args: { p_ids: number[] }
         Returns: undefined
       }
+      reorder_wons_statuses: { Args: { p_ids: number[] }; Returns: undefined }
       set_default_permissions: {
         Args: {
           p_entity_id: number
@@ -1576,6 +1586,10 @@ export type Database = {
           p_usuario_alvo_id?: number
           p_usuario_id: number
         }
+        Returns: undefined
+      }
+      upsert_wons_status: {
+        Args: { p_id?: number; p_nome?: string; p_ordem?: number }
         Returns: undefined
       }
     }
