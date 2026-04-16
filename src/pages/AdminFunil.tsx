@@ -219,7 +219,7 @@ function StatusEditModal({
           {!isNew && (
             <>
               <Separator />
-              <div className="space-y-2">
+              <div className="space-y-2 flex-1">
                 <Label className="text-xs text-muted-foreground font-semibold">Campos do formulário</Label>
                 <p className="text-[11px] text-muted-foreground">
                   Selecione os campos que devem ser preenchidos nesta etapa.
