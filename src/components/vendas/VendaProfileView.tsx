@@ -302,11 +302,11 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       {/* SCROLLABLE CONTENT */}
       <div className=" pt-4 px-1">
         <Tabs defaultValue="etapa">
-          <TabsList className="h-10 w-fit self-justify-center">
-            <TabsTrigger value="etapa" className="text-xs h-7">
+          <TabsList className="h-10 w-fit self-justify-center self-align-center">
+            <TabsTrigger value="etapa" className="text-xs h-9">
               Dados da etapa
             </TabsTrigger>
-            <TabsTrigger value="geral" className="text-xs h-7">
+            <TabsTrigger value="geral" className="text-xs h-9">
               Informações gerais
             </TabsTrigger>
           </TabsList>
