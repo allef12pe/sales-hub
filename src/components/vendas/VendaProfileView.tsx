@@ -24,6 +24,7 @@ import { useWonPagamentos, useSoftDeletePagamento, type WonPagamento } from "@/h
 import { useWonCliente } from "@/hooks/useWonCliente";
 import { useWonLeadPerfil } from "@/hooks/useWonLeadPerfil";
 import { useWonStatuses } from "@/hooks/useAdminCrud";
+import { DynamicFormBuilder } from "@/components/shared/DynamicFormBuilder";
 import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
 import { supabase } from "@/integrations/supabase/client";
@@ -374,7 +375,11 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
 
           <TabsContent value="etapa" className="flex-1 overflow-y-auto px-1 pt-3">
-            <div className="text-sm text-muted-foreground italic py-8 text-center">Em breve</div>
+            <DynamicFormBuilder
+              entidadeTipo="won"
+              statusId={won.status_id}
+              entityId={won.id}
+            />
           </TabsContent>
 
           <TabsContent value="geral" className="flex-1 overflow-y-auto px-1 pt-3 space-y-4">
