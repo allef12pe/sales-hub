@@ -302,7 +302,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       {/* SCROLLABLE CONTENT */}
       <div className=" pt-4 px-1">
         <Tabs defaultValue="etapa">
-          <TabsList className="h-8 w-fit justify-center">
+          <TabsList className="h-10 w-fit self-justify-center">
             <TabsTrigger value="etapa" className="text-xs h-7">
               Dados da etapa
             </TabsTrigger>
@@ -310,10 +310,10 @@ export function VendaProfileView({ wonId, onBack }: Props) {
               Informações gerais
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="etapa" className="mt-3 overflow-y-auto flex-1">
+          <TabsContent value="etapa" className="mt-3 overflow-y-auto h-auto flex-1">
             <div className="text-sm text-muted-foreground italic py-8 text-center">Em breve</div>
           </TabsContent>
-          <TabsContent value="geral" className="mt-3 overflow-y-auto flex-1 space-y-4">
+          <TabsContent value="geral" className="mt-3 overflow-y-auto flex-1 h-auto space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <InfoField label="Produto" value={won.produto_nome} />
               <InfoField
