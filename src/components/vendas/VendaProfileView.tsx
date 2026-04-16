@@ -214,9 +214,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   };
 
   // Produtos list for select
-  const produtoOptions = won.produto_id
-    ? [{ value: String(won.produto_id), label: won.produto_nome ?? "—" }]
-    : [];
+  const produtoOptions = won.produto_id ? [{ value: String(won.produto_id), label: won.produto_nome ?? "—" }] : [];
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
@@ -343,10 +341,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
             label="Criado em"
             value={won.created_at ? format(new Date(won.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
           />
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Status</p>
-            <Badge variant="outline">{won.status_nome ?? "—"}</Badge>
-          </div>
         </div>
 
         {/* Chevron steps (below grid) */}
