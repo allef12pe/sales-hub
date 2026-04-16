@@ -443,7 +443,7 @@ function LeadStatusTab() {
       }}
       onDelete={deleteLeadStatus}
       onReorder={reorderLeadStatuses}
-      relatedEntityTypes={["lead", "reuniao"]}
+      relatedEntityTypes={["lead", "lead_perfil", "cliente"]}
     />
   );
 }
@@ -463,7 +463,7 @@ function ReuniaoStatusTab() {
       }}
       onDelete={deleteReuniaoStatus}
       onReorder={reorderReuniaoStatuses}
-      relatedEntityTypes={["reuniao", "lead"]}
+      relatedEntityTypes={["reuniao", "lead", "lead_perfil"]}
     />
   );
 }
@@ -483,7 +483,7 @@ function WonStatusTab() {
       }}
       onDelete={deleteWonStatus}
       onReorder={reorderWonStatuses}
-      relatedEntityTypes={["won", "lead", "reuniao"]}
+      relatedEntityTypes={["won", "lead", "lead_perfil", "cliente", "pagamento", "reuniao"]}
     />
   );
 }
