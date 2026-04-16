@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { Search, LayoutList, Columns, Plus, DollarSign } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePermissoes } from "@/hooks/usePermissoes";
 import { useWonsPaginated, type PaginatedWon } from "@/hooks/useWonsPaginated";
 import { useWonStatuses } from "@/hooks/useAdminCrud";
 import { Input } from "@/components/ui/input";
@@ -10,13 +10,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DynamicFilterBuilder, type DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 import { VendaCard } from "@/components/vendas/VendaCard";
-import { VendaDetailModal } from "@/components/vendas/VendaDetailModal";
 import { VendasKanbanView } from "@/components/vendas/VendasKanbanView";
+import { VendaProfileView } from "@/components/vendas/VendaProfileView";
 import CriarVendaModal from "@/components/vendas/CriarVendaModal";
 
 type ViewMode = "cards" | "kanban";
 
 export default function Vendas() {
+  const { vendaId } = useParams<{ vendaId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { data: statuses } = useWonStatuses();
 
@@ -27,7 +29,6 @@ export default function Vendas() {
   const [pageSize] = useState(24);
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>([]);
   const [activeStatusId, setActiveStatusId] = useState<string>("all");
-  const [selectedVenda, setSelectedVenda] = useState<PaginatedWon | null>(null);
   const [criarOpen, setCriarOpen] = useState(false);
 
   useEffect(() => {
@@ -48,6 +49,21 @@ export default function Vendas() {
   });
 
   const totalPages = Math.ceil((paginatedData?.total ?? 0) / pageSize);
+
+  const parsedVendaId = vendaId ? parseInt(vendaId, 10) : null;
+
+  // Show profile view when vendaId is in the URL
+  if (parsedVendaId && !isNaN(parsedVendaId)) {
+    return (
+      <div className="flex flex-col h-full min-h-0 w-full">
+        <VendaProfileView wonId={parsedVendaId} onBack={() => navigate("/vendas")} />
+      </div>
+    );
+  }
+
+  const handleDetail = (venda: PaginatedWon) => {
+    navigate(`/vendas/${venda.id}`);
+  };
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
@@ -119,7 +135,7 @@ export default function Vendas() {
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {(paginatedData?.data ?? []).map(v => (
-                    <VendaCard key={v.id} venda={v} onDetail={setSelectedVenda} />
+                    <VendaCard key={v.id} venda={v} onDetail={handleDetail} />
                   ))}
                 </div>
 
@@ -143,16 +159,10 @@ export default function Vendas() {
           <VendasKanbanView
             search={debouncedSearch || undefined}
             filters={dynamicFilters.length ? dynamicFilters : undefined}
-            onDetail={setSelectedVenda}
+            onDetail={handleDetail}
           />
         )}
       </div>
-
-      <VendaDetailModal
-        venda={selectedVenda}
-        open={!!selectedVenda}
-        onClose={() => setSelectedVenda(null)}
-      />
 
       <CriarVendaModal
         open={criarOpen}
