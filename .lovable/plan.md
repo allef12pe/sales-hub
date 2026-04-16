@@ -1,54 +1,52 @@
 
 
-# Formulário Dinâmico por Etapa/Status — Genérico
+# Correção: Formulário Dinâmico Cross-Entidade
 
-## Resumo
-Sistema que configura quais campos aparecem em cada etapa/status de uma entidade (won, lead, reuniao). Usa o motor de metadados existente (`entidade_atributo`) como fonte dos campos disponíveis. Suporta campos cross-entidade (ex: atributos de lead_perfil/cliente/pagamento visíveis no status de venda).
+## Problemas identificados
 
-## Status: ✅ Implementado (com cross-entidade)
+### 1. `auth_check_autenticacao()` não encontrada
+As RPCs `get_etapa_dados`, `save_etapa_dados`, `upsert_status_formulario` e `get_status_formulario` usam `SET search_path TO 'analytics'`, mas `auth_check_autenticacao()` está no schema `public`. Todas as chamadas falham com `function auth_check_autenticacao() does not exist`.
 
-## Banco de Dados
+**Correção**: Qualificar a chamada como `public.auth_check_autenticacao()` em todas as RPCs.
 
-### Tabela `analytics.status_formulario_campo`
-- Junction table: `entidade_tipo`, `status_id`, `entidade_atributo_id`, `ordem`, `obrigatorio`
+### 2. RPCs sem resolução cross-entidade
+As RPCs atuais só buscam dados da tabela principal (ex: `wons_novo` para `won`). Os atributos de `lead_perfil`, `cliente` e `pagamento` nunca são resolvidos — o plano aprovado incluía essa lógica mas ela não foi implementada nas RPCs deployadas.
 
-### Coluna `etapa_dados` JSONB em `analytics.wons_novo`
-- Armazena valores de campos sem coluna dedicada
+**Correção**: Reescrever `get_etapa_dados` e `save_etapa_dados` com:
+- Resolução do `lead_id` a partir da entidade principal
+- JOINs dinâmicos para cada `entidade_tipo` do atributo
+- Para `save_etapa_dados`: escrita na tabela correta baseada no `entidade_tipo` do atributo
 
-### Entidades registradas em `analytics.entidade_tipo`
-- `lead`, `reuniao`, `won` (originais)
-- `lead_perfil`, `cliente`, `pagamento` (cross-entidade)
+### 3. `get_status_formulario` não retorna `entidade_origem`
+O frontend precisa do campo `entidade_origem` para agrupar campos, mas a RPC não o inclui.
 
-### Atributos em `analytics.entidade_atributo`
-- 20 atributos de `lead_perfil` (BANT, personalidade, motivação, etc.)
-- 18 atributos de `cliente` (CNPJ, CPF, endereço, etc.)
-- 8 atributos de `pagamento` (comprovante, validado, pago, etc.)
+**Correção**: Adicionar `ea.entidade_tipo AS entidade_origem` ao retorno.
 
-### RPCs
-- `get_status_formulario` — schema do form por status, retorna `entidade_origem`
-- `get_etapa_dados` — valores atuais com resolução cross-entidade via `sql_expression`
-- `save_etapa_dados` — salva na tabela correta via `sql_expression` (lead_perfil, cliente, pagamento, etc.)
-- `upsert_status_formulario` — admin configura campos por status
-- `upsert_wons_status` / `delete_wons_status` / `reorder_wons_statuses` — CRUD completo de status de venda
+### 4. Modal de edição: lista de campos transborda os botões
+O `ScrollArea` do modal não está contido dentro do espaço disponível — ultrapassa os botões "Salvar" e "Cancelar".
 
-## Frontend
+**Correção**: Ajustar o layout do `DialogContent` para usar `flex flex-col` com `overflow-hidden` e garantir que o `ScrollArea` respeite o espaço entre header e footer.
 
-### Hooks
-- `useStatusFormulario.ts` — `useStatusFormularioCampos`, `useEtapaDados`, `useSaveEtapaDados`, `useUpsertStatusFormulario`, `useMultiEntidadeAtributos`
-- `useAdminCrud.ts` — mutations de wons_status
+## Implementação
 
-### Componentes
-- `DynamicFormBuilder` — renderiza inputs por `dado_tipo`, agrupa por `entidade_origem`
-- `StatusEditModal` (em AdminFunil) — modal unificado com nome + campos do formulário cross-entidade
-- `GenericStatusTab` — tab reutilizável com drag-and-drop, edit, delete para todas as 3 entidades
+### Migração SQL (1 arquivo)
+Recriar as 4 RPCs com:
+- `public.auth_check_autenticacao()` (qualificada com schema)
+- `get_etapa_dados`: loop por campos, para cada atributo verifica `entidade_tipo` e faz query na tabela correta
+- `save_etapa_dados`: para cada chave, identifica a tabela destino e atualiza lá
+- `get_status_formulario`: retorna `entidade_origem`
+- `upsert_status_formulario`: corrige referência ao auth
 
-### Validação de campos obrigatórios
-- `src/lib/statusValidation.ts` — helpers `getRequiredStatusFields`, `getMissingRequiredFields`, `buildMissingFieldsMessage`
-- Aplicado em: `LeadProfileView` (select de status), `VendaProfileView` (próxima etapa + click em status), `LeadsKanbanView` (drag-and-drop), `VendasKanbanView` (drag-and-drop)
+### Frontend (1 arquivo)
+**`src/pages/AdminFunil.tsx`** — Ajustar o layout do `StatusEditModal`:
+- `DialogContent`: `flex flex-col overflow-hidden`
+- Container dos campos: `flex-1 min-h-0 overflow-hidden`
+- `ScrollArea`: altura limitada com `h-full` em vez de `max-h-[40vh]`
 
-### Integração
-- `VendaProfileView` — tab "Etapa" usa `DynamicFormBuilder`
-- `AdminFunil` — 3 tabs (Lead, Reunião, Venda) com CRUD completo e modal unificado
-  - Lead: `['lead', 'lead_perfil', 'cliente']`
-  - Reunião: `['reuniao', 'lead', 'lead_perfil']`
-  - Venda: `['won', 'lead', 'lead_perfil', 'cliente', 'pagamento', 'reuniao']`
+## Arquivos alterados
+
+| Arquivo | Ação |
+|---------|------|
+| `supabase/migrations/xxx.sql` | DROP + CREATE das 4 RPCs corrigidas |
+| `src/pages/AdminFunil.tsx` | Fix layout overflow do modal |
+
