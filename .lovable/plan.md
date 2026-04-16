@@ -1,86 +1,94 @@
+# Ajustes no Formulário Dinâmico e Admin Funil
+
+## Problema 1: Campos cross-entidade
+
+Hoje `status_formulario_campo` referencia `entidade_atributo` filtrado pelo mesmo `entidade_tipo`. Mas o usuário precisa, por exemplo, em um status de venda ("Aguardando Pagamento"), validar se o comprovante do pagamento (`wons_pagamento.link_comprovante`) foi preenchido, ou se o lead tem telefone.
+
+**Solução**: Permitir que o admin selecione atributos de **qualquer** `entidade_tipo` relacionada. O modal de campos mostrará atributos agrupados por entidade (won, lead, reuniao, pagamento). A tabela `status_formulario_campo` já suporta isso — o `entidade_atributo_id` pode apontar para qualquer atributo independente do `entidade_tipo` do status.
+
+Para leitura/escrita dos valores, a RPC `get_etapa_dados` precisa saber como resolver o vínculo:
+
+- Atributo de `won` → busca em `wons_novo` pelo `p_entity_id`
+- Atributo de `lead` → busca em `leads_formulario` pelo `lead_id` do won
+- Atributo de `reuniao` → busca em `reuniao_novo` pelo won relacionado
+- Atributos sem coluna real → `etapa_dados` JSONB
+
+Isso requer ajustar as RPCs `get_etapa_dados` e `save_etapa_dados` para resolver relações. Também será necessário criar novos `entidade_atributo` para campos como `link_comprovante`, `validado` etc. (entidade_tipo = 'pagamento' ou nova).
+
+## Problema 2: Won Status sem CRUD completo
+
+A aba "Status de Venda" hoje só mostra uma lista estática com botão "Campos". Precisa de:
+
+- Editar nome do status
+- Excluir status (soft delete)
+- Reordenar via drag-and-drop
+- Definir próxima etapa
+
+**Solução**: Criar 3 RPCs novas no banco:
+
+- `upsert_wons_status(p_id BIGINT, p_nome TEXT, p_ordem SMALLINT)` 
+- `delete_wons_status(p_id BIGINT)` — soft delete (`SET deletado = true`)
+- `reorder_wons_statuses(p_ids BIGINT[])` — mesma lógica dos leads/reunião
+
+Adicionar mutations em `useAdminMutations()`.
+
+## Problema 3: Modal de edição unificado
+
+Hoje o modal de edição de status (Lead/Reunião) só tem campo de nome. Precisa incluir:
+
+1. Campo nome
+2. Configuração de campos do formulário (o que hoje é o `CamposConfigModal`)
+3. Próxima etapa (select com outros status)
+
+**Solução**: Criar um modal unificado `StatusEditModal` que funciona para as 3 entidades. Conteúdo:
+
+- Aba ou seção "Dados": nome do status
+- Seção "Campos do formulário": lista de atributos com checkbox + obrigatório (atual `CamposConfigModal` embutido)
+- Seção "Próxima etapa": select com outros status da mesma entidade
+
+## Arquivos alterados
 
 
-# Formulário Dinâmico por Etapa/Status — Genérico
+| Arquivo                            | Ação                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/xxx.sql`      | 3 RPCs novas (upsert/delete/reorder wons_status)                                                                                            |
+| `src/pages/AdminFunil.tsx`         | Refatorar: WonStatusTab com drag-and-drop + edit/delete; migrar CamposConfigModal para dentro do modal de edição; aplicar a todas as 3 tabs |
+| `src/hooks/useAdminCrud.ts`        | Adicionar mutations de wons_status                                                                                                          |
+| `src/hooks/useStatusFormulario.ts` | Ajustar hook para buscar atributos de múltiplas entidades                                                                                   |
 
-## Resumo
-Criar um sistema que permite configurar quais campos aparecem em cada etapa/status de uma entidade (won, lead, reuniao). Usa o motor de metadados existente (`entidade_atributo`) como fonte dos campos disponíveis.
 
-## Banco de Dados (1 migração)
+## Detalhes técnicos
 
-### 1. Nova tabela `analytics.status_formulario_campo`
+### RPCs novas (migration)
+
 ```sql
-CREATE TABLE analytics.status_formulario_campo (
-  id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  entidade_tipo TEXT NOT NULL,        -- 'won', 'lead', 'reuniao'
-  status_id BIGINT NOT NULL,          -- FK lógica para wons_status / lead_status / reuniao_status
-  entidade_atributo_id BIGINT NOT NULL REFERENCES analytics.entidade_atributo(id),
-  ordem     SMALLINT DEFAULT 0,
-  obrigatorio BOOLEAN DEFAULT false,
-  UNIQUE(entidade_tipo, status_id, entidade_atributo_id)
-);
+-- upsert_wons_status
+CREATE FUNCTION analytics.upsert_wons_status(p_id BIGINT, p_nome TEXT, p_ordem SMALLINT)
+-- Usa tabela analytics.wons_status (colunas: id, nome, ordem, proxima_etapa, deletado)
+
+-- delete_wons_status  
+CREATE FUNCTION analytics.delete_wons_status(p_id BIGINT)
+-- SET deletado = true
+
+-- reorder_wons_statuses
+CREATE FUNCTION analytics.reorder_wons_statuses(p_ids BIGINT[])
+-- Mesma lógica de negativo temporário das outras entidades
 ```
-- Sem FK formal para status_id porque a tabela de status varia por entidade_tipo
-- `entidade_tipo` alinha com `entidade_tipo.code` existente ('won', 'lead', 'reuniao')
 
-### 2. Nova coluna `etapa_dados` nas tabelas de entidade
-```sql
-ALTER TABLE analytics.wons_novo ADD COLUMN IF NOT EXISTS etapa_dados JSONB DEFAULT '{}';
-```
-- Armazena valores de campos que não têm coluna dedicada
-- Futuramente aplicável a `leads_formulario` e `reuniao_novo` quando necessário
+### Modal de edição unificado
 
-### 3. RPCs (SECURITY DEFINER, search_path = analytics)
+O modal terá:
 
-**`get_status_formulario(p_entidade_tipo TEXT, p_status_id BIGINT)`**
-- Retorna campos do formulário com label, dado_tipo, opcoes (JOIN entidade_atributo + entidade_atributo_opcao)
+- Input "Nome" (status/label/nome conforme entidade)
+- Select "Próxima etapa" (lista outros status da mesma entidade)
+- Seção "Campos do formulário" — checkboxes de atributos agrupados por entidade de origem, com flag obrigatório
 
-**`upsert_status_formulario(p_entidade_tipo TEXT, p_status_id BIGINT, p_campos JSONB)`**
-- Admin: recebe array `[{entidade_atributo_id, ordem, obrigatorio}]`, faz DELETE + INSERT
+### Campos cross-entidade no modal
 
-**`save_etapa_dados(p_entidade_tipo TEXT, p_entity_id BIGINT, p_dados JSONB)`**
-- Recebe `{code: valor}` pairs
-- Para campos com coluna real (valor, closer_id, etc): UPDATE direto
-- Para campos sem coluna: merge no `etapa_dados` JSONB
+O select de atributos mostrará grupos:
 
-**`get_etapa_dados(p_entidade_tipo TEXT, p_entity_id BIGINT, p_status_id BIGINT)`**
-- Retorna campos do formulário + valores atuais (da coluna real ou de etapa_dados)
+- **Venda**: atributos com `entidade_tipo = 'won'`
+- **Lead**: atributos com `entidade_tipo = 'lead'`  
+- **Reunião**: atributos com `entidade_tipo = 'reuniao'`
 
-## Frontend
-
-### 1. Hook `useStatusFormulario`
-- `useStatusFormularioCampos(entidadeTipo, statusId)` — busca schema do form
-- `useEtapaDados(entidadeTipo, entityId, statusId)` — busca valores atuais
-- `useSaveEtapaDados(entidadeTipo, entityId)` — mutation para salvar
-
-### 2. Componente `DynamicFormBuilder` (genérico, agnóstico de container)
-```text
-Props:
-  entidadeTipo: 'won' | 'lead' | 'reuniao'
-  statusId: number
-  entityId: number
-  onSaved?: () => void
-  renderMode?: 'inline' | 'card'  // para uso em view ou modal
-```
-- Renderiza inputs baseado em `dado_tipo` do atributo (text, numeric, boolean/Switch, enum/Select, date, timestamptz)
-- Asterisco em campos `obrigatorio = true`
-- Botão "Salvar" com validação de obrigatórios
-- Loading skeleton enquanto carrega
-
-### 3. Integração na VendaProfileView
-- Substituir o "Em breve" da tab "Dados da etapa" por `<DynamicFormBuilder entidadeTipo="won" statusId={won.status_id} entityId={won.id} />`
-
-### 4. Configuração Admin (AdminFunil.tsx)
-- Na aba de Vendas (wons_status), adicionar botão "Campos" em cada status
-- Abre modal para selecionar quais `entidade_atributo` (type='won') fazem parte daquele status, com ordem e flag obrigatório
-
-## Arquivos
-
-| Arquivo | Ação |
-|---------|------|
-| `supabase/migrations/xxx.sql` | Tabela + coluna + 4 RPCs |
-| `src/hooks/useStatusFormulario.ts` | Novo — hooks do formulário dinâmico |
-| `src/components/shared/DynamicFormBuilder.tsx` | Novo — componente genérico |
-| `src/components/vendas/VendaProfileView.tsx` | Editar — integrar na tab "etapa" |
-| `src/pages/AdminFunil.tsx` | Editar — adicionar config de campos por status |
-| `src/hooks/useAdminCrud.ts` | Editar — adicionar mutations de formulário |
-
+Todos vinculados ao mesmo `status_formulario_campo`. A RPC `get_etapa_dados` será ajustada para resolver valores de entidades relacionadas via JOINs (won→lead via `lead_id`, won→pagamento via `won_id`).
