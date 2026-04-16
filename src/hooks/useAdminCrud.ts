@@ -47,7 +47,7 @@ export function useProdutos() {
   });
 }
 
-// Reuniao statuses (uses id, not chave)
+// Reuniao statuses
 export interface ReuniaoStatus { id: number; label: string; ordem: number; }
 
 export function useReuniaoStatuses() {
@@ -62,7 +62,7 @@ export function useReuniaoStatuses() {
   });
 }
 
-// Entidade atributos for segmentation
+// Entidade atributos
 export interface EntidadeAtributo {
   id: number;
   code: string;
@@ -85,27 +85,9 @@ export function useEntidadeAtributos(entidadeTipo: string) {
 }
 
 // Segmento detalhes
-export interface SegmentoCondicao {
-  id?: number;
-  atributo_id: number;
-  operador: string;
-  valor: string;
-}
-
-export interface SegmentoGrupo {
-  id?: number;
-  ordem: number;
-  condicoes: SegmentoCondicao[];
-}
-
-export interface SegmentoDetalhes {
-  id: number;
-  nome: string;
-  descricao: string;
-  entidade_tipo: string;
-  ativo: boolean;
-  grupos: SegmentoGrupo[];
-}
+export interface SegmentoCondicao { id?: number; atributo_id: number; operador: string; valor: string; }
+export interface SegmentoGrupo { id?: number; ordem: number; condicoes: SegmentoCondicao[]; }
+export interface SegmentoDetalhes { id: number; nome: string; descricao: string; entidade_tipo: string; ativo: boolean; grupos: SegmentoGrupo[]; }
 
 export function useSegmentoDetalhes(id: number | null) {
   return useQuery({
@@ -123,18 +105,9 @@ export function useSegmentoDetalhes(id: number | null) {
 
 // Operator label map
 export const OPERATOR_LABELS: Record<string, string> = {
-  "=": "Igual a",
-  "!=": "Diferente de",
-  ">": "Maior que",
-  ">=": "Maior ou igual",
-  "<": "Menor que",
-  "<=": "Menor ou igual",
-  "ilike": "Contém",
-  "in": "Está em",
-  "not in": "Não está em",
-  "between": "Entre",
-  "is null": "É vazio",
-  "is not null": "Não é vazio",
+  "=": "Igual a", "!=": "Diferente de", ">": "Maior que", ">=": "Maior ou igual",
+  "<": "Menor que", "<=": "Menor ou igual", "ilike": "Contém", "in": "Está em",
+  "not in": "Não está em", "between": "Entre", "is null": "É vazio", "is not null": "Não é vazio",
 };
 
 // Mutation helpers
@@ -177,6 +150,25 @@ export function useAdminMutations() {
     qc.invalidateQueries({ queryKey: ["reuniao-statuses"] });
   };
 
+  // Won status mutations
+  const upsertWonStatus = async (p: { p_id?: number; p_nome: string; p_ordem: number }) => {
+    const { error } = await supabase.rpc("upsert_wons_status" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome, p_ordem: p.p_ordem });
+    if (error) { toast.error("Erro ao salvar status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["won-statuses"] });
+  };
+
+  const deleteWonStatus = async (id: number) => {
+    const { error } = await supabase.rpc("delete_wons_status" as any, { p_id: id });
+    if (error) { toast.error("Erro ao excluir status"); throw error; }
+    qc.invalidateQueries({ queryKey: ["won-statuses"] });
+  };
+
+  const reorderWonStatuses = async (ids: number[]) => {
+    const { error } = await supabase.rpc("reorder_wons_statuses" as any, { p_ids: ids });
+    if (error) { toast.error("Erro ao reordenar"); throw error; }
+    qc.invalidateQueries({ queryKey: ["won-statuses"] });
+  };
+
   const upsertSegmento = async (p: { p_id?: number; p_nome: string; p_descricao: string; p_entidade_tipo: string; p_ativo: boolean }) => {
     const { error } = await supabase.rpc("upsert_segmento" as any, { p_id: p.p_id ?? null, p_nome: p.p_nome, p_descricao: p.p_descricao, p_entidade_tipo: p.p_entidade_tipo, p_ativo: p.p_ativo });
     if (error) { toast.error("Erro ao salvar segmento"); throw error; }
@@ -195,12 +187,8 @@ export function useAdminMutations() {
     p_grupos: { ordem: number; condicoes: { atributo_id: number; operador: string; valor: string }[] }[];
   }) => {
     const { data, error } = await supabase.rpc("upsert_segmento_completo" as any, {
-      p_id: p.p_id ?? null,
-      p_nome: p.p_nome,
-      p_descricao: p.p_descricao,
-      p_entidade_tipo: p.p_entidade_tipo,
-      p_ativo: p.p_ativo,
-      p_grupos: p.p_grupos,
+      p_id: p.p_id ?? null, p_nome: p.p_nome, p_descricao: p.p_descricao,
+      p_entidade_tipo: p.p_entidade_tipo, p_ativo: p.p_ativo, p_grupos: p.p_grupos,
     });
     if (error) { toast.error("Erro ao salvar segmento"); throw error; }
     qc.invalidateQueries({ queryKey: ["segmentos"] });
@@ -257,6 +245,7 @@ export function useAdminMutations() {
   return {
     upsertLeadStatus, deleteLeadStatus, reorderLeadStatuses,
     upsertReuniaoStatus, deleteReuniaoStatus, reorderReuniaoStatuses,
+    upsertWonStatus, deleteWonStatus, reorderWonStatuses,
     upsertSegmento, deleteSegmento, upsertSegmentoCompleto,
     upsertTime, deleteTime, setTimeMembros,
     upsertUsuario, deleteUsuario,
