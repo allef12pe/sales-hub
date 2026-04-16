@@ -1137,6 +1137,10 @@ export type Database = {
         }[]
       }
       get_signup_enabled: { Args: never; Returns: boolean }
+      get_status_formulario: {
+        Args: { p_entidade_tipo: string; p_status_id: number }
+        Returns: Json
+      }
       get_time_membros: {
         Args: never
         Returns: {
@@ -1451,6 +1455,10 @@ export type Database = {
         Returns: undefined
       }
       reorder_wons_statuses: { Args: { p_ids: number[] }; Returns: undefined }
+      save_etapa_dados: {
+        Args: { p_dados: Json; p_entidade_tipo: string; p_entity_id: number }
+        Returns: undefined
+      }
       set_default_permissions: {
         Args: {
           p_entity_id: number
