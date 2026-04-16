@@ -12,6 +12,10 @@ import { VendaCard } from "./VendaCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DynamicFilter } from "@/components/leads/DynamicFilterBuilder";
 import type { PaginatedWon } from "@/hooks/useWonsPaginated";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useUpdateWonStatus } from "@/hooks/useWonDetail";
+import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
 
 interface Props {
   search?: string;
@@ -22,6 +26,8 @@ interface Props {
 export function VendasKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useWonStatuses();
   const [activeCard, setActiveCard] = useState<KanbanWon | null>(null);
+  const queryClient = useQueryClient();
+  const updateStatus = useUpdateWonStatus(activeCard?.id ?? 0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -36,8 +42,29 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
     setActiveCard(event.active.data.current?.venda ?? null);
   };
 
-  const handleDragEnd = async (_event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const venda = event.active.data.current?.venda as KanbanWon | undefined;
     setActiveCard(null);
+    if (!venda || !event.over) return;
+
+    const targetStatusId = event.over.data.current?.statusId as number | null;
+    const sourceStatusId = venda.status_id as number | null;
+    if (targetStatusId === sourceStatusId || targetStatusId == null) return;
+
+    try {
+      const campos = await getRequiredStatusFields("won", venda.id, targetStatusId);
+      const missing = getMissingRequiredFields(campos);
+      if (missing.length > 0) {
+        toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+        return;
+      }
+
+      await updateStatus.mutateAsync(targetStatusId);
+      queryClient.invalidateQueries({ queryKey: ["wons-kanban"] });
+      toast.success("Status atualizado");
+    } catch {
+      toast.error("Erro ao atualizar status");
+    }
   };
 
   if (statusesLoading) {
