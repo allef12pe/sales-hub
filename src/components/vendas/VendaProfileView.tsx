@@ -139,8 +139,9 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const nextStatus = currentStatusIndex >= 0 && currentStatusIndex < sortedStatuses.length - 1
     ? sortedStatuses[currentStatusIndex + 1] : null;
 
-  const closerOptions = (usuarios ?? []).filter(u => u.role_nome === "Closer" || u.role_nome === "Admin").map(u => ({ value: String(u.id), label: u.nome }));
-  const sdrOptions = (usuarios ?? []).filter(u => u.role_nome === "SDR" || u.role_nome === "Admin").map(u => ({ value: String(u.id), label: u.nome }));
+  const userOptions = (usuarios ?? []).map(u => ({ value: String(u.id), label: u.nome }));
+  const closerOptions = userOptions;
+  const sdrOptions = userOptions;
 
   const handleNextStatus = () => {
     if (nextStatus) updateStatus.mutate(nextStatus.id);
