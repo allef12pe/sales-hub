@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEtapaDados, useSaveEtapaDados, type EtapaDadosCampo } from "@/hooks/useStatusFormulario";
+import { toast } from "sonner";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
@@ -15,6 +16,15 @@ interface Props {
   onSaved?: () => void;
   renderMode?: "inline" | "card";
 }
+
+const ENTITY_LABELS: Record<string, string> = {
+  won: "Venda",
+  lead: "Lead",
+  reuniao: "Reunião",
+  lead_perfil: "Perfil do Lead",
+  cliente: "Cliente",
+  pagamento: "Pagamento",
+};
 
 export function DynamicFormBuilder({ entidadeTipo, statusId, entityId, onSaved, renderMode = "inline" }: Props) {
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
@@ -33,10 +43,20 @@ export function DynamicFormBuilder({ entidadeTipo, statusId, entityId, onSaved, 
     }
   }, [campos, initialized]);
 
-  // Reset when status changes
   useEffect(() => {
     setInitialized(false);
   }, [statusId]);
+
+  const groupedCampos = useMemo(() => {
+    const groups = new Map<string, EtapaDadosCampo[]>();
+    (campos ?? []).forEach((campo) => {
+      const key = campo.entidade_origem ?? entidadeTipo;
+      const current = groups.get(key) ?? [];
+      current.push(campo);
+      groups.set(key, current);
+    });
+    return Array.from(groups.entries());
+  }, [campos, entidadeTipo]);
 
   const setValue = (code: string, val: string) => {
     setValues((prev) => ({ ...prev, [code]: val }));
@@ -44,9 +64,9 @@ export function DynamicFormBuilder({ entidadeTipo, statusId, entityId, onSaved, 
 
   const handleSave = () => {
     if (!campos) return;
-    // Validate required
     const missing = campos.filter((c) => c.obrigatorio && !values[c.code]?.trim());
     if (missing.length > 0) {
+      toast.error(`Preencha os campos obrigatórios: ${missing.map((c) => `${ENTITY_LABELS[c.entidade_origem ?? entidadeTipo] ?? c.entidade_origem}: ${c.label}`).join(", ")}`);
       return;
     }
     saveMutation.mutate(values, { onSuccess: () => onSaved?.() });
@@ -74,14 +94,27 @@ export function DynamicFormBuilder({ entidadeTipo, statusId, entityId, onSaved, 
 
   return (
     <div className={containerClass}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {campos.map((campo) => (
-          <FieldRenderer
-            key={campo.code}
-            campo={campo}
-            value={values[campo.code] ?? ""}
-            onChange={(v) => setValue(campo.code, v)}
-          />
+      <div className="space-y-5">
+        {groupedCampos.map(([origem, camposGrupo]) => (
+          <div key={origem} className="space-y-3">
+            {groupedCampos.length > 1 && (
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  {ENTITY_LABELS[origem] ?? origem}
+                </p>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {camposGrupo.map((campo) => (
+                <FieldRenderer
+                  key={`${origem}-${campo.code}`}
+                  campo={campo}
+                  value={values[campo.code] ?? ""}
+                  onChange={(v) => setValue(campo.code, v)}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <div className="flex justify-end pt-2">
@@ -172,7 +205,7 @@ function FieldRenderer({
         </div>
       );
 
-    default: // text
+    default:
       return (
         <div className="space-y-1.5">
           {label}
