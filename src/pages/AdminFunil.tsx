@@ -1,14 +1,17 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { Plus, Pencil, Trash2, GripVertical, Settings2 } from "lucide-react";
 import SubviewHeader from "@/components/configuracoes/SubviewHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { useLeadStatuses, useReuniaoStatuses, useAdminMutations, LeadStatus, ReuniaoStatus } from "@/hooks/useAdminCrud";
+import { useLeadStatuses, useReuniaoStatuses, useWonStatuses, useAdminMutations, LeadStatus, ReuniaoStatus, WonStatus } from "@/hooks/useAdminCrud";
+import { useEntidadeAtributos } from "@/hooks/useAdminCrud";
+import { useStatusFormularioCampos, useUpsertStatusFormulario } from "@/hooks/useStatusFormulario";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -288,9 +291,11 @@ export default function AdminFunil() {
           <TabsList>
             <TabsTrigger value="leads">Status de Lead</TabsTrigger>
             <TabsTrigger value="reunioes">Status de Reunião</TabsTrigger>
+            <TabsTrigger value="wons">Status de Venda</TabsTrigger>
           </TabsList>
           <TabsContent value="leads"><LeadStatusTab /></TabsContent>
           <TabsContent value="reunioes"><ReuniaoStatusTab /></TabsContent>
+          <TabsContent value="wons"><WonStatusTab /></TabsContent>
         </Tabs>
       </div>
     </div>
