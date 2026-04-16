@@ -227,7 +227,7 @@ function StatusEditModal({
                 <p className="text-[11px] text-muted-foreground shrink-0">
                   Selecione os campos que devem ser preenchidos nesta etapa.
                 </p>
-                <ScrollArea className="flex-1 min-h-0">
+                <ScrollArea className="flex-1 min-h-0 overflow-y-auto">
                   {atributosGrupos.map((grupo) => (
                     <div key={grupo.entidadeTipo} className="mb-3">
                       <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 px-2">
