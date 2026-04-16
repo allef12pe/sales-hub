@@ -29,6 +29,7 @@ import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
 
 interface Props {
   wonId: number;
@@ -183,8 +184,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const closerOptions = userOptions;
   const sdrOptions = userOptions;
 
-  const handleNextStatus = () => {
-    if (nextStatus) updateStatus.mutate(nextStatus.id);
+  const handleNextStatus = async () => {
+    if (!nextStatus) return;
+    const campos = await getRequiredStatusFields("won", wonId, nextStatus.id);
+    const missing = getMissingRequiredFields(campos);
+    if (missing.length > 0) {
+      toast({
+        title: "Campos obrigatórios pendentes",
+        description: buildMissingFieldsMessage(missing),
+        variant: "destructive",
+      });
+      return;
+    }
+    updateStatus.mutate(nextStatus.id);
   };
 
   const handleCancelWon = () => {
@@ -349,7 +361,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <ChevronSteps
             statuses={sortedStatuses}
             currentId={won.status_id}
-            onClick={(s) => updateStatus.mutate(s.id)}
+            onClick={async (s) => {
+              const campos = await getRequiredStatusFields("won", wonId, s.id);
+              const missing = getMissingRequiredFields(campos);
+              if (missing.length > 0) {
+                toast({
+                  title: "Campos obrigatórios pendentes",
+                  description: buildMissingFieldsMessage(missing),
+                  variant: "destructive",
+                });
+                return;
+              }
+              updateStatus.mutate(s.id);
+            }}
           />
         )}
       </div>

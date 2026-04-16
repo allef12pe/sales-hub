@@ -105,6 +105,9 @@ const ENTITY_LABELS: Record<string, string> = {
   won: "Venda",
   lead: "Lead",
   reuniao: "Reunião",
+  lead_perfil: "Perfil do Lead",
+  cliente: "Cliente",
+  pagamento: "Pagamento",
 };
 
 // ── Unified Status Edit Modal ──
@@ -440,7 +443,7 @@ function LeadStatusTab() {
       }}
       onDelete={deleteLeadStatus}
       onReorder={reorderLeadStatuses}
-      relatedEntityTypes={["lead", "reuniao"]}
+      relatedEntityTypes={["lead", "lead_perfil", "cliente"]}
     />
   );
 }
@@ -460,7 +463,7 @@ function ReuniaoStatusTab() {
       }}
       onDelete={deleteReuniaoStatus}
       onReorder={reorderReuniaoStatuses}
-      relatedEntityTypes={["reuniao", "lead"]}
+      relatedEntityTypes={["reuniao", "lead", "lead_perfil"]}
     />
   );
 }
@@ -480,7 +483,7 @@ function WonStatusTab() {
       }}
       onDelete={deleteWonStatus}
       onReorder={reorderWonStatuses}
-      relatedEntityTypes={["won", "lead", "reuniao"]}
+      relatedEntityTypes={["won", "lead", "lead_perfil", "cliente", "pagamento", "reuniao"]}
     />
   );
 }

@@ -10,11 +10,11 @@ export interface FormularioCampo {
   ordem: number;
   obrigatorio: boolean;
   opcoes: { valor: string; label: string }[];
+  entidade_origem?: string;
 }
 
 export interface EtapaDadosCampo extends FormularioCampo {
   valor: string | null;
-  entidade_origem?: string;
 }
 
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {

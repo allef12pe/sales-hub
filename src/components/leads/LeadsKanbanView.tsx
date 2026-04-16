@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DynamicFilter } from "./DynamicFilterBuilder";
+import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
 
 interface Props {
   search?: string;
@@ -51,6 +52,15 @@ export function LeadsKanbanView({ search, filters, onDetail }: Props) {
     if (leadId == null || targetStatusId === sourceStatusId) return;
 
     try {
+      if (targetStatusId) {
+        const campos = await getRequiredStatusFields("lead", leadId, targetStatusId);
+        const missing = getMissingRequiredFields(campos);
+        if (missing.length > 0) {
+          toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+          return;
+        }
+      }
+
       const { error } = await supabase.rpc("update_lead_status_id", {
         p_lead_id: leadId,
         p_status_id: targetStatusId,
@@ -58,7 +68,7 @@ export function LeadsKanbanView({ search, filters, onDetail }: Props) {
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["leads-kanban"] });
       toast.success("Status atualizado");
-    } catch (err) {
+    } catch {
       toast.error("Erro ao atualizar status");
     }
   };
