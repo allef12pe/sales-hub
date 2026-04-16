@@ -438,7 +438,7 @@ function WonStatusTab() {
   );
 }
 
-
+export default function AdminFunil() {
   const navigate = useNavigate();
   return (
     <div className="flex flex-col h-full min-h-0">
