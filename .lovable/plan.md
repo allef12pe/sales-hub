@@ -1,44 +1,37 @@
+# Ajuste de Layout — VendaProfileView
 
+## Mudanças em `src/components/vendas/VendaProfileView.tsx`
 
-# Fix Layout da VendaProfileView
+### 1. Tabs centralizadas, flutuantes e fixas
 
-## Problemas identificados
-1. Chevron steps está entre o título/botões e o grid de dados — deveria estar abaixo do grid
-2. O container pai tem `overflow-y-auto` no nível raiz — o header deveria ser fixo (sticky) e só o conteúdo abaixo rolar
-3. As tabs não estão centralizadas
-4. As seções retráteis (Pagamentos, Dados da Venda, Faturamento, Perfil) estão fora das tabs, como irmãs — deveriam estar dentro do `TabsContent` de "Informações gerais"
+- `TabsList` recebe `w-full justify-center sticky top-0 z-10 bg-background`
+- Tabs ativas com cor amarela: `data-[state=active]:bg-yellow-500 data-[state=active]:text-black`
+- O conteúdo das tabs devem ser roláveis overflow-y-auto, mas as tabs devem permanecer fixas
 
-## Solução — 1 arquivo editado
+### 2. Remover dados duplicados da tab "Informações gerais"
 
-### `src/components/vendas/VendaProfileView.tsx`
+- Remover do grid dentro de `TabsContent value="geral"` (linhas 317-381): Valor, Cashback, Closer, Assistência, Data da venda — já estão no header
+- Produto (único campo não duplicado) deve ir para o header
 
-**Estrutura do layout:**
+### 3. Header: botões de edição nos campos editáveis
 
-```text
-┌─────────────────────────────────────────┐
-│ HEADER (sticky, no overflow)            │
-│  ├─ Título + Botões                     │
-│  ├─ Grid de dados (Valor, Closer, etc.) │
-│  └─ Chevron Steps (movido para baixo)   │
-├─────────────────────────────────────────┤
-│ CONTEÚDO (overflow-y-auto, flex-1)      │
-│  ├─ Tabs (sticky, centralizadas)        │
-│  │  ├─ Dados da etapa: "Em breve"       │
-│  │  └─ Informações gerais:              │
-│  │     ├─ Grid editável (Produto, etc.) │
-│  │     ├─ Separator                     │
-│  │     ├─ Collapsible: Pagamentos       │
-│  │     ├─ Collapsible: Dados da Venda   │
-│  │     ├─ Collapsible: Faturamento      │
-│  │     └─ Collapsible: Perfil Cliente   │
-└─────────────────────────────────────────┘
-```
+- Adicionar botão Pencil amarelo ao lado de: Valor, Closer, Assistência, Lead, Data da venda, produto
+- **Não** adicionar em: Criado por, Criado em, Status
+- Usar o componente `InfoField` (com `onEdit`) no header ou inline com ícone amarelo
 
-**Mudanças específicas:**
-1. Container raiz: `flex flex-col h-full min-h-0 w-full` (sem overflow)
-2. Header: `shrink-0 sticky top-0 z-10 bg-background` — reordenar para: título → grid → chevron steps
-3. Conteúdo: `flex-1 overflow-y-auto` com padding
-4. TabsList: adicionar `w-full justify-center`
-5. Mover as 4 `CollapsibleSection` (Pagamentos, Dados da Venda, Faturamento, Perfil) para dentro do `TabsContent value="geral"`, após o grid de campos editáveis
-6. Remover o `<Separator />` solto entre Tabs e collapsibles
+### 4. Botão de edição: posição e cor
 
+- No `InfoField`, mover o `<Pencil>` para ficar ao lado do valor (não ao final da linha)
+- Mudar cor para amarelo: `text-yellow-500 hover:text-yellow-400`
+
+### 5. Cashback como porcentagem no header
+
+- Exibir cashback como `{won.cashback}%` em uma `<Badge>` ao lado do valor, em vez de campo separado em reais
+
+### 6. Remover botão de edição de Criado por, Criado em e Status
+
+- Esses campos já não têm `onEdit` no header, mas garantir que na tab "Informações gerais" também não tenham (os duplicados serão removidos de qualquer forma)
+
+## Arquivo editado
+
+- `src/components/vendas/VendaProfileView.tsx`
