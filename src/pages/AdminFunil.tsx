@@ -206,7 +206,7 @@ function StatusEditModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>{isNew ? "Novo status" : "Editar status"}</DialogTitle>
         </DialogHeader>
