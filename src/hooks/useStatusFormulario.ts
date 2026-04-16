@@ -14,6 +14,7 @@ export interface FormularioCampo {
 
 export interface EtapaDadosCampo extends FormularioCampo {
   valor: string | null;
+  entidade_origem?: string;
 }
 
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
@@ -44,6 +45,7 @@ export function useEtapaDados(entidadeTipo: string, entityId: number | null, sta
         p_status_id: statusId,
       });
       if (error) throw error;
+      // RPC now returns JSONB array
       return (data as unknown as EtapaDadosCampo[]) ?? [];
     },
     enabled: !!entityId && !!statusId,
@@ -96,5 +98,25 @@ export function useUpsertStatusFormulario() {
     onError: () => {
       toast.error("Erro ao salvar configuração");
     },
+  });
+}
+
+/** Fetch attributes from multiple entity types for cross-entity config */
+export function useMultiEntidadeAtributos(entidadeTipos: string[]) {
+  return useQuery({
+    queryKey: ["multi-entidade-atributos", ...entidadeTipos],
+    queryFn: async () => {
+      const results: { entidadeTipo: string; atributos: { id: number; code: string; label: string; dado_tipo: string }[] }[] = [];
+      for (const tipo of entidadeTipos) {
+        const { data, error } = await supabase.rpc("get_entidade_atributos" as any, { p_entidade_tipo: tipo });
+        if (error) throw error;
+        results.push({
+          entidadeTipo: tipo,
+          atributos: (data as unknown as { id: number; code: string; label: string; dado_tipo: string }[]) ?? [],
+        });
+      }
+      return results;
+    },
+    staleTime: 10 * 60 * 1000,
   });
 }
