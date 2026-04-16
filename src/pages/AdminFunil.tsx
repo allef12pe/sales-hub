@@ -206,14 +206,14 @@ function StatusEditModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>{isNew ? "Novo status" : "Editar status"}</DialogTitle>
         </DialogHeader>
 
-        <div className="min-h-0 space-y-5 py-2">
+        <div className="flex-1 min-h-0 flex flex-col space-y-5 py-2 overflow-hidden">
           {/* Name */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 shrink-0">
             <Label className="text-xs text-muted-foreground">Nome</Label>
             <Input placeholder="Nome do status" value={nome} onChange={(e) => setNome(e.target.value)} />
           </div>
@@ -221,13 +221,13 @@ function StatusEditModal({
           {/* Form fields config (only for existing statuses) */}
           {!isNew && (
             <>
-              <Separator />
-              <div className="space-y-2 flex-1">
-                <Label className="text-xs text-muted-foreground font-semibold">Campos do formulário</Label>
-                <p className="text-[11px] text-muted-foreground">
+              <Separator className="shrink-0" />
+              <div className="flex flex-col flex-1 min-h-0 space-y-2">
+                <Label className="text-xs text-muted-foreground font-semibold shrink-0">Campos do formulário</Label>
+                <p className="text-[11px] text-muted-foreground shrink-0">
                   Selecione os campos que devem ser preenchidos nesta etapa.
                 </p>
-                <ScrollArea className="max-h-[40vh] overflow-y-auto">
+                <ScrollArea className="flex-1 min-h-0">
                   {atributosGrupos.map((grupo) => (
                     <div key={grupo.entidadeTipo} className="mb-3">
                       <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 px-2">
