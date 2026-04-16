@@ -105,6 +105,9 @@ const ENTITY_LABELS: Record<string, string> = {
   won: "Venda",
   lead: "Lead",
   reuniao: "Reunião",
+  lead_perfil: "Perfil do Lead",
+  cliente: "Cliente",
+  pagamento: "Pagamento",
 };
 
 // ── Unified Status Edit Modal ──
