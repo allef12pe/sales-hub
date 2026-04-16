@@ -29,6 +29,7 @@ import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
 
 interface Props {
   wonId: number;
