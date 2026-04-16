@@ -10,8 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useWonDetail, useUpdateWonField, useUpdateWonStatus, useCancelWon } from "@/hooks/useWonDetail";
 import { useWonPagamentos, useSoftDeletePagamento, type WonPagamento } from "@/hooks/useWonPagamentos";
@@ -30,8 +36,16 @@ interface Props {
 
 const currencyFmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-function CollapsibleSection({ title, defaultOpen = true, children, badge }: {
-  title: string; defaultOpen?: boolean; children: React.ReactNode; badge?: React.ReactNode;
+function CollapsibleSection({
+  title,
+  defaultOpen = true,
+  children,
+  badge,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  badge?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -54,7 +68,10 @@ function InfoField({ label, value, onEdit }: { label: string; value?: string | n
         <p className="text-sm font-medium">{value ?? "—"}</p>
       </div>
       {onEdit && (
-        <button onClick={onEdit} className="opacity-0 group-hover:opacity-100 transition-opacity mt-3 text-muted-foreground hover:text-foreground">
+        <button
+          onClick={onEdit}
+          className="opacity-0 group-hover:opacity-100 transition-opacity mt-3 text-muted-foreground hover:text-foreground"
+        >
           <Pencil className="h-3.5 w-3.5" />
         </button>
       )}
@@ -62,12 +79,16 @@ function InfoField({ label, value, onEdit }: { label: string; value?: string | n
   );
 }
 
-function ChevronSteps({ statuses, currentId, onClick }: {
+function ChevronSteps({
+  statuses,
+  currentId,
+  onClick,
+}: {
   statuses: { id: number; label: string; ordem: number }[];
   currentId: number | null;
   onClick: (s: { id: number; label: string }) => void;
 }) {
-  const currentOrdem = statuses.find(s => s.id === currentId)?.ordem ?? -1;
+  const currentOrdem = statuses.find((s) => s.id === currentId)?.ordem ?? -1;
   return (
     <div className="flex items-stretch w-full">
       {statuses.map((s, i) => {
@@ -84,8 +105,17 @@ function ChevronSteps({ statuses, currentId, onClick }: {
             ? "polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%)"
             : "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)";
         return (
-          <div key={s.id} className="flex-1 relative flex items-center cursor-pointer" style={{ minWidth: 0, marginLeft: i === 0 ? 0 : -6 }} onClick={() => onClick(s)}>
-            <div className={`${bg} h-8 w-full flex items-center justify-center text-[10px] font-medium truncate px-4 transition-colors`} style={{ clipPath }} title={s.label}>
+          <div
+            key={s.id}
+            className="flex-1 relative flex items-center cursor-pointer"
+            style={{ minWidth: 0, marginLeft: i === 0 ? 0 : -6 }}
+            onClick={() => onClick(s)}
+          >
+            <div
+              className={`${bg} h-8 w-full flex items-center justify-center text-[10px] font-medium truncate px-4 transition-colors`}
+              style={{ clipPath }}
+              title={s.label}
+            >
               {s.label}
             </div>
           </div>
@@ -111,8 +141,11 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelPagId, setCancelPagId] = useState<number | null>(null);
   const [editModal, setEditModal] = useState<{
-    label: string; field: string; type: "text" | "numeric" | "boolean" | "select" | "textarea" | "date";
-    value: string; options?: { value: string; label: string }[];
+    label: string;
+    field: string;
+    type: "text" | "numeric" | "boolean" | "select" | "textarea" | "date";
+    value: string;
+    options?: { value: string; label: string }[];
   } | null>(null);
 
   if (isLoading) {
@@ -129,17 +162,21 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
         <p className="text-muted-foreground">Venda não encontrada.</p>
-        <Button variant="outline" size="sm" onClick={onBack}>Voltar</Button>
+        <Button variant="outline" size="sm" onClick={onBack}>
+          Voltar
+        </Button>
       </div>
     );
   }
 
   const sortedStatuses = [...(statuses ?? [])].sort((a, b) => a.ordem - b.ordem);
-  const currentStatusIndex = sortedStatuses.findIndex(s => s.id === won.status_id);
-  const nextStatus = currentStatusIndex >= 0 && currentStatusIndex < sortedStatuses.length - 1
-    ? sortedStatuses[currentStatusIndex + 1] : null;
+  const currentStatusIndex = sortedStatuses.findIndex((s) => s.id === won.status_id);
+  const nextStatus =
+    currentStatusIndex >= 0 && currentStatusIndex < sortedStatuses.length - 1
+      ? sortedStatuses[currentStatusIndex + 1]
+      : null;
 
-  const userOptions = (usuarios ?? []).map(u => ({ value: String(u.id), label: u.nome }));
+  const userOptions = (usuarios ?? []).map((u) => ({ value: String(u.id), label: u.nome }));
   const closerOptions = userOptions;
   const sdrOptions = userOptions;
 
@@ -148,7 +185,11 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   };
 
   const handleCancelWon = () => {
-    cancelWon.mutate(undefined, { onSuccess: () => { onBack(); } });
+    cancelWon.mutate(undefined, {
+      onSuccess: () => {
+        onBack();
+      },
+    });
   };
 
   const handleUploadComprovante = async (pagamento: WonPagamento) => {
@@ -160,7 +201,10 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       if (!file) return;
       const path = `won-${wonId}/${pagamento.id}-${Date.now()}-${file.name}`;
       const { error: upErr } = await supabase.storage.from("comprovantes").upload(path, file);
-      if (upErr) { toast({ title: "Erro no upload", description: upErr.message, variant: "destructive" }); return; }
+      if (upErr) {
+        toast({ title: "Erro no upload", description: upErr.message, variant: "destructive" });
+        return;
+      }
       const { data: urlData } = supabase.storage.from("comprovantes").getPublicUrl(path);
       // We don't have a direct update RPC for pagamento comprovante_url,
       // so we'll note it was uploaded successfully
@@ -216,13 +260,18 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground uppercase">Lead</p>
-            <button className="font-medium text-primary hover:underline text-left" onClick={() => navigate(`/leads/${won.lead_number}`)}>
+            <button
+              className="font-medium text-primary hover:underline text-left"
+              onClick={() => navigate(`/leads/${won.lead_number}`)}
+            >
               {won.lead_nome ?? `#${won.lead_number}`}
             </button>
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground uppercase">Data da venda</p>
-            <p className="font-medium">{won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}</p>
+            <p className="font-medium">
+              {won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}
+            </p>
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground uppercase">Criado por</p>
@@ -230,7 +279,9 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground uppercase">Criado em</p>
-            <p className="font-medium">{won.created_at ? format(new Date(won.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}</p>
+            <p className="font-medium">
+              {won.created_at ? format(new Date(won.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}
+            </p>
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground uppercase">Status</p>
@@ -240,73 +291,106 @@ export function VendaProfileView({ wonId, onBack }: Props) {
 
         {/* Chevron steps (below grid) */}
         {sortedStatuses.length > 0 && (
-          <ChevronSteps statuses={sortedStatuses} currentId={won.status_id} onClick={(s) => updateStatus.mutate(s.id)} />
+          <ChevronSteps
+            statuses={sortedStatuses}
+            currentId={won.status_id}
+            onClick={(s) => updateStatus.mutate(s.id)}
+          />
         )}
       </div>
 
       {/* SCROLLABLE CONTENT */}
-      <div className="flex-1 overflow-y-auto pt-4 px-1">
+      <div className=" pt-4 px-1">
         <Tabs defaultValue="etapa">
-          <TabsList className="h-8 w-full justify-center">
-            <TabsTrigger value="etapa" className="text-xs h-7">Dados da etapa</TabsTrigger>
-            <TabsTrigger value="geral" className="text-xs h-7">Informações gerais</TabsTrigger>
+          <TabsList className="h-8 w-fit justify-center">
+            <TabsTrigger value="etapa" className="text-xs h-7">
+              Dados da etapa
+            </TabsTrigger>
+            <TabsTrigger value="geral" className="text-xs h-7">
+              Informações gerais
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="etapa" className="mt-3">
+          <TabsContent value="etapa" className="mt-3 overflow-y-auto flex-1">
             <div className="text-sm text-muted-foreground italic py-8 text-center">Em breve</div>
           </TabsContent>
-          <TabsContent value="geral" className="mt-3 space-y-4">
+          <TabsContent value="geral" className="mt-3 overflow-y-auto flex-1 space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <InfoField label="Produto" value={won.produto_nome} />
               <InfoField
                 label="Valor"
                 value={won.valor != null ? currencyFmt.format(won.valor) : null}
-                onEdit={() => setEditModal({
-                  label: "Valor", field: "valor", type: "numeric",
-                  value: String(won.valor ?? ""),
-                })}
+                onEdit={() =>
+                  setEditModal({
+                    label: "Valor",
+                    field: "valor",
+                    type: "numeric",
+                    value: String(won.valor ?? ""),
+                  })
+                }
               />
               <InfoField
                 label="Cashback"
                 value={won.cashback != null ? currencyFmt.format(won.cashback) : null}
-                onEdit={() => setEditModal({
-                  label: "Cashback", field: "cashback", type: "numeric",
-                  value: String(won.cashback ?? ""),
-                })}
+                onEdit={() =>
+                  setEditModal({
+                    label: "Cashback",
+                    field: "cashback",
+                    type: "numeric",
+                    value: String(won.cashback ?? ""),
+                  })
+                }
               />
               <InfoField
                 label="Closer"
                 value={won.closer_nome}
-                onEdit={() => setEditModal({
-                  label: "Closer", field: "closer_id", type: "select",
-                  value: String(won.closer_id ?? ""),
-                  options: closerOptions,
-                })}
+                onEdit={() =>
+                  setEditModal({
+                    label: "Closer",
+                    field: "closer_id",
+                    type: "select",
+                    value: String(won.closer_id ?? ""),
+                    options: closerOptions,
+                  })
+                }
               />
               <InfoField
                 label="Assistência (SDR)"
                 value={won.sdr_nome}
-                onEdit={() => setEditModal({
-                  label: "Assistência (SDR)", field: "sdr_id", type: "select",
-                  value: String(won.sdr_id ?? ""),
-                  options: sdrOptions,
-                })}
+                onEdit={() =>
+                  setEditModal({
+                    label: "Assistência (SDR)",
+                    field: "sdr_id",
+                    type: "select",
+                    value: String(won.sdr_id ?? ""),
+                    options: sdrOptions,
+                  })
+                }
               />
               <InfoField
                 label="Data da venda"
                 value={won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
-                onEdit={() => setEditModal({
-                  label: "Data da venda", field: "data_won", type: "date",
-                  value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
-                })}
+                onEdit={() =>
+                  setEditModal({
+                    label: "Data da venda",
+                    field: "data_won",
+                    type: "date",
+                    value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
+                  })
+                }
               />
             </div>
 
             <Separator />
 
             {/* Pagamentos */}
-            <CollapsibleSection title="Pagamentos" badge={
-              <Badge variant="secondary" className="ml-2 text-[10px]">{(pagamentos ?? []).filter(p => !p.deletado).length}</Badge>
-            }>
+            <CollapsibleSection
+              title="Pagamentos"
+              badge={
+                <Badge variant="secondary" className="ml-2 text-[10px]">
+                  {(pagamentos ?? []).filter((p) => !p.deletado).length}
+                </Badge>
+              }
+            >
               {loadingPag ? (
                 <Skeleton className="h-20 w-full" />
               ) : (pagamentos ?? []).length === 0 ? (
@@ -314,28 +398,58 @@ export function VendaProfileView({ wonId, onBack }: Props) {
               ) : (
                 <div className="space-y-2">
                   {(pagamentos ?? []).map((pag) => (
-                    <div key={pag.id} className={`border rounded-lg p-3 text-sm space-y-1 ${pag.deletado ? "opacity-50 bg-destructive/5" : ""}`}>
+                    <div
+                      key={pag.id}
+                      className={`border rounded-lg p-3 text-sm space-y-1 ${pag.deletado ? "opacity-50 bg-destructive/5" : ""}`}
+                    >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <span className="font-medium capitalize">{pag.forma_pagamento}</span>
                           <span className="font-semibold">{currencyFmt.format(pag.valor)}</span>
-                          {pag.parcelas && pag.parcelas > 1 && <span className="text-muted-foreground">{pag.parcelas}x</span>}
-                          {pag.sinal && <Badge variant="secondary" className="text-[10px]">Sinal</Badge>}
+                          {pag.parcelas && pag.parcelas > 1 && (
+                            <span className="text-muted-foreground">{pag.parcelas}x</span>
+                          )}
+                          {pag.sinal && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              Sinal
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           {pag.deletado ? (
-                            <Badge variant="destructive" className="text-[10px]">Cancelado</Badge>
+                            <Badge variant="destructive" className="text-[10px]">
+                              Cancelado
+                            </Badge>
                           ) : (
                             <>
                               {pag.pago ? (
-                                <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20" variant="outline">Pago</Badge>
+                                <Badge
+                                  className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                                  variant="outline"
+                                >
+                                  Pago
+                                </Badge>
                               ) : (
-                                <Badge variant="outline" className="text-[10px]">Pendente</Badge>
+                                <Badge variant="outline" className="text-[10px]">
+                                  Pendente
+                                </Badge>
                               )}
-                              <Button variant="ghost" size="icon" className="h-7 w-7" title="Anexar comprovante" onClick={() => handleUploadComprovante(pag)}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                title="Anexar comprovante"
+                                onClick={() => handleUploadComprovante(pag)}
+                              >
                                 <Upload className="h-3.5 w-3.5" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title="Cancelar pagamento" onClick={() => setCancelPagId(pag.id)}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-destructive"
+                                title="Cancelar pagamento"
+                                onClick={() => setCancelPagId(pag.id)}
+                              >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </>
@@ -345,7 +459,12 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                       <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         {pag.link_gerado && <span>Link: {pag.link_gerado}</span>}
                         {pag.comprovante_url && (
-                          <a href={pag.comprovante_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline">
+                          <a
+                            href={pag.comprovante_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-primary hover:underline"
+                          >
                             <ExternalLink className="h-3 w-3" /> Comprovante
                           </a>
                         )}
@@ -363,10 +482,14 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 <InfoField
                   label="Fechou na chamada"
                   value={won.fechou_na_chamada ? "Sim" : "Não"}
-                  onEdit={() => setEditModal({
-                    label: "Fechou na chamada", field: "fechou_na_chamada", type: "boolean",
-                    value: String(won.fechou_na_chamada),
-                  })}
+                  onEdit={() =>
+                    setEditModal({
+                      label: "Fechou na chamada",
+                      field: "fechou_na_chamada",
+                      type: "boolean",
+                      value: String(won.fechou_na_chamada),
+                    })
+                  }
                 />
               </div>
             </CollapsibleSection>
@@ -453,7 +576,10 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCancelWon} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleCancelWon}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Confirmar cancelamento
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -465,14 +591,15 @@ export function VendaProfileView({ wonId, onBack }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar pagamento</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tem certeza que deseja cancelar este pagamento?
-            </AlertDialogDescription>
+            <AlertDialogDescription>Tem certeza que deseja cancelar este pagamento?</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { if (cancelPagId) softDeletePag.mutate(cancelPagId); setCancelPagId(null); }}
+              onClick={() => {
+                if (cancelPagId) softDeletePag.mutate(cancelPagId);
+                setCancelPagId(null);
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Confirmar
