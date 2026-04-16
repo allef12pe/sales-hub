@@ -273,8 +273,172 @@ function ReuniaoStatusTab() {
     </>
   );
 }
+// ── Campos config modal for any entity type ──
+function CamposConfigModal({
+  open,
+  onClose,
+  entidadeTipo,
+  statusId,
+  statusLabel,
+}: {
+  open: boolean;
+  onClose: () => void;
+  entidadeTipo: string;
+  statusId: number;
+  statusLabel: string;
+}) {
+  const { data: atributos = [] } = useEntidadeAtributos(entidadeTipo);
+  const { data: currentCampos = [] } = useStatusFormularioCampos(entidadeTipo, statusId);
+  const upsertMutation = useUpsertStatusFormulario();
 
-export default function AdminFunil() {
+  const [selected, setSelected] = useState<Map<number, { ordem: number; obrigatorio: boolean }>>(new Map());
+  const [initialized, setInitialized] = useState(false);
+
+  // Init from current config
+  useMemo(() => {
+    if (currentCampos.length > 0 && !initialized) {
+      const m = new Map<number, { ordem: number; obrigatorio: boolean }>();
+      currentCampos.forEach((c) => m.set(c.entidade_atributo_id, { ordem: c.ordem, obrigatorio: c.obrigatorio }));
+      setSelected(m);
+      setInitialized(true);
+    }
+  }, [currentCampos, initialized]);
+
+  // Reset on reopen
+  useMemo(() => {
+    if (!open) setInitialized(false);
+  }, [open]);
+
+  const toggle = (id: number) => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.set(id, { ordem: next.size, obrigatorio: false });
+      }
+      return next;
+    });
+  };
+
+  const toggleObrigatorio = (id: number) => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      const cur = next.get(id);
+      if (cur) next.set(id, { ...cur, obrigatorio: !cur.obrigatorio });
+      return next;
+    });
+  };
+
+  const handleSave = () => {
+    const campos = Array.from(selected.entries()).map(([attrId, cfg], i) => ({
+      entidade_atributo_id: attrId,
+      ordem: i,
+      obrigatorio: cfg.obrigatorio,
+    }));
+    upsertMutation.mutate(
+      { entidadeTipo, statusId, campos },
+      { onSuccess: () => onClose() },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Campos da etapa: {statusLabel}</DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto space-y-1 py-2">
+          {atributos.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">Nenhum atributo disponível.</p>
+          ) : (
+            atributos.map((attr) => {
+              const isSelected = selected.has(attr.id);
+              const cfg = selected.get(attr.id);
+              return (
+                <div key={attr.id} className="flex items-center gap-3 px-2 py-1.5 rounded hover:bg-accent/50">
+                  <Checkbox checked={isSelected} onCheckedChange={() => toggle(attr.id)} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{attr.label}</p>
+                    <p className="text-[10px] text-muted-foreground">{attr.code} · {attr.dado_tipo}</p>
+                  </div>
+                  {isSelected && (
+                    <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
+                      <Checkbox
+                        checked={cfg?.obrigatorio ?? false}
+                        onCheckedChange={() => toggleObrigatorio(attr.id)}
+                        className="h-3.5 w-3.5"
+                      />
+                      Obrigatório
+                    </label>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" size="sm" onClick={onClose}>Cancelar</Button>
+          <Button size="sm" onClick={handleSave} disabled={upsertMutation.isPending}>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Won Status Tab ──
+function WonStatusTab() {
+  const { data: statuses = [], isLoading } = useWonStatuses();
+  const [configStatus, setConfigStatus] = useState<WonStatus | null>(null);
+
+  const sortedItems = useMemo(() => [...statuses].sort((a, b) => a.ordem - b.ordem), [statuses]);
+
+  return (
+    <>
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">#</TableHead>
+              <TableHead>Label</TableHead>
+              <TableHead className="w-32">Campos</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortedItems.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} className="text-center text-muted-foreground">Nenhum status cadastrado.</TableCell>
+              </TableRow>
+            ) : sortedItems.map((s, i) => (
+              <TableRow key={s.id}>
+                <TableCell className="text-xs text-muted-foreground font-mono">{i + 1}</TableCell>
+                <TableCell className="font-medium">{s.label}</TableCell>
+                <TableCell>
+                  <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setConfigStatus(s)}>
+                    <Settings2 className="h-3.5 w-3.5" /> Campos
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      {configStatus && (
+        <CamposConfigModal
+          open
+          onClose={() => setConfigStatus(null)}
+          entidadeTipo="won"
+          statusId={configStatus.id}
+          statusLabel={configStatus.label}
+        />
+      )}
+    </>
+  );
+}
+
+
   const navigate = useNavigate();
   return (
     <div className="flex flex-col h-full min-h-0">
