@@ -1,0 +1,100 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface FormularioCampo {
+  entidade_atributo_id: number;
+  code: string;
+  label: string;
+  dado_tipo: string;
+  ordem: number;
+  obrigatorio: boolean;
+  opcoes: { valor: string; label: string }[];
+}
+
+export interface EtapaDadosCampo extends FormularioCampo {
+  valor: string | null;
+}
+
+export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
+  return useQuery({
+    queryKey: ["status-formulario", entidadeTipo, statusId],
+    queryFn: async () => {
+      if (!statusId) return [];
+      const { data, error } = await supabase.rpc("get_status_formulario" as any, {
+        p_entidade_tipo: entidadeTipo,
+        p_status_id: statusId,
+      });
+      if (error) throw error;
+      return (data as unknown as FormularioCampo[]) ?? [];
+    },
+    enabled: !!statusId,
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useEtapaDados(entidadeTipo: string, entityId: number | null, statusId: number | null) {
+  return useQuery({
+    queryKey: ["etapa-dados", entidadeTipo, entityId, statusId],
+    queryFn: async () => {
+      if (!entityId || !statusId) return [];
+      const { data, error } = await supabase.rpc("get_etapa_dados" as any, {
+        p_entidade_tipo: entidadeTipo,
+        p_entity_id: entityId,
+        p_status_id: statusId,
+      });
+      if (error) throw error;
+      return (data as unknown as EtapaDadosCampo[]) ?? [];
+    },
+    enabled: !!entityId && !!statusId,
+    staleTime: 0,
+  });
+}
+
+export function useSaveEtapaDados(entidadeTipo: string, entityId: number | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (dados: Record<string, string>) => {
+      if (!entityId) throw new Error("entityId required");
+      const { error } = await supabase.rpc("save_etapa_dados" as any, {
+        p_entidade_tipo: entidadeTipo,
+        p_entity_id: entityId,
+        p_dados: dados,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Dados salvos com sucesso!");
+      qc.invalidateQueries({ queryKey: ["etapa-dados", entidadeTipo, entityId] });
+      qc.invalidateQueries({ queryKey: ["won-detail", entityId] });
+    },
+    onError: () => {
+      toast.error("Erro ao salvar dados");
+    },
+  });
+}
+
+export function useUpsertStatusFormulario() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      entidadeTipo: string;
+      statusId: number;
+      campos: { entidade_atributo_id: number; ordem: number; obrigatorio: boolean }[];
+    }) => {
+      const { error } = await supabase.rpc("upsert_status_formulario" as any, {
+        p_entidade_tipo: params.entidadeTipo,
+        p_status_id: params.statusId,
+        p_campos: params.campos,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      toast.success("Campos do formulário salvos!");
+      qc.invalidateQueries({ queryKey: ["status-formulario", vars.entidadeTipo, vars.statusId] });
+    },
+    onError: () => {
+      toast.error("Erro ao salvar configuração");
+    },
+  });
+}
