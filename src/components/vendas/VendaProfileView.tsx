@@ -62,19 +62,21 @@ function CollapsibleSection({
 
 function InfoField({ label, value, onEdit }: { label: string; value?: string | null; onEdit?: () => void }) {
   return (
-    <div className="flex items-start gap-1 group">
-      <div className="min-w-0 flex-1">
+    <div className="flex items-center gap-1.5 group">
+      <div className="min-w-0">
         <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</p>
-        <p className="text-sm font-medium">{value ?? "—"}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-sm font-medium">{value ?? "—"}</p>
+          {onEdit && (
+            <button
+              onClick={onEdit}
+              className="opacity-0 group-hover:opacity-100 transition-opacity text-yellow-500 hover:text-yellow-400"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
-      {onEdit && (
-        <button
-          onClick={onEdit}
-          className="opacity-0 group-hover:opacity-100 transition-opacity mt-3 text-muted-foreground hover:text-foreground"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </button>
-      )}
     </div>
   );
 }
@@ -206,17 +208,20 @@ export function VendaProfileView({ wonId, onBack }: Props) {
         return;
       }
       const { data: urlData } = supabase.storage.from("comprovantes").getPublicUrl(path);
-      // We don't have a direct update RPC for pagamento comprovante_url,
-      // so we'll note it was uploaded successfully
       toast({ title: "Comprovante enviado", description: "Upload realizado com sucesso." });
     };
     input.click();
   };
 
+  // Produtos list for select
+  const produtoOptions = won.produto_id
+    ? [{ value: String(won.produto_id), label: won.produto_nome ?? "—" }]
+    : [];
+
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
       {/* HEADER (fixed) */}
-      <div className="shrink-0 space-y-3 border-b border-border pb-4 bg-background">
+      <div className="shrink-0 space-y-3 border-b border-border pb-4 bg-background sticky top-0 z-10">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onBack}>
             <ArrowLeft className="h-4 w-4" />
@@ -238,50 +243,109 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
         </div>
 
-        {/* Header info grid */}
+        {/* Header info grid — editable fields have yellow pencil, non-editable don't */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div>
+          <div className="group">
             <p className="text-[11px] text-muted-foreground uppercase">Valor</p>
-            <p className="font-semibold text-base">{won.valor != null ? currencyFmt.format(won.valor) : "—"}</p>
-          </div>
-          {won.cashback != null && won.cashback > 0 && (
-            <div>
-              <p className="text-[11px] text-muted-foreground uppercase">Cashback</p>
-              <p className="font-semibold">{currencyFmt.format(won.cashback)}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="font-semibold text-base">{won.valor != null ? currencyFmt.format(won.valor) : "—"}</p>
+              {won.cashback != null && won.cashback > 0 && (
+                <Badge className="bg-yellow-500/15 text-yellow-500 border-yellow-500/30 text-[10px]" variant="outline">
+                  {won.cashback}%
+                </Badge>
+              )}
+              <button
+                onClick={() =>
+                  setEditModal({
+                    label: "Valor",
+                    field: "valor",
+                    type: "numeric",
+                    value: String(won.valor ?? ""),
+                  })
+                }
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-yellow-500 hover:text-yellow-400"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
             </div>
-          )}
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Closer</p>
-            <p className="font-medium">{won.closer_nome ?? "—"}</p>
           </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Assistência</p>
-            <p className="font-medium">{won.sdr_nome ?? "—"}</p>
-          </div>
-          <div>
+
+          <InfoField
+            label="Produto"
+            value={won.produto_nome}
+            onEdit={() =>
+              setEditModal({
+                label: "Produto",
+                field: "produto_id",
+                type: "select",
+                value: String(won.produto_id ?? ""),
+                options: produtoOptions,
+              })
+            }
+          />
+
+          <InfoField
+            label="Closer"
+            value={won.closer_nome}
+            onEdit={() =>
+              setEditModal({
+                label: "Closer",
+                field: "closer_id",
+                type: "select",
+                value: String(won.closer_id ?? ""),
+                options: closerOptions,
+              })
+            }
+          />
+
+          <InfoField
+            label="Assistência"
+            value={won.sdr_nome}
+            onEdit={() =>
+              setEditModal({
+                label: "Assistência (SDR)",
+                field: "sdr_id",
+                type: "select",
+                value: String(won.sdr_id ?? ""),
+                options: sdrOptions,
+              })
+            }
+          />
+
+          <div className="group">
             <p className="text-[11px] text-muted-foreground uppercase">Lead</p>
-            <button
-              className="font-medium text-primary hover:underline text-left"
-              onClick={() => navigate(`/leads/${won.lead_number}`)}
-            >
-              {won.lead_nome ?? `#${won.lead_number}`}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                className="font-medium text-primary hover:underline text-left text-sm"
+                onClick={() => navigate(`/leads/${won.lead_number}`)}
+              >
+                {won.lead_nome ?? `#${won.lead_number}`}
+              </button>
+            </div>
           </div>
+
+          <InfoField
+            label="Data da venda"
+            value={won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
+            onEdit={() =>
+              setEditModal({
+                label: "Data da venda",
+                field: "data_won",
+                type: "date",
+                value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
+              })
+            }
+          />
+
+          {/* Non-editable fields — no pencil */}
+          <InfoField label="Criado por" value={won.creator_nome} />
+          <InfoField
+            label="Criado em"
+            value={won.created_at ? format(new Date(won.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
+          />
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Data da venda</p>
-            <p className="font-medium">
-              {won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Criado por</p>
-            <p className="font-medium">{won.creator_nome ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase">Criado em</p>
-            <p className="font-medium">
-              {won.created_at ? format(new Date(won.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "—"}
-            </p>
+            <p className="text-[11px] text-muted-foreground uppercase">Status</p>
+            <Badge variant="outline">{won.status_nome ?? "—"}</Badge>
           </div>
         </div>
 
@@ -296,88 +360,30 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       </div>
 
       {/* SCROLLABLE CONTENT */}
-      <div className=" pt-4 px-1">
-        <Tabs defaultValue="etapa">
-          <TabsList className="h-10 w-fit self-justify-center self-align-center">
-            <TabsTrigger value="etapa" className="text-xs h-9">
-              Dados da etapa
-            </TabsTrigger>
-            <TabsTrigger value="geral" className="text-xs h-9">
-              Informações gerais
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="etapa" className="mt-3 overflow-y-auto h-auto flex-1">
+      <div className="flex-1 min-h-0 flex flex-col">
+        <Tabs defaultValue="etapa" className="flex flex-col flex-1 min-h-0">
+          <div className="sticky top-0 z-10 bg-background py-2 flex justify-center border-b border-border">
+            <TabsList className="h-10 w-fit">
+              <TabsTrigger
+                value="etapa"
+                className="text-xs h-9 data-[state=active]:bg-yellow-500 data-[state=active]:text-black"
+              >
+                Dados da etapa
+              </TabsTrigger>
+              <TabsTrigger
+                value="geral"
+                className="text-xs h-9 data-[state=active]:bg-yellow-500 data-[state=active]:text-black"
+              >
+                Informações gerais
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="etapa" className="flex-1 overflow-y-auto px-1 pt-3">
             <div className="text-sm text-muted-foreground italic py-8 text-center">Em breve</div>
           </TabsContent>
-          <TabsContent value="geral" className="mt-3 overflow-y-auto flex-1 h-auto space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <InfoField label="Produto" value={won.produto_nome} />
-              <InfoField
-                label="Valor"
-                value={won.valor != null ? currencyFmt.format(won.valor) : null}
-                onEdit={() =>
-                  setEditModal({
-                    label: "Valor",
-                    field: "valor",
-                    type: "numeric",
-                    value: String(won.valor ?? ""),
-                  })
-                }
-              />
-              <InfoField
-                label="Cashback"
-                value={won.cashback != null ? currencyFmt.format(won.cashback) : null}
-                onEdit={() =>
-                  setEditModal({
-                    label: "Cashback",
-                    field: "cashback",
-                    type: "numeric",
-                    value: String(won.cashback ?? ""),
-                  })
-                }
-              />
-              <InfoField
-                label="Closer"
-                value={won.closer_nome}
-                onEdit={() =>
-                  setEditModal({
-                    label: "Closer",
-                    field: "closer_id",
-                    type: "select",
-                    value: String(won.closer_id ?? ""),
-                    options: closerOptions,
-                  })
-                }
-              />
-              <InfoField
-                label="Assistência (SDR)"
-                value={won.sdr_nome}
-                onEdit={() =>
-                  setEditModal({
-                    label: "Assistência (SDR)",
-                    field: "sdr_id",
-                    type: "select",
-                    value: String(won.sdr_id ?? ""),
-                    options: sdrOptions,
-                  })
-                }
-              />
-              <InfoField
-                label="Data da venda"
-                value={won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
-                onEdit={() =>
-                  setEditModal({
-                    label: "Data da venda",
-                    field: "data_won",
-                    type: "date",
-                    value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
-                  })
-                }
-              />
-            </div>
 
-            <Separator />
-
+          <TabsContent value="geral" className="flex-1 overflow-y-auto px-1 pt-3 space-y-4">
             {/* Pagamentos */}
             <CollapsibleSection
               title="Pagamentos"
