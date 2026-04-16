@@ -170,9 +170,9 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 w-full overflow-y-auto">
-      {/* HEADER */}
-      <div className="shrink-0 space-y-3 border-b border-border pb-4">
+    <div className="flex flex-col h-full min-h-0 w-full">
+      {/* HEADER (fixed) */}
+      <div className="shrink-0 space-y-3 border-b border-border pb-4 bg-background">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onBack}>
             <ArrowLeft className="h-4 w-4" />
@@ -193,11 +193,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
             </Button>
           </div>
         </div>
-
-        {/* Chevron steps */}
-        {sortedStatuses.length > 0 && (
-          <ChevronSteps statuses={sortedStatuses} currentId={won.status_id} onClick={(s) => updateStatus.mutate(s.id)} />
-        )}
 
         {/* Header info grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -242,20 +237,24 @@ export function VendaProfileView({ wonId, onBack }: Props) {
             <Badge variant="outline">{won.status_nome ?? "—"}</Badge>
           </div>
         </div>
+
+        {/* Chevron steps (below grid) */}
+        {sortedStatuses.length > 0 && (
+          <ChevronSteps statuses={sortedStatuses} currentId={won.status_id} onClick={(s) => updateStatus.mutate(s.id)} />
+        )}
       </div>
 
-      {/* CONTENT */}
-      <div className="flex-1 pt-4 space-y-4">
-        {/* TABS */}
+      {/* SCROLLABLE CONTENT */}
+      <div className="flex-1 overflow-y-auto pt-4 px-1">
         <Tabs defaultValue="etapa">
-          <TabsList className="h-8">
+          <TabsList className="h-8 w-full justify-center">
             <TabsTrigger value="etapa" className="text-xs h-7">Dados da etapa</TabsTrigger>
             <TabsTrigger value="geral" className="text-xs h-7">Informações gerais</TabsTrigger>
           </TabsList>
           <TabsContent value="etapa" className="mt-3">
             <div className="text-sm text-muted-foreground italic py-8 text-center">Em breve</div>
           </TabsContent>
-          <TabsContent value="geral" className="mt-3">
+          <TabsContent value="geral" className="mt-3 space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <InfoField label="Produto" value={won.produto_nome} />
               <InfoField
@@ -301,131 +300,131 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 })}
               />
             </div>
+
+            <Separator />
+
+            {/* Pagamentos */}
+            <CollapsibleSection title="Pagamentos" badge={
+              <Badge variant="secondary" className="ml-2 text-[10px]">{(pagamentos ?? []).filter(p => !p.deletado).length}</Badge>
+            }>
+              {loadingPag ? (
+                <Skeleton className="h-20 w-full" />
+              ) : (pagamentos ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground py-2">Nenhum pagamento registrado.</p>
+              ) : (
+                <div className="space-y-2">
+                  {(pagamentos ?? []).map((pag) => (
+                    <div key={pag.id} className={`border rounded-lg p-3 text-sm space-y-1 ${pag.deletado ? "opacity-50 bg-destructive/5" : ""}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium capitalize">{pag.forma_pagamento}</span>
+                          <span className="font-semibold">{currencyFmt.format(pag.valor)}</span>
+                          {pag.parcelas && pag.parcelas > 1 && <span className="text-muted-foreground">{pag.parcelas}x</span>}
+                          {pag.sinal && <Badge variant="secondary" className="text-[10px]">Sinal</Badge>}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {pag.deletado ? (
+                            <Badge variant="destructive" className="text-[10px]">Cancelado</Badge>
+                          ) : (
+                            <>
+                              {pag.pago ? (
+                                <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20" variant="outline">Pago</Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-[10px]">Pendente</Badge>
+                              )}
+                              <Button variant="ghost" size="icon" className="h-7 w-7" title="Anexar comprovante" onClick={() => handleUploadComprovante(pag)}>
+                                <Upload className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title="Cancelar pagamento" onClick={() => setCancelPagId(pag.id)}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {pag.link_gerado && <span>Link: {pag.link_gerado}</span>}
+                        {pag.comprovante_url && (
+                          <a href={pag.comprovante_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline">
+                            <ExternalLink className="h-3 w-3" /> Comprovante
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CollapsibleSection>
+
+            {/* Dados da Venda */}
+            <CollapsibleSection title="Dados da venda" defaultOpen={false}>
+              <div className="grid grid-cols-2 gap-4">
+                <InfoField label="Tem radar" value={cliente?.tem_radar ? "Sim" : "Não"} />
+                <InfoField
+                  label="Fechou na chamada"
+                  value={won.fechou_na_chamada ? "Sim" : "Não"}
+                  onEdit={() => setEditModal({
+                    label: "Fechou na chamada", field: "fechou_na_chamada", type: "boolean",
+                    value: String(won.fechou_na_chamada),
+                  })}
+                />
+              </div>
+            </CollapsibleSection>
+
+            {/* Dados de Faturamento */}
+            <CollapsibleSection title="Dados de faturamento" defaultOpen={false}>
+              {cliente ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <InfoField label="Nome completo" value={cliente.nome_completo} />
+                  <InfoField label="CPF" value={cliente.cpf} />
+                  <InfoField label="CNPJ" value={cliente.cnpj} />
+                  <InfoField label="Email" value={cliente.email} />
+                  <InfoField label="Telefone" value={cliente.telefone} />
+                  <InfoField label="Endereço" value={cliente.endereco} />
+                  <InfoField label="Cidade" value={cliente.cidade} />
+                  <InfoField label="Estado" value={cliente.estado} />
+                  <InfoField label="CEP" value={cliente.cep} />
+                  <InfoField label="Empresa" value={cliente.empresa} />
+                  <InfoField label="Cargo" value={cliente.cargo_empresa} />
+                  <InfoField label="Projeto" value={cliente.projeto} />
+                  <InfoField label="Sexo" value={cliente.sexo} />
+                  <InfoField label="Data de nascimento" value={cliente.data_nascimento} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground py-2">Nenhum dado de faturamento encontrado.</p>
+              )}
+            </CollapsibleSection>
+
+            {/* Perfil do Cliente */}
+            <CollapsibleSection title="Perfil do cliente" defaultOpen={false}>
+              {perfil ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <InfoField label="Personalidade" value={perfil.personalidade} />
+                  <InfoField label="Comunicação" value={perfil.comunicacao} />
+                  <InfoField label="Motivação" value={perfil.motivacao} />
+                  <InfoField label="Gatilhos" value={perfil.gatilhos} />
+                  <InfoField label="Dúvidas" value={perfil.duvidas} />
+                  <InfoField label="Objeções" value={perfil.objecoes} />
+                  <InfoField label="Pontos de conexão" value={perfil.pontos_conexao} />
+                  <InfoField label="Concorrentes" value={perfil.concorrentes} />
+                  <InfoField label="Expectativas" value={perfil.expectativas} />
+                  <InfoField label="Já importou" value={perfil.ja_importou} />
+                  <InfoField label="Pesquisou serviços" value={perfil.pesquisou_servicos} />
+                  <InfoField label="Cargo" value={perfil.cargo_empresa} />
+                  <InfoField label="Valor investimento" value={perfil.valor_investimento} />
+                  <InfoField label="Ramo de atuação" value={perfil.ramo_atuacao} />
+                  <InfoField label="Perfil do negócio" value={perfil.perfil_negocio} />
+                  <InfoField label="BANT - Budget" value={perfil.bant_budget} />
+                  <InfoField label="BANT - Authority" value={perfil.bant_authority} />
+                  <InfoField label="BANT - Need" value={perfil.bant_need} />
+                  <InfoField label="BANT - Timing" value={perfil.bant_timing} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground py-2">Nenhum perfil encontrado.</p>
+              )}
+            </CollapsibleSection>
           </TabsContent>
         </Tabs>
-
-        <Separator />
-
-        {/* Pagamentos */}
-        <CollapsibleSection title="Pagamentos" badge={
-          <Badge variant="secondary" className="ml-2 text-[10px]">{(pagamentos ?? []).filter(p => !p.deletado).length}</Badge>
-        }>
-          {loadingPag ? (
-            <Skeleton className="h-20 w-full" />
-          ) : (pagamentos ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground py-2">Nenhum pagamento registrado.</p>
-          ) : (
-            <div className="space-y-2">
-              {(pagamentos ?? []).map((pag) => (
-                <div key={pag.id} className={`border rounded-lg p-3 text-sm space-y-1 ${pag.deletado ? "opacity-50 bg-destructive/5" : ""}`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium capitalize">{pag.forma_pagamento}</span>
-                      <span className="font-semibold">{currencyFmt.format(pag.valor)}</span>
-                      {pag.parcelas && pag.parcelas > 1 && <span className="text-muted-foreground">{pag.parcelas}x</span>}
-                      {pag.sinal && <Badge variant="secondary" className="text-[10px]">Sinal</Badge>}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {pag.deletado ? (
-                        <Badge variant="destructive" className="text-[10px]">Cancelado</Badge>
-                      ) : (
-                        <>
-                          {pag.pago ? (
-                            <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20" variant="outline">Pago</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-[10px]">Pendente</Badge>
-                          )}
-                          <Button variant="ghost" size="icon" className="h-7 w-7" title="Anexar comprovante" onClick={() => handleUploadComprovante(pag)}>
-                            <Upload className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title="Cancelar pagamento" onClick={() => setCancelPagId(pag.id)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    {pag.link_gerado && <span>Link: {pag.link_gerado}</span>}
-                    {pag.comprovante_url && (
-                      <a href={pag.comprovante_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline">
-                        <ExternalLink className="h-3 w-3" /> Comprovante
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CollapsibleSection>
-
-        {/* Dados da Venda */}
-        <CollapsibleSection title="Dados da venda" defaultOpen={false}>
-          <div className="grid grid-cols-2 gap-4">
-            <InfoField label="Tem radar" value={cliente?.tem_radar ? "Sim" : "Não"} />
-            <InfoField
-              label="Fechou na chamada"
-              value={won.fechou_na_chamada ? "Sim" : "Não"}
-              onEdit={() => setEditModal({
-                label: "Fechou na chamada", field: "fechou_na_chamada", type: "boolean",
-                value: String(won.fechou_na_chamada),
-              })}
-            />
-          </div>
-        </CollapsibleSection>
-
-        {/* Dados de Faturamento */}
-        <CollapsibleSection title="Dados de faturamento" defaultOpen={false}>
-          {cliente ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <InfoField label="Nome completo" value={cliente.nome_completo} />
-              <InfoField label="CPF" value={cliente.cpf} />
-              <InfoField label="CNPJ" value={cliente.cnpj} />
-              <InfoField label="Email" value={cliente.email} />
-              <InfoField label="Telefone" value={cliente.telefone} />
-              <InfoField label="Endereço" value={cliente.endereco} />
-              <InfoField label="Cidade" value={cliente.cidade} />
-              <InfoField label="Estado" value={cliente.estado} />
-              <InfoField label="CEP" value={cliente.cep} />
-              <InfoField label="Empresa" value={cliente.empresa} />
-              <InfoField label="Cargo" value={cliente.cargo_empresa} />
-              <InfoField label="Projeto" value={cliente.projeto} />
-              <InfoField label="Sexo" value={cliente.sexo} />
-              <InfoField label="Data de nascimento" value={cliente.data_nascimento} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground py-2">Nenhum dado de faturamento encontrado.</p>
-          )}
-        </CollapsibleSection>
-
-        {/* Perfil do Cliente */}
-        <CollapsibleSection title="Perfil do cliente" defaultOpen={false}>
-          {perfil ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <InfoField label="Personalidade" value={perfil.personalidade} />
-              <InfoField label="Comunicação" value={perfil.comunicacao} />
-              <InfoField label="Motivação" value={perfil.motivacao} />
-              <InfoField label="Gatilhos" value={perfil.gatilhos} />
-              <InfoField label="Dúvidas" value={perfil.duvidas} />
-              <InfoField label="Objeções" value={perfil.objecoes} />
-              <InfoField label="Pontos de conexão" value={perfil.pontos_conexao} />
-              <InfoField label="Concorrentes" value={perfil.concorrentes} />
-              <InfoField label="Expectativas" value={perfil.expectativas} />
-              <InfoField label="Já importou" value={perfil.ja_importou} />
-              <InfoField label="Pesquisou serviços" value={perfil.pesquisou_servicos} />
-              <InfoField label="Cargo" value={perfil.cargo_empresa} />
-              <InfoField label="Valor investimento" value={perfil.valor_investimento} />
-              <InfoField label="Ramo de atuação" value={perfil.ramo_atuacao} />
-              <InfoField label="Perfil do negócio" value={perfil.perfil_negocio} />
-              <InfoField label="BANT - Budget" value={perfil.bant_budget} />
-              <InfoField label="BANT - Authority" value={perfil.bant_authority} />
-              <InfoField label="BANT - Need" value={perfil.bant_need} />
-              <InfoField label="BANT - Timing" value={perfil.bant_timing} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground py-2">Nenhum perfil encontrado.</p>
-          )}
-        </CollapsibleSection>
       </div>
 
       {/* Edit Field Modal */}
