@@ -429,6 +429,7 @@ export type Database = {
         Returns: string
       }
       cancel_sdr_reuniao: { Args: { p_id: number }; Returns: undefined }
+      cancel_won: { Args: { p_won_id: number }; Returns: undefined }
       count_leads_by_phone: {
         Args: never
         Returns: {
@@ -1185,6 +1186,97 @@ export type Database = {
           photo_url: string
         }[]
       }
+      get_won_cliente: {
+        Args: { p_won_id: number }
+        Returns: {
+          cargo_empresa: string
+          cep: string
+          cidade: string
+          cnpj: string
+          cpf: string
+          data_nascimento: string
+          email: string
+          empresa: string
+          endereco: string
+          estado: string
+          id: number
+          lead_id: number
+          nome_completo: string
+          projeto: string
+          sexo: string
+          telefone: string
+          tem_radar: boolean
+        }[]
+      }
+      get_won_detail: {
+        Args: { p_won_id: number }
+        Returns: {
+          cashback: number
+          closer_id: number
+          closer_nome: string
+          created_at: string
+          creator_id: number
+          creator_nome: string
+          data_won: string
+          fechou_na_chamada: boolean
+          id: number
+          lead_empresa: string
+          lead_id: number
+          lead_nome: string
+          lead_number: number
+          produto_id: number
+          produto_nome: string
+          sdr_id: number
+          sdr_nome: string
+          status_id: number
+          status_nome: string
+          status_ordem: number
+          valor: number
+        }[]
+      }
+      get_won_lead_perfil: {
+        Args: { p_won_id: number }
+        Returns: {
+          bant_authority: string
+          bant_budget: string
+          bant_need: string
+          bant_timing: string
+          cargo_empresa: string
+          comunicacao: string
+          concorrentes: string
+          duvidas: string
+          expectativas: string
+          gatilhos: string
+          id: number
+          ja_importou: string
+          lead_id: number
+          motivacao: string
+          objecoes: string
+          perfil_negocio: string
+          personalidade: string
+          pesquisou_servicos: string
+          pontos_conexao: string
+          ramo_atuacao: string
+          valor_investimento: string
+        }[]
+      }
+      get_won_pagamentos: {
+        Args: { p_won_id: number }
+        Returns: {
+          comprovante_url: string
+          created_at: string
+          deletado: boolean
+          forma_pagamento: string
+          id: number
+          link_gerado: string
+          pago: boolean
+          parcelas: number
+          sinal: boolean
+          validado: boolean
+          valor: number
+          won_id: number
+        }[]
+      }
       get_wons_kanban: {
         Args: {
           p_filters?: Json
@@ -1365,6 +1457,10 @@ export type Database = {
         Args: { p_permissions: Json; p_usuario_id: number }
         Returns: undefined
       }
+      soft_delete_pagamento: {
+        Args: { p_pagamento_id: number }
+        Returns: undefined
+      }
       update_closer_won:
         | {
             Args: {
@@ -1417,6 +1513,14 @@ export type Database = {
             }
             Returns: undefined
           }
+      update_won_field: {
+        Args: { p_field: string; p_value: string; p_won_id: number }
+        Returns: undefined
+      }
+      update_won_status: {
+        Args: { p_status_id: number; p_won_id: number }
+        Returns: undefined
+      }
       upsert_lead_status: {
         Args: { p_id?: number; p_ordem?: number; p_status?: string }
         Returns: undefined
