@@ -208,7 +208,7 @@ function StatusEditModal({
           <DialogTitle>{isNew ? "Novo status" : "Editar status"}</DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 space-y-5 py-2">
+        <div className="min-h-0 space-y-5 py-2">
           {/* Name */}
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Nome</Label>
