@@ -366,19 +366,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <ChevronSteps
             statuses={sortedStatuses}
             currentId={won.status_id}
-            onClick={async (s) => {
-              const campos = await getRequiredStatusFields("won", wonId, s.id);
-              const missing = getMissingRequiredFields(campos);
-              if (missing.length > 0) {
-                toast({
-                  title: "Campos obrigatórios pendentes",
-                  description: buildMissingFieldsMessage(missing),
-                  variant: "destructive",
-                });
-                return;
-              }
-              updateStatus.mutate(s.id);
-            }}
+            onClick={(s) => tryChangeStatus(s.id, s.label)}
           />
         )}
       </div>
@@ -392,7 +380,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 value="etapa"
                 className="text-xs h-9 data-[state=active]:bg-yellow-500 data-[state=active]:text-black"
               >
-                Dados da etapa
+                Dados da {nextStatus ? `próxima etapa: ${nextStatus.label}` : "etapa"}
               </TabsTrigger>
               <TabsTrigger
                 value="geral"
@@ -404,11 +392,17 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
 
           <TabsContent value="etapa" className="flex-1 overflow-y-auto px-1 pt-3">
-            <DynamicFormBuilder
-              entidadeTipo="won"
-              statusId={won.status_id}
-              entityId={won.id}
-            />
+            {proximaEtapaId ? (
+              <DynamicFormBuilder
+                entidadeTipo="won"
+                statusId={proximaEtapaId}
+                entityId={won.id}
+              />
+            ) : (
+              <div className="text-sm text-muted-foreground italic py-8 text-center">
+                Não há próxima etapa configurada para este status.
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="geral" className="flex-1 overflow-y-auto px-1 pt-3 space-y-4">
