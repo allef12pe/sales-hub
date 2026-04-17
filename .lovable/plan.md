@@ -1,80 +1,123 @@
 
 
-## Diagnóstico
+## Sim, é totalmente possível — e dá pra deixar 100% dirigido por metadados
 
-**Vasculhei o banco em produção. As migrations anteriores não aplicaram o que prometiam:**
+Hoje o `entidade_atributo` já tem `ui_control`, `lookup_config`, `cardinalidade`, `min_count`. O motor (`get_etapa_dados` + `DynamicFormBuilder`) já consome isso. Falta só **estender o vocabulário de metadados** para cobrir 4 dimensões novas: comportamento de upload, permissões por campo (ver/editar), comportamento de listas (modo "card collection" vs "form repeater"), e renderização "info-style" (label+valor+lápis) vs "form-style" (input editável).
 
-1. **`public.get_proxima_etapa` simplesmente não existe.** Nem em `public`, nem em `analytics`. Conferido em `pg_proc`. Por isso o erro PGRST202 persiste.
-2. **`public.get_etapa_dados` não tem lógica de `multi_group`.** O código deployado emite UM item por atributo, com `rows: [{id, valor}]` (uma única coluna por linha). Resultado: 8 itens "Pagamento — Forma", "Pagamento — Valor", etc., cada um com seu próprio `rows`. Por isso a UI vê Cartão e Boleto como duas listas paralelas em vez de dois cartões "Pagamento 1 / Pagamento 2".
-3. **Os pagamentos existem** (`wons_pagamento` won_id=1 tem 2 linhas: boleto R$5000 e cartao_credito R$5000), mas a UI não consegue agrupá-los porque a RPC não devolve agrupado.
-4. **`_target_for_alias('pg')` está correto** (table=`wons_pagamento`, fk=`won_id`, supports_multi=true). Não precisa mexer.
-5. **Bônus**: `lead_status` **não tem coluna `proxima_etapa`** — só `ordem`. Para `lead`, `get_proxima_etapa` precisa cair em `ordem+1`. Para `won` e `reuniao`, lê `proxima_etapa` direto.
+Tudo isso vira colunas/JSONB em `entidade_atributo` + uma nova tabela `entidade_lista_config` para regras de coleções. Zero hardcode novo no React — só extensão do motor.
 
 ---
 
-## Mudanças
+### O que muda no banco (1 migration)
 
-### 1. Reescrever `public.get_etapa_dados` — adicionar agrupamento `multi_group`
-
-Após o loop atual de campos (que continua emitindo `single` normalmente), **substituir** o tratamento dos campos `cardinalidade='multi'`. Em vez de emitir N itens com `rows`:
-
-- **Agrupar campos `multi` por `entidade_origem`** (ex: todos com `entidade_tipo='pagamento'` viram UM grupo).
-- Para cada grupo, fazer **UM** `SELECT id, * FROM target_table WHERE fk = $1` e montar:
-
-```jsonb
-{
-  "code": "__group_pagamento__",
-  "label": "Pagamentos",
-  "entidade_origem": "pagamento",
-  "cardinalidade": "multi_group",
-  "min_count": 0,
-  "obrigatorio": false,
-  "campos": [
-    {"code":"forma_pagamento", "label":"Forma de Pagamento", "ui_control":"select_static", "dado_tipo":"text", "obrigatorio":true, "opcoes":[...], "lookup_config":null},
-    {"code":"valor_pagamento", "label":"Valor", ...},
-    {"code":"link_pagamento", "label":"Link", ...},
-    ...
-  ],
-  "registros": [
-    {"id": 1, "valores": {"forma_pagamento":"boleto","valor_pagamento":"5000","link_pagamento":null,...}},
-    {"id": 2, "valores": {"forma_pagamento":"cartao_credito","valor_pagamento":"5000",...}}
-  ]
-}
-```
-
-Implementação: dentro da RPC, após processar `single`, fazer `SELECT DISTINCT entidade_origem` dos campos do form que têm `cardinalidade='multi'`. Para cada origem, resolver alias→tabela, executar `EXECUTE format('SELECT id, %s FROM %s WHERE %s ORDER BY id', cols_csv, table, where) USING target_id` montando o JSON. Os campos `single` continuam idênticos. A flag `obrigatorio` do grupo = `true` se algum campo do grupo for obrigatório OU se `min_count > 0`.
-
-### 2. Criar `public.get_proxima_etapa(p_entidade_tipo text, p_status_id bigint) RETURNS bigint`
-
+**1. Estender `analytics.entidade_atributo`:**
 ```sql
-CASE p_entidade_tipo
-  WHEN 'won'     → SELECT proxima_etapa FROM wons_status WHERE id = p_status_id
-  WHEN 'reuniao' → SELECT proxima_etapa FROM reuniao_status WHERE id = p_status_id
-  WHEN 'lead'    → SELECT id FROM lead_status WHERE ordem = (SELECT ordem+1 FROM lead_status WHERE id = p_status_id) LIMIT 1
-END
+ALTER TABLE analytics.entidade_atributo
+  ADD COLUMN editavel        boolean NOT NULL DEFAULT true,
+  ADD COLUMN visivel         boolean NOT NULL DEFAULT true,
+  ADD COLUMN permissao_ver   text REFERENCES analytics.permissoes(permissao),
+  ADD COLUMN permissao_editar text REFERENCES analytics.permissoes(permissao),
+  ADD COLUMN render_config   jsonb NOT NULL DEFAULT '{}'::jsonb;
 ```
-SECURITY DEFINER + `PERFORM auth_check_autenticacao()`.
 
-### 3. Limpeza opcional
+`render_config` é o JSONB livre que descreve o comportamento da UI. Exemplos por `ui_control`:
 
-Drop `analytics.get_etapa_dados` e `analytics.save_etapa_dados` legadas (frontend só usa `public.*`).
+| `ui_control` | `render_config` |
+|---|---|
+| `file_upload` | `{"bucket":"comprovantes","accept":"image/*,application/pdf","max_mb":10,"path_template":"won-{entity_id}/{record_id}-{ts}-{filename}","store":"public_url"}` |
+| `text` | `{"placeholder":"...","mask":"currency","prefix":"R$"}` |
+| `select_lookup` | já existe em `lookup_config` — mantém compat |
+| `link` (read-only) | `{"icon":"external","label_field":"link_pagamento"}` |
 
-### 4. Frontend — verificar consumo
+**2. Novo controle `file_upload`** — quando `ui_control='file_upload'`, o React não renderiza Input de texto: renderiza um botão "Anexar" que sobe para o bucket configurado e grava a URL no campo. Se já tem valor, mostra o link com ícone de remover/trocar.
 
-`DynamicFormBuilder.tsx` já tem o branch `multi_group` (implementado na rodada anterior). Vou apenas conferir que ele lê `campos[]` + `registros[]` exatamente como a nova RPC vai devolver, e que o save envia `__group_pagamento__: [{id?, valores:{}}]` — formato que a `save_etapa_dados` deployada já entende.
+**3. Nova tabela `analytics.entidade_lista_config`** (regras para coleções tipo Pagamentos):
+```sql
+CREATE TABLE analytics.entidade_lista_config (
+  entidade_origem   text PRIMARY KEY,         -- ex: 'pagamento'
+  modo_render       text NOT NULL DEFAULT 'form_repeater',
+                                              -- 'form_repeater' = cards editáveis (atual)
+                                              -- 'card_collection' = read-only com ações (estilo Informações Gerais)
+  acoes             jsonb NOT NULL DEFAULT '[]',
+                                              -- ex: [{"tipo":"upload","campo":"link_comprovante","label":"Anexar"},
+                                              --      {"tipo":"delete","label":"Excluir"},
+                                              --      {"tipo":"add","label":"Novo pagamento"}]
+  campos_resumo     jsonb NOT NULL DEFAULT '[]',
+                                              -- ordem dos campos exibidos no card resumo:
+                                              -- ["forma_pagamento","valor_pagamento","parcelas"]
+  badges            jsonb NOT NULL DEFAULT '[]'
+                                              -- [{"campo":"pago","valor":true,"label":"Pago","variant":"success"},
+                                              --  {"campo":"sinal","valor":true,"label":"Sinal"}]
+);
+```
 
-`useStatusFormulario.ts` já tipa `EtapaDadosCampo` com `campos?` e `registros?`. Sem mudança.
+**4. RPC `get_etapa_dados`** — incluir os campos novos (`editavel`, `visivel`, `permissao_ver`, `permissao_editar`, `render_config`) no payload de cada campo, e anexar `lista_config` no objeto `multi_group` (lookup em `entidade_lista_config` por `entidade_origem`).
+
+**5. Nova RPC `get_render_metadata(p_entidade_tipo)`** (opcional, útil pra prefetch) — devolve metadata completa de uma entidade pra cache no front.
+
+**6. Bucket `comprovantes` já existe e é público** ✅ — só vamos adicionar política RLS de INSERT/UPDATE pra `authenticated` se ainda não tiver.
 
 ---
 
-## Arquivos alterados
+### O que muda no frontend (motor genérico, zero hardcode por entidade)
+
+**`src/components/shared/FieldRenderer.tsx`** (extrair do DynamicFormBuilder pra reuso):
+- Novo case `file_upload` → componente `FileUploadField` que lê `render_config.bucket`, `accept`, `path_template`, faz upload pro Supabase Storage, grava URL no `onChange`. Mostra preview/link se já preenchido.
+- Respeita `visivel` (não renderiza) e `editavel` (renderiza como `InfoField` read-only com lápis se tiver permissão, ou texto puro se não).
+- Consulta `usePermissoes()` pra checar `permissao_ver`/`permissao_editar` — se não tem, esconde ou desabilita seguindo o padrão `PermissionButton`.
+
+**`src/components/shared/EntityListRenderer.tsx`** (novo, genérico):
+- Recebe `lista_config` + `registros` + `campos`.
+- Se `modo_render='card_collection'` → renderiza cards estilo "Informações Gerais": mostra `campos_resumo` como texto, aplica `badges` condicionais, renderiza botões de `acoes` (upload, delete, add). Read-only nos campos.
+- Se `modo_render='form_repeater'` → comportamento atual (cards com inputs editáveis).
+- Ações tipo `upload` reusam o `FileUploadField`. Ação `delete` chama RPC genérica de soft-delete por `entidade_origem` + `id`.
+
+**`DynamicFormBuilder.tsx`**: deixa de ter lógica de pagamento — só delega `multi_group` para `EntityListRenderer` passando `lista_config`. `VendaProfileView.tsx` na aba "Informações gerais" também passa a usar `EntityListRenderer` com `modo_render='card_collection'` — mesmo componente, configuração diferente vinda do banco.
+
+---
+
+### Como você usa depois (exemplos)
+
+- **"Link pagamento vira botão de upload"**: 
+  ```sql
+  UPDATE analytics.entidade_atributo 
+     SET ui_control='file_upload',
+         render_config='{"bucket":"comprovantes","accept":"image/*,application/pdf","store":"public_url"}'
+   WHERE entidade_tipo='pagamento' AND code='link_pagamento';
+  ```
+- **"Campo X só editável por quem tem `won.editar`"**:
+  ```sql
+  UPDATE analytics.entidade_atributo 
+     SET permissao_editar='won.editar', editavel=true
+   WHERE entidade_tipo='won' AND code='valor';
+  ```
+- **"Pagamentos no formulário renderizam estilo Informações Gerais"**:
+  ```sql
+  INSERT INTO analytics.entidade_lista_config (entidade_origem, modo_render, campos_resumo, badges, acoes)
+  VALUES ('pagamento', 'card_collection',
+    '["forma_pagamento","valor_pagamento","parcelas"]',
+    '[{"campo":"pago","valor":true,"label":"Pago","variant":"success"}]',
+    '[{"tipo":"upload","campo":"link_comprovante","label":"Anexar comprovante"},
+      {"tipo":"delete","label":"Excluir"},
+      {"tipo":"add","label":"Novo pagamento"}]');
+  ```
+
+---
+
+### Arquivos alterados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/<novo>.sql` | Reescrever `public.get_etapa_dados` com bloco de agrupamento `multi_group`. Criar `public.get_proxima_etapa`. Drop das funções legadas em `analytics`. |
-| `src/components/shared/DynamicFormBuilder.tsx` | Verificar/ajustar leitura do novo formato (provavelmente nenhuma mudança real, só sanity check). |
+| `supabase/migrations/<novo>.sql` | ALTER em `entidade_atributo` + nova tabela `entidade_lista_config` + atualizar `get_etapa_dados` + políticas RLS de upload em `comprovantes` |
+| `src/components/shared/FieldRenderer.tsx` | **Novo** — extrai renderização de campo único, adiciona `file_upload` e respeita permissões/visibilidade |
+| `src/components/shared/FileUploadField.tsx` | **Novo** — botão upload genérico dirigido por `render_config` |
+| `src/components/shared/EntityListRenderer.tsx` | **Novo** — renderiza coleções nos dois modos (form_repeater / card_collection) |
+| `src/components/shared/DynamicFormBuilder.tsx` | Refatora pra delegar single→FieldRenderer e multi_group→EntityListRenderer |
+| `src/components/vendas/VendaProfileView.tsx` | Substitui bloco hardcoded de pagamentos pelo `EntityListRenderer` lendo config do banco |
+| `src/hooks/useStatusFormulario.ts` | Tipos novos: `editavel`, `visivel`, `permissao_*`, `render_config`, `lista_config` |
+| `src/hooks/useFileUpload.ts` | **Novo** — hook genérico reusável para upload com `path_template` |
 
-## Por que dessa vez vai funcionar
+### Resultado
 
-A migration anterior tentou agrupar mas o código que ficou no banco (verifiquei via `pg_get_functiondef`) **não tem nenhum bloco `multi_group`** — só o caminho antigo `rows: [...]`. Vou reescrever a função inteira garantindo o bloco de agregação por origem, e criar `get_proxima_etapa` do zero (a anterior nunca foi commitada no DB).
+Adicionar um campo "subir contrato" amanhã em qualquer entidade = **1 INSERT + 1 UPDATE no banco**. Mudar pagamentos de "form" para "cards estilo info" = **1 UPDATE em `entidade_lista_config`**. Restringir edição de um campo = **1 UPDATE em `permissao_editar`**. O React vira motor puro de metadados.
 
