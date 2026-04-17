@@ -1,0 +1,293 @@
+import { useQuery } from "@tanstack/react-query";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { ExternalLink } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useLookupOptions } from "@/hooks/useLookupOptions";
+import { usePermissoes } from "@/hooks/usePermissoes";
+import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
+import type { EtapaDadosCampo, FormularioCampo } from "@/hooks/useStatusFormulario";
+
+export type FieldState = "filled" | "missing" | "optional" | "readonly";
+
+export function computeFieldState(
+  value: string | null | undefined,
+  required: boolean,
+  editable = true,
+): FieldState {
+  if (!editable) return "readonly";
+  const hasValue = !!(value ?? "").toString().trim();
+  if (hasValue) return "filled";
+  if (required) return "missing";
+  return "optional";
+}
+
+function stateBorder(state: FieldState): string {
+  if (state === "filled") return "border-yellow-500/60 focus-visible:ring-yellow-500/40";
+  if (state === "missing") return "border-destructive focus-visible:ring-destructive/40";
+  if (state === "readonly") return "border-muted bg-muted/30";
+  return "";
+}
+
+interface Props {
+  campo: EtapaDadosCampo | FormularioCampo;
+  value: string;
+  onChange: (v: string) => void;
+  state?: FieldState;
+  uploadContext?: Record<string, string | number | null | undefined>;
+}
+
+export function FieldRenderer({ campo, value, onChange, state, uploadContext }: Props) {
+  const { hasPermission, isAdmin } = usePermissoes();
+  const obrigatorio = (campo as FormularioCampo).obrigatorio;
+  const visivel = (campo as FormularioCampo).visivel ?? true;
+  const editavelMeta = (campo as FormularioCampo).editavel ?? true;
+  const permVer = (campo as FormularioCampo).permissao_ver;
+  const permEditar = (campo as FormularioCampo).permissao_editar;
+  const renderCfg = ((campo as FormularioCampo).render_config ?? {}) as Record<string, unknown>;
+
+  // Permissions
+  const canSee = !permVer || isAdmin || hasPermission(permVer);
+  const canEdit = editavelMeta && (!permEditar || isAdmin || hasPermission(permEditar));
+
+  if (!visivel || !canSee) return null;
+
+  const computedState = state ?? computeFieldState(value, obrigatorio, canEdit);
+  const borderCls = stateBorder(computedState);
+  const disabled = !canEdit;
+
+  const label = (
+    <Label className="text-xs text-muted-foreground">
+      {campo.label}
+      {obrigatorio && canEdit && <span className="text-destructive ml-0.5">*</span>}
+    </Label>
+  );
+
+  const control = (campo.ui_control as string | null) ?? mapDadoTipoToControl(campo.dado_tipo);
+
+  // Read-only display mode
+  if (disabled) {
+    return (
+      <div className="space-y-1.5">
+        {label}
+        <div className={cn("flex items-center h-9 px-3 rounded-md border text-sm", borderCls)}>
+          {renderReadOnly(control, value, campo as EtapaDadosCampo)}
+        </div>
+      </div>
+    );
+  }
+
+  switch (control) {
+    case "file_upload":
+      return (
+        <FileUploadField
+          value={value}
+          onChange={onChange}
+          renderConfig={renderCfg as FileUploadRenderConfig}
+          context={uploadContext}
+          label={label}
+          borderCls={borderCls}
+          disabled={disabled}
+          buttonLabel={(renderCfg.button_label as string) ?? "Anexar arquivo"}
+        />
+      );
+
+    case "boolean":
+      return (
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 col-span-1 rounded-md border px-3 py-2 h-9",
+            borderCls,
+          )}
+        >
+          {label}
+          <Switch checked={value === "true"} onCheckedChange={(v) => onChange(v ? "true" : "false")} />
+        </div>
+      );
+
+    case "select_static":
+      return (
+        <div className="space-y-1.5">
+          {label}
+          <Select value={value} onValueChange={onChange}>
+            <SelectTrigger className={cn("h-9", borderCls)}>
+              <SelectValue placeholder={(renderCfg.placeholder as string) ?? "Selecione"} />
+            </SelectTrigger>
+            <SelectContent>
+              {((campo as EtapaDadosCampo).opcoes ?? []).map((op) => (
+                <SelectItem key={op.valor} value={op.valor}>
+                  {op.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+
+    case "select_lookup":
+      return (
+        <LookupSelectField
+          campo={campo as EtapaDadosCampo}
+          value={value}
+          onChange={onChange}
+          label={label}
+          borderCls={borderCls}
+        />
+      );
+
+    case "number":
+      return (
+        <div className="space-y-1.5">
+          {label}
+          <Input
+            type="number"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={renderCfg.placeholder as string}
+            className={cn("h-9", borderCls)}
+          />
+        </div>
+      );
+
+    case "date":
+      return (
+        <div className="space-y-1.5">
+          {label}
+          <Input
+            type="date"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className={cn("h-9", borderCls)}
+          />
+        </div>
+      );
+
+    case "datetime":
+      return (
+        <div className="space-y-1.5">
+          {label}
+          <Input
+            type="datetime-local"
+            value={toDatetimeLocal(value)}
+            onChange={(e) => onChange(e.target.value)}
+            className={cn("h-9", borderCls)}
+          />
+        </div>
+      );
+
+    case "textarea":
+      return (
+        <div className="space-y-1.5 col-span-full">
+          {label}
+          <Textarea
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            rows={3}
+            placeholder={renderCfg.placeholder as string}
+            className={cn(borderCls)}
+          />
+        </div>
+      );
+
+    default:
+      return (
+        <div className="space-y-1.5">
+          {label}
+          <Input
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={renderCfg.placeholder as string}
+            className={cn("h-9", borderCls)}
+          />
+        </div>
+      );
+  }
+}
+
+function renderReadOnly(control: string, value: string, campo: EtapaDadosCampo) {
+  if (!value) return <span className="text-muted-foreground italic text-xs">—</span>;
+  if (control === "file_upload") {
+    return (
+      <a
+        href={value}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center gap-1 text-primary hover:underline text-xs truncate"
+      >
+        <ExternalLink className="w-3 h-3" /> Ver arquivo
+      </a>
+    );
+  }
+  if (control === "boolean") {
+    return <span>{value === "true" ? "Sim" : "Não"}</span>;
+  }
+  if (control === "select_static") {
+    const op = (campo.opcoes ?? []).find((o) => o.valor === value);
+    return <span>{op?.label ?? value}</span>;
+  }
+  return <span className="truncate">{value}</span>;
+}
+
+function LookupSelectField({
+  campo,
+  value,
+  onChange,
+  label,
+  borderCls,
+}: {
+  campo: EtapaDadosCampo;
+  value: string;
+  onChange: (v: string) => void;
+  label: React.ReactNode;
+  borderCls: string;
+}) {
+  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id);
+  return (
+    <div className="space-y-1.5">
+      {label}
+      <Select value={value} onValueChange={onChange} disabled={isLoading}>
+        <SelectTrigger className={cn("h-9", borderCls)}>
+          <SelectValue placeholder={isLoading ? "Carregando..." : "Selecione"} />
+        </SelectTrigger>
+        <SelectContent>
+          {(opts ?? []).map((op) => (
+            <SelectItem key={op.valor} value={op.valor}>
+              {op.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+export function mapDadoTipoToControl(dadoTipo: string): string {
+  switch (dadoTipo) {
+    case "boolean":
+      return "boolean";
+    case "enum":
+      return "select_static";
+    case "numeric":
+    case "integer":
+    case "bigint":
+      return "number";
+    case "date":
+      return "date";
+    case "timestamptz":
+    case "timestamp":
+      return "datetime";
+    case "textarea":
+      return "textarea";
+    default:
+      return "text";
+  }
+}
+
+function toDatetimeLocal(v: string): string {
+  if (!v) return "";
+  const m = v.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  return m ? `${m[1]}T${m[2]}` : v;
+}
