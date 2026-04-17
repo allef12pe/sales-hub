@@ -10,7 +10,43 @@ export type UiControl =
   | "date"
   | "datetime"
   | "select_static"
-  | "select_lookup";
+  | "select_lookup"
+  | "file_upload";
+
+export interface RenderConfig {
+  bucket?: string;
+  accept?: string;
+  max_mb?: number;
+  path_template?: string;
+  store?: "public_url" | "path";
+  placeholder?: string;
+  mask?: string;
+  prefix?: string;
+  icon?: string;
+  [k: string]: unknown;
+}
+
+export interface ListaConfigBadge {
+  campo: string;
+  valor: string;
+  label: string;
+  variant?: "default" | "secondary" | "outline" | "success" | "destructive";
+}
+
+export interface ListaConfigAcao {
+  tipo: "upload" | "delete" | "add" | "edit";
+  campo?: string;
+  label: string;
+}
+
+export interface ListaConfig {
+  modo_render?: "form_repeater" | "card_collection";
+  acoes?: ListaConfigAcao[];
+  campos_resumo?: string[];
+  badges?: ListaConfigBadge[];
+  label_singular?: string;
+  label_plural?: string;
+}
 
 export interface FormularioCampo {
   entidade_atributo_id: number;
@@ -25,6 +61,11 @@ export interface FormularioCampo {
   obrigatorio: boolean;
   opcoes: { valor: string; label: string }[];
   entidade_origem?: string;
+  editavel?: boolean;
+  visivel?: boolean;
+  permissao_ver?: string | null;
+  permissao_editar?: string | null;
+  render_config?: RenderConfig | null;
 }
 
 export interface EtapaDadosRow {
@@ -51,6 +92,7 @@ export interface EtapaDadosCampo extends FormularioCampo {
   // multi_group only
   campos?: FormularioCampo[];
   registros?: MultiGroupRegistro[];
+  lista_config?: ListaConfig | null;
 }
 
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
