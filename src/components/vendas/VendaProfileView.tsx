@@ -29,7 +29,9 @@ import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
+import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
+import { useProximaEtapa } from "@/hooks/useProximaEtapa";
 
 interface Props {
   wonId: number;
@@ -144,6 +146,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelPagId, setCancelPagId] = useState<number | null>(null);
+  const [missingFields, setMissingFields] = useState<{ statusId: number; statusLabel: string } | null>(null);
   const [editModal, setEditModal] = useState<{
     label: string;
     field: string;
@@ -151,6 +154,8 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     value: string;
     options?: { value: string; label: string }[];
   } | null>(null);
+
+  const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
 
   if (isLoading) {
     return (
