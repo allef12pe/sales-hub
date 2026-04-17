@@ -14,7 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DynamicFilter } from "./DynamicFilterBuilder";
-import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
+import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 
 interface Props {
   search?: string;
@@ -25,6 +26,11 @@ interface Props {
 export function LeadsKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useLeadStatuses();
   const [activeCard, setActiveCard] = useState<KanbanLead | null>(null);
+  const [missingFields, setMissingFields] = useState<{
+    leadId: number;
+    statusId: number;
+    statusLabel: string;
+  } | null>(null);
   const queryClient = useQueryClient();
 
   const sensors = useSensors(
@@ -38,6 +44,16 @@ export function LeadsKanbanView({ search, filters, onDetail }: Props) {
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCard(event.active.data.current?.lead ?? null);
+  };
+
+  const applyStatus = async (leadId: number, statusId: number | null) => {
+    const { error } = await supabase.rpc("update_lead_status_id", {
+      p_lead_id: leadId,
+      p_status_id: statusId,
+    } as any);
+    if (error) throw error;
+    queryClient.invalidateQueries({ queryKey: ["leads-kanban"] });
+    toast.success("Status atualizado");
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -56,18 +72,12 @@ export function LeadsKanbanView({ search, filters, onDetail }: Props) {
         const campos = await getRequiredStatusFields("lead", leadId, targetStatusId);
         const missing = getMissingRequiredFields(campos);
         if (missing.length > 0) {
-          toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+          const targetLabel = (statuses ?? []).find((s) => s.id === targetStatusId)?.status ?? "";
+          setMissingFields({ leadId, statusId: targetStatusId, statusLabel: targetLabel });
           return;
         }
       }
-
-      const { error } = await supabase.rpc("update_lead_status_id", {
-        p_lead_id: leadId,
-        p_status_id: targetStatusId,
-      } as any);
-      if (error) throw error;
-      queryClient.invalidateQueries({ queryKey: ["leads-kanban"] });
-      toast.success("Status atualizado");
+      await applyStatus(leadId, targetStatusId);
     } catch {
       toast.error("Erro ao atualizar status");
     }
