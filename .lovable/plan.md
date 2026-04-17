@@ -1,89 +1,101 @@
 
 
-## Plano: Modal de etapa, próxima etapa dinâmica, contrato, e fix `lf.nome`
+## Diagnóstico: por que os 3 problemas acontecem
 
-### Resumindo as 4 tarefas
+Tudo se resume a **uma única lacuna de modelagem**: a tabela `entidade_atributo` descreve *onde o dado mora*, mas não descreve *como ele se comporta na UI*. Hoje o tipo `enum` significa "use as opções estáticas em `entidade_atributo_opcao`". Não existe forma de dizer "as opções vêm dinamicamente da tabela `usuarios` filtrando por função = SDR".
 
-1. **Modal automático ao falhar mudança de status** — em vez de só toast de erro, abrir modal com `DynamicFormBuilder` para preencher os campos faltantes do status alvo.
-2. **"Dados da etapa" baseado em `proxima_etapa`** — ao invés de mostrar formulário do status atual, mostrar do próximo. Tornar genérico via metadados.
-3. **Suportar entidade `contrato`** (relacionada a venda) no formulário dinâmico.
-4. **Bug `lead_nome`/`lead_empresa` exigidos mesmo preenchidos** — corrigir.
+### Problema 1 — pede campos já preenchidos
+`getMissingRequiredFields` filtra com `!campo.valor.trim()`. Se a RPC `get_etapa_dados` retornar `null` para um campo que **existe** no banco (ex: `closer_id` está preenchido em `wons_novo`, mas o roteamento na RPC volta `null` porque não bate exatamente), o campo aparece como faltante. Hoje o roteamento é por `entidade_origem` (string), e qualquer descasamento devolve `null` silenciosamente (bloco `EXCEPTION WHEN undefined_column`).
 
----
+### Problema 2 — selects sem opções
+Campos como `closer_id`, `sdr_id`, `produto_id` estão cadastrados como `dado_tipo='enum'`, mas `entidade_atributo_opcao` está **vazio** para eles (confirmado: 0 linhas). O `DynamicFormBuilder` renderiza `<Select>` sem itens. Esses campos não são enums — são **lookups** (FK para outra tabela).
 
-### Resposta às dúvidas
-
-**Por que `lf.nome` na entidade `won` está bugado:**
-Os atributos `lead_nome` (id 52) e `lead_empresa` (id 53) estão cadastrados com `entidade_tipo='won'` mas `sql_expression='lf.nome'`/`lf.empresa`. As RPCs atuais fazem o roteamento pela coluna `entidade_tipo` (e não pelo alias do `sql_expression`). Portanto:
-- `get_etapa_dados`: vê `entidade_origem='won'` → tenta `SELECT nome FROM wons_novo` → coluna não existe → captura exceção → retorna `NULL`.
-- `save_etapa_dados`: idem → grava no `etapa_dados` JSONB.
-
-Resultado: valor real em `leads_formulario.nome` é ignorado, campo obrigatório nunca é considerado preenchido.
-
-Sua intuição (`JOIN`) está correta conceitualmente, mas a RPC não interpreta SQL — ela só pega o alias. **Solução escolhida: usar o prefixo do alias (`lf.`, `lp.`, `cl.`, etc.) como fonte da verdade do roteamento**, não a coluna `entidade_tipo`. Isso permite que um atributo "pertença" a uma entidade (won, para fins de configuração de formulário) mas leia/grave em outra tabela física.
-
-**Como tornar o "próxima etapa" genérico:**
-As três tabelas de status já têm a coluna `proxima_etapa` (bigint, FK auto-referente):
-- `wons_status.proxima_etapa` ✓
-- `reuniao_status.proxima_etapa` ✓
-- `lead_etapas.proxima_etapa` ✓ (mas `lead_status` **não tem**)
-
-Proposta: criar **uma única RPC `get_proxima_etapa(p_entidade_tipo, p_status_id)`** que mapeia internamente entidade → tabela de status → retorna `proxima_etapa`. O frontend chama essa RPC genericamente. Para `lead`, adicionar coluna `proxima_etapa` em `lead_status`.
+### Problema 3 — pagamentos múltiplos
+A RPC força `LIMIT 1` em `wons_pagamento`. O modelo de "1 status → N campos escalares" não suporta "1 venda → N pagamentos, cada um com seus próprios campos faltantes".
 
 ---
 
-### Mudanças
+## Arquitetura proposta: motor genérico orientado a metadados
 
-#### 1. Migração SQL
+A ideia é estender o schema para que **toda regra de UI/validação venha do banco**, e a RPC + componente React sejam puros interpretadores.
 
-**a)** Adicionar `proxima_etapa BIGINT` em `analytics.lead_status`.
+### 1. Estender `entidade_atributo` com 3 colunas novas
 
-**b)** Criar RPC `get_proxima_etapa(p_entidade_tipo text, p_status_id bigint) RETURNS bigint` — `CASE` por entidade.
+| Coluna | Tipo | Significado |
+|---|---|---|
+| `ui_control` | text | Como renderizar: `text`, `number`, `date`, `boolean`, `textarea`, `select_static`, `select_lookup`, `select_multi`, `multi_row` |
+| `lookup_config` | jsonb | Para `select_lookup`: `{source: "usuarios", value_col: "id", label_col: "nome", filter: {funcao: "CLOSER", ativo: true}, order_by: "nome"}` |
+| `cardinalidade` | text | `single` (1 valor) ou `multi` (N linhas — usado p/ pagamentos) |
 
-**c)** Registrar entidade `contrato` em `entidade_atributo` com seus campos (ex: `link_contrato`, `valido`, `external_id`). Adicionar suporte nas RPCs `get_etapa_dados`/`save_etapa_dados` (resolver via `won_id = p_entity_id`).
+`dado_tipo` continua existindo (tipo do dado físico: text/numeric/bool), mas `ui_control` passa a comandar a UI. Migração de compatibilidade: `dado_tipo='enum' AND lookup_config IS NULL` → `ui_control='select_static'`; demais → mapeamento direto.
 
-**d)** Reescrever `get_etapa_dados` e `save_etapa_dados` para **rotear pelo alias** do `sql_expression` (`lf.` → leads_formulario, `lp.` → lead_perfil, `cl.` → cliente, `w.` → wons_novo, `r.` → reuniao_novo, `pg.` → wons_pagamento, `ct.` → contrato), com fallback para `entidade_tipo` quando não houver alias. Isso resolve o bug do `lead_nome`/`lead_empresa` sem precisar mexer nos dados existentes.
+### 2. RPC genérica nova: `get_lookup_options(p_atributo_id)`
 
-#### 2. Hook novo `useProximaEtapa.ts`
+Lê `lookup_config`, monta dinamicamente um `SELECT value, label FROM <source> WHERE <filter> ORDER BY <order_by>` (com whitelist de tabelas permitidas via `entidade_tipo` registrado), retorna `[{valor, label}]`. **Uma só função serve closer, sdr, produto, forma_pagamento, qualquer FK futura.**
 
-```ts
-useProximaEtapa(entidadeTipo, statusId) → { data: nextStatusId }
-```
-Chama `get_proxima_etapa`. Retorna `null` se não houver próxima.
+Whitelist inicial das fontes permitidas (lida de `entidade_tipo`): `usuarios`, `produto`, `time`, `entidade_atributo_opcao` etc. — o admin nunca digita SQL.
 
-#### 3. Componente novo `MissingFieldsModal.tsx`
+### 3. Refatorar `get_etapa_dados`
 
-Modal genérico que recebe `(entidadeTipo, entityId, statusId, onComplete)`. Renderiza `DynamicFormBuilder` mostrando **só** os campos obrigatórios faltantes do status alvo. Após salvar, executa `onComplete()` que reativa a tentativa de mudança de status.
+- **Roteamento por alias do `sql_expression`** (já planejado, mas reforçado): `lf.` → leads_formulario, `w.` → wons_novo, `cl.` → cliente, `pg.` → wons_pagamento, `lp.` → lead_perfil, `ct.` → contrato. Isso **resolve o Problema 1 do `lead_nome`** (id 52 com `lf.nome` lê de `leads_formulario` mesmo sendo `entidade_tipo='won'`).
+- **Cardinalidade `multi`**: em vez de `LIMIT 1`, retorna **array de linhas** (`rows: [{pagamento_id, link, pago, validado, ...}]`). Para missing-required: campo é "faltante" se **alguma** linha não atende OU se existe `min_count` configurado e há menos linhas.
+- **Fallback de fonte**: se `sql_expression` aponta `w.closer_id` e o valor é não-nulo, **não** marca como faltante mesmo que o usuário ainda não tenha "salvo via formulário".
 
-#### 4. Integração nos pontos de mudança de status
+### 4. RPC `save_etapa_dados` ganha suporte a multi-row
 
-- `LeadProfileView.tsx` — Select de status: ao detectar missing, abrir modal em vez de toast.
-- `LeadsKanbanView.tsx` — drag end: idem.
-- `VendaProfileView.tsx` — `handleNextStatus` + ChevronSteps `onClick`: idem.
-- `VendasKanbanView.tsx` — drag end: idem.
+Payload passa a aceitar `{campo_simples: "v", pagamentos: [{id?, link, pago, ...}, ...]}`. Para `cardinalidade='multi'` da entidade `pagamento`, faz upsert por linha (insert se sem id, update se com id).
 
-#### 5. "Dados da etapa" baseado em próxima etapa
+### 5. Frontend: `DynamicFormBuilder` vira um interpretador
 
-- `VendaProfileView.tsx` (linhas 401-407): trocar `statusId={won.status_id}` por `statusId={proximaEtapaId}` resolvido via `useProximaEtapa('won', won.status_id)`. Header da aba mostra "Dados para avançar para: {nomeProximaEtapa}".
-- Mesma lógica aplicável a `LeadProfileView`/futuros perfis de reunião.
+- Novo hook `useLookupOptions(atributoId)` — chama `get_lookup_options`, cacheia 5min.
+- `FieldRenderer` ganha branches para `select_lookup` (busca via hook), `multi_row` (renderiza lista de subformulários com botão "Adicionar pagamento").
+- Pré-preenchimento: se `valor` já vem da RPC, o campo aparece preenchido e **não** entra na lista de "faltantes" mesmo sendo obrigatório (só entra se vazio).
+- `getMissingRequiredFields` passa a considerar arrays/multi-row corretamente.
 
-#### 6. AdminFunil — adicionar `contrato` em `relatedEntityTypes` da aba Wons
+### 6. Configuração via Admin (sem código novo)
 
-Linha 486: incluir `"contrato"` para que admin possa exigir campos de contrato em status de venda.
+No `AdminFunil` → editor de status, ao adicionar campo, o admin escolhe:
+- Atributo (lista de `entidade_atributo`)
+- Se for novo lookup: escolher `source` (dropdown de entidades permitidas), `value_col`, `label_col`, e filtros simples (key/value JSON). Salvo em `lookup_config`.
+
+Para criar atributo novo (ex: `forma_pagamento`), admin cadastra em uma nova mini-UI "Atributos" (ou direto via SQL inicialmente). **Sem hardcode no React.**
 
 ---
+
+## Resumo das mudanças
+
+### Migração SQL
+1. `ALTER TABLE entidade_atributo ADD COLUMN ui_control text, lookup_config jsonb, cardinalidade text DEFAULT 'single', min_count int DEFAULT 0`.
+2. Backfill: mapear `dado_tipo` existente → `ui_control` correspondente.
+3. Configurar `lookup_config` para os 4 atributos quebrados hoje:
+   - `closer_id` (54) → `{source:'usuarios', value:'id', label:'nome', filter:{funcao:'CLOSER'}}`
+   - `sdr_id` (55) → idem com `funcao:'SDR'`
+   - `produto_id` (58) → `{source:'produto', value:'id', label:'nome'}`
+   - Criar atributo `forma_pagamento` em `pagamento` com `lookup_config` apontando para tabela de formas (ou enum estático se preferir).
+4. Marcar `entidade_atributo` da `pagamento` com `cardinalidade='multi'` (todos os 4 atributos pg.*).
+5. Nova RPC `get_lookup_options(p_atributo_id bigint)`.
+6. Reescrever `get_etapa_dados` (roteamento por alias + suporte multi-row + não marca faltante se valor existe na fonte).
+7. Reescrever `save_etapa_dados` (upsert por linha em multi-row).
+
+### Frontend
+- `src/hooks/useLookupOptions.ts` (novo)
+- `src/components/shared/DynamicFormBuilder.tsx` (refactor: novo branch `select_lookup`, novo branch `multi_row`)
+- `src/lib/statusValidation.ts` (considerar multi-row e min_count)
+- `src/pages/AdminFunil.tsx` (editor opcional de `lookup_config` ao adicionar campo — pode ficar para fase 2; fase 1 só configurar via SQL)
 
 ### Arquivos alterados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/xxx.sql` | `lead_status.proxima_etapa`, RPC `get_proxima_etapa`, atributos de `contrato`, refactor das RPCs `get_etapa_dados`/`save_etapa_dados` para rotear por alias |
-| `src/hooks/useProximaEtapa.ts` | **novo** — hook genérico |
-| `src/components/shared/MissingFieldsModal.tsx` | **novo** — modal reutilizável |
-| `src/lib/statusValidation.ts` | adicionar helper `getNextStatusOrShowModal` |
-| `src/components/leads/LeadProfileView.tsx` | abrir modal em vez de toast |
-| `src/components/leads/LeadsKanbanView.tsx` | abrir modal em vez de toast |
-| `src/components/vendas/VendaProfileView.tsx` | abrir modal + "Dados da etapa" usa próxima etapa |
-| `src/components/vendas/VendasKanbanView.tsx` | abrir modal em vez de toast |
-| `src/pages/AdminFunil.tsx` | adicionar `"contrato"` em relatedEntityTypes da aba Wons |
+| `supabase/migrations/xxx.sql` | ALTER + backfill + lookup_config dos campos quebrados + RPCs reescritas |
+| `src/hooks/useLookupOptions.ts` | **novo** |
+| `src/components/shared/DynamicFormBuilder.tsx` | refactor — interpreta `ui_control` e `cardinalidade` |
+| `src/hooks/useStatusFormulario.ts` | tipo `EtapaDadosCampo` ganha `ui_control`, `lookup_config`, `cardinalidade`, `rows?` |
+| `src/lib/statusValidation.ts` | validação de multi-row e min_count |
+
+### O que esse padrão te dá
+
+- Adicionar um novo campo "vendedor parceiro" amanhã = **1 INSERT** em `entidade_atributo` + 1 INSERT em `status_formulario_campo`. Zero código.
+- Reusar para reuniões, leads, contratos, qualquer entidade nova = **zero código**.
+- O motor (RPCs + DynamicFormBuilder) nunca mais precisa mudar para regras de negócio novas — só para tipos de UI realmente novos (ex: upload de arquivo).
 
