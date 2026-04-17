@@ -949,6 +949,10 @@ export type Database = {
           valor_base: number
         }[]
       }
+      get_proxima_etapa: {
+        Args: { p_entidade_tipo: string; p_status_id: number }
+        Returns: number
+      }
       get_referral_history_by_closer: {
         Args: { _closer_id: number }
         Returns: Json
