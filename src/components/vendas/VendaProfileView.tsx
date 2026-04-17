@@ -631,6 +631,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Modal de campos obrigatórios pendentes */}
+      {missingFields && (
+        <MissingFieldsModal
+          open={!!missingFields}
+          onOpenChange={(o) => !o && setMissingFields(null)}
+          entidadeTipo="won"
+          entityId={wonId}
+          statusId={missingFields.statusId}
+          statusLabel={missingFields.statusLabel}
+          onComplete={() => updateStatus.mutate(missingFields.statusId)}
+        />
+      )}
     </div>
   );
 }
