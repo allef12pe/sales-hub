@@ -23,7 +23,8 @@ import CriarReuniaoModal from "@/components/reunioes/CriarReuniaoModal";
 import type { PaginatedReuniao } from "@/hooks/useReunioesPaginated";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLeadEtapas } from "@/hooks/useLeadEtapas";
-import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
+import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -201,6 +202,7 @@ export function LeadProfileView({ leadId, onBack }: Props) {
 
   const [showReuniaoModal, setShowReuniaoModal] = useState(false);
   const [confirmEtapa, setConfirmEtapa] = useState<{ id: number; nome: string } | null>(null);
+  const [missingFields, setMissingFields] = useState<{ statusId: number; statusLabel: string } | null>(null);
 
   const topRef = useRef<HTMLDivElement>(null);
   const [showStickyHeader, setShowStickyHeader] = useState(false);
@@ -346,7 +348,8 @@ export function LeadProfileView({ leadId, onBack }: Props) {
                 const campos = await getRequiredStatusFields("lead", leadId, nextStatusId);
                 const missing = getMissingRequiredFields(campos);
                 if (missing.length > 0) {
-                  toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+                  const targetLabel = (statuses ?? []).find((s) => s.id === nextStatusId)?.status ?? "";
+                  setMissingFields({ statusId: nextStatusId, statusLabel: targetLabel });
                   return;
                 }
                 updateStatus.mutate(nextStatusId);
