@@ -15,7 +15,8 @@ import type { PaginatedWon } from "@/hooks/useWonsPaginated";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
+import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 
 interface Props {
   search?: string;
@@ -26,7 +27,24 @@ interface Props {
 export function VendasKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useWonStatuses();
   const [activeCard, setActiveCard] = useState<KanbanWon | null>(null);
+  const [missingFields, setMissingFields] = useState<{
+    wonId: number;
+    statusId: number;
+    statusLabel: string;
+  } | null>(null);
   const queryClient = useQueryClient();
+
+  const applyStatus = async (wonId: number, statusId: number) => {
+    const { error } = await supabase.rpc("update_won_status" as any, {
+      p_won_id: wonId,
+      p_status_id: statusId,
+    });
+    if (error) throw error;
+    queryClient.invalidateQueries({ queryKey: ["wons-kanban"] });
+    queryClient.invalidateQueries({ queryKey: ["wons-paginated"] });
+    queryClient.invalidateQueries({ queryKey: ["won-detail", wonId] });
+    toast.success("Status atualizado");
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -54,19 +72,11 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
       const campos = await getRequiredStatusFields("won", venda.id, targetStatusId);
       const missing = getMissingRequiredFields(campos);
       if (missing.length > 0) {
-        toast.error(`Preencha os campos obrigatórios antes de avançar: ${buildMissingFieldsMessage(missing)}`);
+        const targetLabel = (statuses ?? []).find((s) => s.id === targetStatusId)?.label ?? "";
+        setMissingFields({ wonId: venda.id, statusId: targetStatusId, statusLabel: targetLabel });
         return;
       }
-
-      const { error } = await supabase.rpc("update_won_status" as any, {
-        p_won_id: venda.id,
-        p_status_id: targetStatusId,
-      });
-      if (error) throw error;
-      queryClient.invalidateQueries({ queryKey: ["wons-kanban"] });
-      queryClient.invalidateQueries({ queryKey: ["wons-paginated"] });
-      queryClient.invalidateQueries({ queryKey: ["won-detail", venda.id] });
-      toast.success("Status atualizado");
+      await applyStatus(venda.id, targetStatusId);
     } catch {
       toast.error("Erro ao atualizar status");
     }
@@ -83,27 +93,47 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
-        {columns.map((col) => (
-          <KanbanColumn
-            key={col.statusId ?? "null"}
-            statusId={col.statusId}
-            label={col.label}
-            search={search}
-            filters={filters}
-            onDetail={onDetail}
-          />
-        ))}
-      </div>
-      <DragOverlay>
-        {activeCard && (
-          <div className="w-72 opacity-90">
-            <VendaCard venda={activeCard as unknown as PaginatedWon} onDetail={() => {}} />
-          </div>
-        )}
-      </DragOverlay>
-    </DndContext>
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
+          {columns.map((col) => (
+            <KanbanColumn
+              key={col.statusId ?? "null"}
+              statusId={col.statusId}
+              label={col.label}
+              search={search}
+              filters={filters}
+              onDetail={onDetail}
+            />
+          ))}
+        </div>
+        <DragOverlay>
+          {activeCard && (
+            <div className="w-72 opacity-90">
+              <VendaCard venda={activeCard as unknown as PaginatedWon} onDetail={() => {}} />
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {missingFields && (
+        <MissingFieldsModal
+          open={!!missingFields}
+          onOpenChange={(o) => !o && setMissingFields(null)}
+          entidadeTipo="won"
+          entityId={missingFields.wonId}
+          statusId={missingFields.statusId}
+          statusLabel={missingFields.statusLabel}
+          onComplete={async () => {
+            try {
+              await applyStatus(missingFields.wonId, missingFields.statusId);
+            } catch {
+              toast.error("Erro ao atualizar status");
+            }
+          }}
+        />
+      )}
+    </>
   );
 }
 

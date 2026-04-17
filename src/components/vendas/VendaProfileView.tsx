@@ -29,7 +29,9 @@ import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { getRequiredStatusFields, getMissingRequiredFields, buildMissingFieldsMessage } from "@/lib/statusValidation";
+import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
+import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
+import { useProximaEtapa } from "@/hooks/useProximaEtapa";
 
 interface Props {
   wonId: number;
@@ -144,6 +146,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelPagId, setCancelPagId] = useState<number | null>(null);
+  const [missingFields, setMissingFields] = useState<{ statusId: number; statusLabel: string } | null>(null);
   const [editModal, setEditModal] = useState<{
     label: string;
     field: string;
@@ -151,6 +154,8 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     value: string;
     options?: { value: string; label: string }[];
   } | null>(null);
+
+  const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
 
   if (isLoading) {
     return (
@@ -184,19 +189,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const closerOptions = userOptions;
   const sdrOptions = userOptions;
 
-  const handleNextStatus = async () => {
-    if (!nextStatus) return;
-    const campos = await getRequiredStatusFields("won", wonId, nextStatus.id);
+  const tryChangeStatus = async (statusId: number, statusLabel: string) => {
+    const campos = await getRequiredStatusFields("won", wonId, statusId);
     const missing = getMissingRequiredFields(campos);
     if (missing.length > 0) {
-      toast({
-        title: "Campos obrigatórios pendentes",
-        description: buildMissingFieldsMessage(missing),
-        variant: "destructive",
-      });
+      setMissingFields({ statusId, statusLabel });
       return;
     }
-    updateStatus.mutate(nextStatus.id);
+    updateStatus.mutate(statusId);
+  };
+
+  const handleNextStatus = async () => {
+    if (!nextStatus) return;
+    await tryChangeStatus(nextStatus.id, nextStatus.label);
   };
 
   const handleCancelWon = () => {
@@ -361,19 +366,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <ChevronSteps
             statuses={sortedStatuses}
             currentId={won.status_id}
-            onClick={async (s) => {
-              const campos = await getRequiredStatusFields("won", wonId, s.id);
-              const missing = getMissingRequiredFields(campos);
-              if (missing.length > 0) {
-                toast({
-                  title: "Campos obrigatórios pendentes",
-                  description: buildMissingFieldsMessage(missing),
-                  variant: "destructive",
-                });
-                return;
-              }
-              updateStatus.mutate(s.id);
-            }}
+            onClick={(s) => tryChangeStatus(s.id, s.label)}
           />
         )}
       </div>
@@ -387,7 +380,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 value="etapa"
                 className="text-xs h-9 data-[state=active]:bg-yellow-500 data-[state=active]:text-black"
               >
-                Dados da etapa
+                Dados da {nextStatus ? `próxima etapa: ${nextStatus.label}` : "etapa"}
               </TabsTrigger>
               <TabsTrigger
                 value="geral"
@@ -399,11 +392,17 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
 
           <TabsContent value="etapa" className="flex-1 overflow-y-auto px-1 pt-3">
-            <DynamicFormBuilder
-              entidadeTipo="won"
-              statusId={won.status_id}
-              entityId={won.id}
-            />
+            {proximaEtapaId ? (
+              <DynamicFormBuilder
+                entidadeTipo="won"
+                statusId={proximaEtapaId}
+                entityId={won.id}
+              />
+            ) : (
+              <div className="text-sm text-muted-foreground italic py-8 text-center">
+                Não há próxima etapa configurada para este status.
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="geral" className="flex-1 overflow-y-auto px-1 pt-3 space-y-4">
@@ -632,6 +631,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Modal de campos obrigatórios pendentes */}
+      {missingFields && (
+        <MissingFieldsModal
+          open={!!missingFields}
+          onOpenChange={(o) => !o && setMissingFields(null)}
+          entidadeTipo="won"
+          entityId={wonId}
+          statusId={missingFields.statusId}
+          statusLabel={missingFields.statusLabel}
+          onComplete={() => updateStatus.mutate(missingFields.statusId)}
+        />
+      )}
     </div>
   );
 }
