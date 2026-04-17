@@ -94,27 +94,47 @@ export function LeadsKanbanView({ search, filters, onDetail }: Props) {
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
-        {columns.map((col) => (
-          <KanbanColumn
-            key={col.statusId ?? "null"}
-            statusId={col.statusId}
-            label={col.label}
-            search={search}
-            filters={filters}
-            onDetail={onDetail}
-          />
-        ))}
-      </div>
-      <DragOverlay>
-        {activeCard && (
-          <div className="w-72 opacity-90">
-            <LeadCard lead={activeCard as unknown as LeadCardData} onDetail={() => {}} compact />
-          </div>
-        )}
-      </DragOverlay>
-    </DndContext>
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex gap-4 h-full min-h-0 overflow-x-auto px-1 pb-2">
+          {columns.map((col) => (
+            <KanbanColumn
+              key={col.statusId ?? "null"}
+              statusId={col.statusId}
+              label={col.label}
+              search={search}
+              filters={filters}
+              onDetail={onDetail}
+            />
+          ))}
+        </div>
+        <DragOverlay>
+          {activeCard && (
+            <div className="w-72 opacity-90">
+              <LeadCard lead={activeCard as unknown as LeadCardData} onDetail={() => {}} compact />
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {missingFields && (
+        <MissingFieldsModal
+          open={!!missingFields}
+          onOpenChange={(o) => !o && setMissingFields(null)}
+          entidadeTipo="lead"
+          entityId={missingFields.leadId}
+          statusId={missingFields.statusId}
+          statusLabel={missingFields.statusLabel}
+          onComplete={async () => {
+            try {
+              await applyStatus(missingFields.leadId, missingFields.statusId);
+            } catch {
+              toast.error("Erro ao atualizar status");
+            }
+          }}
+        />
+      )}
+    </>
   );
 }
 
