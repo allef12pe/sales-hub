@@ -1,0 +1,289 @@
+import { Plus, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { FieldRenderer, computeFieldState } from "./FieldRenderer";
+import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
+import type {
+  EtapaDadosCampo,
+  FormularioCampo,
+  ListaConfig,
+  ListaConfigBadge,
+  MultiGroupRegistro,
+} from "@/hooks/useStatusFormulario";
+
+interface Props {
+  grupo: EtapaDadosCampo;
+  registros: MultiGroupRegistro[];
+  onUpdateField: (idx: number, fieldCode: string, val: string) => void;
+  onAdd: () => void;
+  onRemove: (idx: number) => void;
+  entityId?: number | null;
+}
+
+export function EntityListRenderer({
+  grupo,
+  registros,
+  onUpdateField,
+  onAdd,
+  onRemove,
+  entityId,
+}: Props) {
+  const config: ListaConfig = grupo.lista_config ?? {};
+  const modo = config.modo_render ?? "form_repeater";
+  const labelSingular = config.label_singular ?? labelize(grupo.entidade_origem);
+  const labelPlural = config.label_plural ?? `${labelSingular}s`;
+  const minCount = grupo.min_count ?? 0;
+  const acoes = config.acoes ?? [];
+
+  const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
+  const canDelete = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
+  const uploadAcao = acoes.find((a) => a.tipo === "upload");
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          {labelPlural}
+          {minCount > 0 && (
+            <span className="ml-2 text-destructive normal-case font-normal">
+              (mínimo {minCount})
+            </span>
+          )}
+        </p>
+        {canAdd && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onAdd}
+            className="h-7 px-2 text-xs"
+          >
+            <Plus className="w-3 h-3 mr-1" /> {findActionLabel(acoes, "add") ?? `Adicionar ${labelSingular.toLowerCase()}`}
+          </Button>
+        )}
+      </div>
+
+      {registros.length === 0 ? (
+        <p className="text-xs text-muted-foreground italic border rounded-md p-3 bg-muted/20">
+          Nenhum {labelSingular.toLowerCase()} cadastrado.
+          {minCount > 0 ? " Adicione ao menos um para avançar." : ""}
+        </p>
+      ) : modo === "card_collection" ? (
+        <div className="space-y-2">
+          {registros.map((reg, idx) => (
+            <CardCollectionItem
+              key={reg.id ?? `new-${idx}`}
+              reg={reg}
+              idx={idx}
+              grupo={grupo}
+              config={config}
+              labelSingular={labelSingular}
+              canDelete={canDelete}
+              uploadAcao={uploadAcao}
+              entityId={entityId}
+              onUpdateField={onUpdateField}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {registros.map((reg, idx) => (
+            <div
+              key={reg.id ?? `new-${idx}`}
+              className="border rounded-md p-3 bg-muted/10 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium">
+                  {labelSingular} {idx + 1}
+                </p>
+                {canDelete && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(idx)}
+                    className="h-7 w-7 text-destructive"
+                    aria-label="Remover"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(grupo.campos ?? []).map((campo) => {
+                  const v = (reg.valores?.[campo.code] ?? "") as string;
+                  const editavel = campo.editavel ?? true;
+                  const state = computeFieldState(v, !!campo.obrigatorio, editavel);
+                  return (
+                    <FieldRenderer
+                      key={`${reg.id ?? "new"}-${idx}-${campo.code}`}
+                      campo={{ ...(campo as EtapaDadosCampo), valor: v, cardinalidade: "single" }}
+                      value={v ?? ""}
+                      onChange={(val) => onUpdateField(idx, campo.code, val)}
+                      state={state}
+                      uploadContext={{
+                        entity_id: entityId ?? undefined,
+                        record_id: reg.id ?? "new",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardCollectionItem({
+  reg,
+  idx,
+  grupo,
+  config,
+  labelSingular,
+  canDelete,
+  uploadAcao,
+  entityId,
+  onUpdateField,
+  onRemove,
+}: {
+  reg: MultiGroupRegistro;
+  idx: number;
+  grupo: EtapaDadosCampo;
+  config: ListaConfig;
+  labelSingular: string;
+  canDelete: boolean;
+  uploadAcao?: { tipo: string; campo?: string; label: string };
+  entityId?: number | null;
+  onUpdateField: (idx: number, fieldCode: string, val: string) => void;
+  onRemove: (idx: number) => void;
+}) {
+  const camposResumo = config.campos_resumo ?? [];
+  const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
+  const valores = reg.valores ?? {};
+  const badges = (config.badges ?? []).filter((b) => String(valores[b.campo] ?? "") === String(b.valor));
+
+  const uploadCampo = uploadAcao?.campo ? camposMap.get(uploadAcao.campo) : undefined;
+  const uploadValue = uploadAcao?.campo ? (valores[uploadAcao.campo] ?? "") as string : "";
+  const uploadCfg = (uploadCampo?.render_config ?? {}) as FileUploadRenderConfig;
+
+  return (
+    <div className="border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            {camposResumo.map((code, i) => {
+              const campo = camposMap.get(code);
+              const raw = valores[code];
+              const display = formatResumo(campo, raw as string | null);
+              if (!display) return null;
+              return (
+                <span key={code} className="text-sm">
+                  {i > 0 && <span className="text-muted-foreground mx-1">·</span>}
+                  <span className={cn(i === 0 && "font-medium")}>{display}</span>
+                </span>
+              );
+            })}
+            {camposResumo.length === 0 && (
+              <span className="text-sm font-medium">
+                {labelSingular} {idx + 1}
+              </span>
+            )}
+          </div>
+          {badges.length > 0 && (
+            <div className="flex items-center gap-1 flex-wrap">
+              {badges.map((b) => (
+                <BadgeChip key={b.label} badge={b} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {uploadAcao && uploadCampo && (
+            <FileUploadField
+              value={uploadValue}
+              onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
+              renderConfig={
+                Object.keys(uploadCfg).length > 0
+                  ? uploadCfg
+                  : { bucket: "comprovantes", accept: "image/*,application/pdf" }
+              }
+              context={{ entity_id: entityId ?? undefined, record_id: reg.id ?? "new" }}
+              buttonLabel={uploadAcao.label}
+            />
+          )}
+          {canDelete && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onRemove(idx)}
+              className="h-8 w-8 text-destructive"
+              aria-label="Remover"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BadgeChip({ badge }: { badge: ListaConfigBadge }) {
+  const variant = badge.variant ?? "default";
+  const cls =
+    variant === "success"
+      ? "bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-400"
+      : variant === "destructive"
+        ? "bg-destructive/15 text-destructive border-destructive/30"
+        : variant === "secondary"
+          ? "bg-secondary text-secondary-foreground"
+          : variant === "outline"
+            ? "bg-transparent border-muted-foreground/30"
+            : "bg-primary/15 text-primary border-primary/30";
+  return (
+    <Badge variant="outline" className={cn("text-[10px] h-5 px-1.5", cls)}>
+      {badge.label}
+    </Badge>
+  );
+}
+
+function formatResumo(campo: FormularioCampo | undefined, value: string | null): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (!campo) return String(value);
+  const control = campo.ui_control ?? "";
+  if (control === "select_static") {
+    const op = (campo.opcoes ?? []).find((o) => o.valor === value);
+    return op?.label ?? String(value);
+  }
+  if (campo.dado_tipo === "numeric" || campo.dado_tipo === "integer") {
+    const n = Number(value);
+    if (!isNaN(n)) {
+      // currency-ish display for "valor*"
+      if (campo.code.includes("valor")) {
+        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+      }
+      return String(n);
+    }
+  }
+  if (campo.dado_tipo === "boolean") return value === "true" ? "Sim" : "Não";
+  return String(value);
+}
+
+function findActionLabel(
+  acoes: ListaConfig["acoes"],
+  tipo: "add" | "delete" | "upload" | "edit",
+): string | undefined {
+  return acoes?.find((a) => a.tipo === tipo)?.label;
+}
+
+function labelize(s: string | undefined): string {
+  if (!s) return "Item";
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
+}
