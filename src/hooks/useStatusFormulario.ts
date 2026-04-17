@@ -2,19 +2,39 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+export type UiControl =
+  | "text"
+  | "textarea"
+  | "number"
+  | "boolean"
+  | "date"
+  | "datetime"
+  | "select_static"
+  | "select_lookup";
+
 export interface FormularioCampo {
   entidade_atributo_id: number;
   code: string;
   label: string;
   dado_tipo: string;
+  ui_control?: UiControl | string | null;
+  lookup_config?: Record<string, unknown> | null;
+  cardinalidade?: "single" | "multi" | string;
+  min_count?: number;
   ordem: number;
   obrigatorio: boolean;
   opcoes: { valor: string; label: string }[];
   entidade_origem?: string;
 }
 
+export interface EtapaDadosRow {
+  id: number;
+  valor: string | null;
+}
+
 export interface EtapaDadosCampo extends FormularioCampo {
   valor: string | null;
+  rows?: EtapaDadosRow[] | null;
 }
 
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
