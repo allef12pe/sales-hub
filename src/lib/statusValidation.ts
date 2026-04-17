@@ -8,6 +8,7 @@ const ENTITY_NAMES: Record<string, string> = {
   lead_perfil: "Perfil do Lead",
   cliente: "Cliente",
   pagamento: "Pagamento",
+  contrato: "Contrato",
 };
 
 export async function getRequiredStatusFields(
@@ -28,8 +29,23 @@ export async function getRequiredStatusFields(
   return ((data as EtapaDadosCampo[] | null) ?? []).filter((campo) => campo.obrigatorio);
 }
 
+/**
+ * Considera campo "faltante" quando:
+ * - cardinalidade single: valor vazio/nulo.
+ * - cardinalidade multi: nenhuma linha existe OU alguma linha tem valor vazio
+ *   OU min_count > linhas existentes.
+ */
 export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
-  return fields.filter((campo) => !(campo.valor ?? "").toString().trim());
+  return fields.filter((campo) => {
+    if (campo.cardinalidade === "multi") {
+      const rows = campo.rows ?? [];
+      const minCount = campo.min_count ?? 0;
+      if (rows.length === 0) return true;
+      if (minCount > 0 && rows.length < minCount) return true;
+      return rows.some((r) => !(r.valor ?? "").toString().trim());
+    }
+    return !(campo.valor ?? "").toString().trim();
+  });
 }
 
 export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
