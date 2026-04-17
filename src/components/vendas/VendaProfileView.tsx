@@ -189,19 +189,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const closerOptions = userOptions;
   const sdrOptions = userOptions;
 
-  const handleNextStatus = async () => {
-    if (!nextStatus) return;
-    const campos = await getRequiredStatusFields("won", wonId, nextStatus.id);
+  const tryChangeStatus = async (statusId: number, statusLabel: string) => {
+    const campos = await getRequiredStatusFields("won", wonId, statusId);
     const missing = getMissingRequiredFields(campos);
     if (missing.length > 0) {
-      toast({
-        title: "Campos obrigatórios pendentes",
-        description: buildMissingFieldsMessage(missing),
-        variant: "destructive",
-      });
+      setMissingFields({ statusId, statusLabel });
       return;
     }
-    updateStatus.mutate(nextStatus.id);
+    updateStatus.mutate(statusId);
+  };
+
+  const handleNextStatus = async () => {
+    if (!nextStatus) return;
+    await tryChangeStatus(nextStatus.id, nextStatus.label);
   };
 
   const handleCancelWon = () => {
