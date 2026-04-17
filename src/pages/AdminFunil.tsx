@@ -483,7 +483,7 @@ function WonStatusTab() {
       }}
       onDelete={deleteWonStatus}
       onReorder={reorderWonStatuses}
-      relatedEntityTypes={["won", "lead", "lead_perfil", "cliente", "pagamento", "reuniao"]}
+      relatedEntityTypes={["won", "lead", "lead_perfil", "cliente", "pagamento", "reuniao", "contrato"]}
     />
   );
 }
