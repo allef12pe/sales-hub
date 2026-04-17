@@ -19,7 +19,7 @@ export interface FormularioCampo {
   dado_tipo: string;
   ui_control?: UiControl | string | null;
   lookup_config?: Record<string, unknown> | null;
-  cardinalidade?: "single" | "multi" | string;
+  cardinalidade?: "single" | "multi" | "multi_group" | string;
   min_count?: number;
   ordem: number;
   obrigatorio: boolean;
@@ -32,9 +32,25 @@ export interface EtapaDadosRow {
   valor: string | null;
 }
 
+/** A record inside a multi_group (e.g. one payment row) */
+export interface MultiGroupRegistro {
+  id: number | null;
+  valores: Record<string, string | null>;
+}
+
+/**
+ * Field returned by get_etapa_dados.
+ *
+ * For `cardinalidade='multi_group'`, the item describes a child entity
+ * (e.g. "pagamento") with `campos[]` (column metadata) and `registros[]`
+ * (one entry per existing row).
+ */
 export interface EtapaDadosCampo extends FormularioCampo {
   valor: string | null;
   rows?: EtapaDadosRow[] | null;
+  // multi_group only
+  campos?: FormularioCampo[];
+  registros?: MultiGroupRegistro[];
 }
 
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
@@ -65,7 +81,6 @@ export function useEtapaDados(entidadeTipo: string, entityId: number | null, sta
         p_status_id: statusId,
       });
       if (error) throw error;
-      // RPC now returns JSONB array
       return (data as unknown as EtapaDadosCampo[]) ?? [];
     },
     enabled: !!entityId && !!statusId,
@@ -76,7 +91,7 @@ export function useEtapaDados(entidadeTipo: string, entityId: number | null, sta
 export function useSaveEtapaDados(entidadeTipo: string, entityId: number | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (dados: Record<string, string>) => {
+    mutationFn: async (dados: Record<string, unknown>) => {
       if (!entityId) throw new Error("entityId required");
       const { error } = await supabase.rpc("save_etapa_dados" as any, {
         p_entidade_tipo: entidadeTipo,
