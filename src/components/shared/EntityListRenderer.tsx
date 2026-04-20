@@ -44,7 +44,9 @@ export function EntityListRenderer({
 
   const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
   const canDelete = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
-  const uploadAcao = acoes.find((a) => a.tipo === "upload");
+  const uploadAcao = acoes.find((a) => a.tipo === "upload") as
+    | { tipo: string; campo?: string; label: string }
+    | undefined;
 
   return (
     <div className="space-y-3">
@@ -245,7 +247,7 @@ function CardCollectionItem({
                     : { bucket: "comprovantes", accept: "image/*,application/pdf" }
                 }
                 context={{ entity_id: entityId ?? undefined, record_id: reg.id ?? "new" }}
-                buttonLabel={uploadAcao.label}
+                buttonLabel={uploadAcao.label ?? "Anexar"}
               />
             </div>
           )}
@@ -330,7 +332,7 @@ function formatResumo(
 
 function findActionLabel(
   acoes: ListaConfig["acoes"],
-  tipo: "add" | "delete" | "upload" | "edit",
+  tipo: "add" | "delete" | "upload" | "edit" | "lock_edit",
 ): string | undefined {
   return acoes?.find((a) => a.tipo === tipo)?.label;
 }

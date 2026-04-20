@@ -34,9 +34,9 @@ export interface ListaConfigBadge {
 }
 
 export interface ListaConfigAcao {
-  tipo: "upload" | "delete" | "add" | "edit";
+  tipo: "upload" | "delete" | "add" | "edit" | "lock_edit";
   campo?: string;
-  label: string;
+  label?: string;
 }
 
 export type ListaConfigCampoResumo =
