@@ -44,11 +44,17 @@ export function DynamicFormBuilder({
 }: Props) {
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
   const saveMutation = useSaveEtapaDados(entidadeTipo, entityId);
+  const { upload } = useFileUpload();
   const [singleValues, setSingleValues] = useState<SingleValues>({});
   const [groupValues, setGroupValues] = useState<GroupValues>({});
   const [initialized, setInitialized] = useState(false);
   const [modalGroupCode, setModalGroupCode] = useState<string | null>(null);
   const [modalRecordIdx, setModalRecordIdx] = useState<number | null>(null);
+  // Pending file uploads keyed by groupCode → recordIdx → fieldCode → File
+  const [pendingUploads, setPendingUploads] = useState<
+    Record<string, Record<number, Record<string, File>>>
+  >({});
+  const [isUploadingFiles, setIsUploadingFiles] = useState(false);
 
   useEffect(() => {
     if (campos && !initialized) {
