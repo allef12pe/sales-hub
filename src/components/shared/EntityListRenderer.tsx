@@ -87,6 +87,7 @@ export function EntityListRenderer({
               entityId={entityId}
               onUpdateField={onUpdateField}
               onRemove={onRemove}
+              onOpenRecord={onOpenRecord}
             />
           ))}
         </div>
@@ -153,6 +154,7 @@ function CardCollectionItem({
   entityId,
   onUpdateField,
   onRemove,
+  onOpenRecord,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -164,6 +166,7 @@ function CardCollectionItem({
   entityId?: number | null;
   onUpdateField: (idx: number, fieldCode: string, val: string) => void;
   onRemove: (idx: number) => void;
+  onOpenRecord?: (idx: number) => void;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
@@ -173,6 +176,11 @@ function CardCollectionItem({
   const uploadCampo = uploadAcao?.campo ? camposMap.get(uploadAcao.campo) : undefined;
   const uploadValue = uploadAcao?.campo ? (valores[uploadAcao.campo] ?? "") as string : "";
   const uploadCfg = (uploadCampo?.render_config ?? {}) as FileUploadRenderConfig;
+
+  const handleCardClick = () => {
+    if (onOpenRecord) onOpenRecord(idx);
+  };
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   return (
     <div className="border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
