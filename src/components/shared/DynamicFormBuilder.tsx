@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { EntityListRenderer } from "./EntityListRenderer";
+import { EntityRecordModal } from "./EntityRecordModal";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
