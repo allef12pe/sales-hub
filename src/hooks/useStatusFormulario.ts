@@ -39,10 +39,14 @@ export interface ListaConfigAcao {
   label: string;
 }
 
+export type ListaConfigCampoResumo =
+  | string
+  | { campo: string; prefix?: string; suffix?: string; label?: string };
+
 export interface ListaConfig {
   modo_render?: "form_repeater" | "card_collection";
   acoes?: ListaConfigAcao[];
-  campos_resumo?: string[];
+  campos_resumo?: ListaConfigCampoResumo[];
   badges?: ListaConfigBadge[];
   label_singular?: string;
   label_plural?: string;

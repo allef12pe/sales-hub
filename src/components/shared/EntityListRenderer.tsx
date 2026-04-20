@@ -9,6 +9,7 @@ import type {
   FormularioCampo,
   ListaConfig,
   ListaConfigBadge,
+  ListaConfigCampoResumo,
   MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
 
@@ -173,13 +174,14 @@ function CardCollectionItem({
 
   return (
     <div className="border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0 space-y-1">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            {camposResumo.map((code, i) => {
+            {camposResumo.map((item, i) => {
+              const code = typeof item === "string" ? item : item.campo;
               const campo = camposMap.get(code);
               const raw = valores[code];
-              const display = formatResumo(campo, raw as string | null);
+              const display = formatResumo(campo, raw as string | null, item);
               if (!display) return null;
               return (
                 <span key={code} className="text-sm">
@@ -194,6 +196,9 @@ function CardCollectionItem({
               </span>
             )}
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
           {badges.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
               {badges.map((b) => (
@@ -201,9 +206,6 @@ function CardCollectionItem({
               ))}
             </div>
           )}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
           {uploadAcao && uploadCampo && (
             <FileUploadField
               value={uploadValue}
@@ -254,26 +256,43 @@ function BadgeChip({ badge }: { badge: ListaConfigBadge }) {
   );
 }
 
-function formatResumo(campo: FormularioCampo | undefined, value: string | null): string {
+function formatResumo(
+  campo: FormularioCampo | undefined,
+  value: string | null,
+  item?: ListaConfigCampoResumo,
+): string {
   if (value === null || value === undefined || value === "") return "";
-  if (!campo) return String(value);
-  const control = campo.ui_control ?? "";
-  if (control === "select_static") {
-    const op = (campo.opcoes ?? []).find((o) => o.valor === value);
-    return op?.label ?? String(value);
-  }
-  if (campo.dado_tipo === "numeric" || campo.dado_tipo === "integer") {
-    const n = Number(value);
-    if (!isNaN(n)) {
-      // currency-ish display for "valor*"
-      if (campo.code.includes("valor")) {
-        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+  let formatted: string;
+  if (!campo) {
+    formatted = String(value);
+  } else {
+    const control = campo.ui_control ?? "";
+    if (control === "select_static") {
+      const op = (campo.opcoes ?? []).find((o) => o.valor === value);
+      formatted = op?.label ?? String(value);
+    } else if (campo.dado_tipo === "numeric" || campo.dado_tipo === "integer") {
+      const n = Number(value);
+      if (!isNaN(n)) {
+        if (campo.code.includes("valor")) {
+          formatted = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+        } else {
+          formatted = String(n);
+        }
+      } else {
+        formatted = String(value);
       }
-      return String(n);
+    } else if (campo.dado_tipo === "boolean") {
+      formatted = value === "true" ? "Sim" : "Não";
+    } else {
+      formatted = String(value);
     }
   }
-  if (campo.dado_tipo === "boolean") return value === "true" ? "Sim" : "Não";
-  return String(value);
+  if (item && typeof item === "object") {
+    const prefix = item.prefix ?? (item.label ? `${item.label}: ` : "");
+    const suffix = item.suffix ?? "";
+    return `${prefix}${formatted}${suffix}`;
+  }
+  return formatted;
 }
 
 function findActionLabel(
