@@ -73,11 +73,21 @@ export function FieldRenderer({ campo, value, onChange, state, uploadContext }: 
 
   // Read-only display mode
   if (disabled) {
+    // readonly_link gets its own renderer (label + copy button), not boxed input
+    if (control === "readonly_link") {
+      return (
+        <ReadOnlyLinkField
+          value={value}
+          label={label}
+          placeholder={(renderCfg.placeholder as string) ?? "—"}
+        />
+      );
+    }
     return (
       <div className="space-y-1.5">
         {label}
         <div className={cn("flex items-center h-9 px-3 rounded-md border text-sm", borderCls)}>
-          {renderReadOnly(control, value, campo as EtapaDadosCampo)}
+          <ReadOnlyValue control={control} value={value} campo={campo as EtapaDadosCampo} />
         </div>
       </div>
     );
@@ -225,7 +235,15 @@ export function FieldRenderer({ campo, value, onChange, state, uploadContext }: 
   }
 }
 
-function renderReadOnly(control: string, value: string, campo: EtapaDadosCampo) {
+function ReadOnlyValue({
+  control,
+  value,
+  campo,
+}: {
+  control: string;
+  value: string;
+  campo: EtapaDadosCampo;
+}) {
   if (!value) return <span className="text-muted-foreground italic text-xs">—</span>;
   if (control === "file_upload") {
     return (
@@ -246,7 +264,67 @@ function renderReadOnly(control: string, value: string, campo: EtapaDadosCampo) 
     const op = (campo.opcoes ?? []).find((o) => o.valor === value);
     return <span>{op?.label ?? value}</span>;
   }
+  if (control === "select_lookup") {
+    return <LookupReadOnlyValue campo={campo} value={value} />;
+  }
   return <span className="truncate">{value}</span>;
+}
+
+function LookupReadOnlyValue({ campo, value }: { campo: EtapaDadosCampo; value: string }) {
+  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id);
+  if (isLoading) return <span className="text-muted-foreground italic text-xs">…</span>;
+  const label = (opts ?? []).find((o) => o.valor === value)?.label;
+  return <span className="truncate">{label ?? value}</span>;
+}
+
+function ReadOnlyLinkField({
+  value,
+  label,
+  placeholder,
+}: {
+  value: string;
+  label: React.ReactNode;
+  placeholder: string;
+}) {
+  const handleCopy = async () => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Link copiado!");
+    } catch {
+      toast.error("Não foi possível copiar");
+    }
+  };
+  return (
+    <div className="space-y-1.5">
+      {label}
+      <div className="flex items-center gap-2 h-9 px-3 rounded-md border bg-muted/30 text-sm">
+        {value ? (
+          <>
+            <a
+              href={value}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 truncate text-primary hover:underline text-xs"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {value}
+            </a>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="text-muted-foreground hover:text-foreground shrink-0"
+              aria-label="Copiar link"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+          </>
+        ) : (
+          <span className="text-muted-foreground italic text-xs flex-1">{placeholder}</span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function LookupSelectField({

@@ -44,7 +44,9 @@ export function EntityListRenderer({
 
   const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
   const canDelete = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
-  const uploadAcao = acoes.find((a) => a.tipo === "upload");
+  const uploadAcao = acoes.find((a) => a.tipo === "upload") as
+    | { tipo: string; campo?: string; label: string }
+    | undefined;
 
   return (
     <div className="space-y-3">
