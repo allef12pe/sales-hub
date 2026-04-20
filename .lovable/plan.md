@@ -1,105 +1,75 @@
 
 
-## Diagnóstico real
+## Diagnóstico exato dos 5 problemas
 
 | # | Problema | Causa raiz |
 |---|---|---|
-| 1 | Link do comprovante não persiste | O upload chama `onChange` que **só toca o state local** do `EntityListRenderer`. Para persistir, o usuário precisa clicar **Salvar** do form. O RPC `save_etapa_dados` está correto (testado o caminho). Mas o usuário provavelmente está fechando antes de salvar, ou clicando "Salvar" e algum cast quebra. Para garantir, o frontend vai (a) marcar visualmente o registro como sujo, (b) o botão Salvar do form principal será o único caminho — sem mudança de fluxo, mas adicionar **`toast` mostrando erro detalhado** retornado pelo RPC (hoje o `onError` mostra apenas "Erro ao salvar"). |
-| 2 | Campos não estão em "edit inline" no form | Apenas 4 atributos têm `display_mode:inline_edit` (`forma_pagamento`, `parcelas`, `valor_pagamento`, `closer_id`, `data_won`). Os campos de `lead_perfil`, `cliente`, `contrato` etc. ainda usam input direto. |
-| 3 | Sem badge de status do link no pagamento | A coluna `link_gerado` (enum `status_processamento`: `pendente/processando/sucesso/erro/nao solicitado`) não está mapeada como `entidade_atributo` em `pagamento`. Sem atributo, não vai pra `campos_resumo` nem pra `badges`. |
-| 4 | Card de pagamento não abre modal ao clicar | `CardCollectionItem` em `EntityListRenderer` não tem handler de click; só botões de upload/delete. |
-| 5 | "Novo pagamento" cria linha em branco no form | `addGroupRecord` no `DynamicFormBuilder` faz `push({id:null, valores:{}})`. Não há modal de criação. |
-| 6 | Visual do inline edit errado | Hoje renderiza com **moldura** (`border rounded-md px-3`), botão de lápis no **final da div** (justify-between), sem cor amarela. Deveria ser texto puro + lápis amarelo logo ao lado. |
+| 1 | Erro `record "v_campo" is not assigned yet` ao subir comprovante | RPC `save_etapa_dados` declara `v_campo record` e tenta atribuição parcial (`v_campo.sql_expression`). Postgres não permite isso em record não-inicializado. |
+| 2 | "Salvar" cobra `Pagamento 1: Link Comprovante` mesmo com `hide_on_create:true` | `DynamicFormBuilder.handleSave` valida todos os obrigatórios ignorando `render_config.hide_on_create`. |
+| 3 | Confusão entre `link_comprovante` e `link_pagamento` | Os dois campos têm finalidades diferentes mas estão sendo renderizados de modo errado. **Mantém os dois.** Veja seção "Distinção" abaixo. |
+| 4 | Modal de pagamento existente permite editar | Falta uma flag de metadado para travar edição de registros já criados. |
+| 5 | Closer/SDR mostram "2" em readonly | `FieldRenderer.renderReadOnly` não trata `select_lookup` — cai no default e exibe ID cru. |
+
+## Distinção entre os dois campos (mantidos)
+
+| Campo | Propósito | UI | Editabilidade |
+|---|---|---|---|
+| `link_comprovante` | Upload manual de comprovante para o bucket. O usuário anexa um arquivo, é gravado em storage, e o link público vai pra essa coluna. | `file_upload` ("Anexar comprovante") | Editável (anexar/remover) |
+| `link_pagamento` | Link gerado por API externa (ex: link de pagamento Asaas/Pagarme). Preenchido por integração, não pelo usuário. | Label readonly + botão **Copiar** | Não editável manualmente |
 
 ## Plano de execução
 
-### A. Migration (1 arquivo)
+### A. Migração de banco (1 arquivo)
 
-1. **Cadastrar `link_gerado` como atributo de `pagamento`** em `analytics.entidade_atributo`:
-   - `code='link_gerado'`, `dado_tipo='enum'`, `ui_control='select_static'`, `sql_expression='pg.link_gerado'`, `cardinalidade='multi'`, `editavel=false`, `visivel=true`.
-   - Inserir as 5 opções em `analytics.entidade_atributo_opcao` (`pendente`, `sucesso`, `erro`, `processando`, `nao solicitado`) com labels amigáveis ("Pendente", "Gerado", "Erro", "Processando", "Não solicitado").
-   - Inserir em `status_formulario_campo` para o status do form de pagamento.
-2. **Atualizar `entidade_lista_config` de `pagamento`**:
-   - `badges` ganha entradas para `link_gerado`: `{campo:link_gerado, valor:sucesso, label:"Comprovante gerado", variant:success}`, `{valor:pendente, label:"Pendente", variant:secondary}`, `{valor:erro, label:"Erro", variant:destructive}`. **Não incluir `nao solicitado`** → comportamento "se não for, nem aparece".
-   - Manter o badge `Sinal` que já existe (só aparece se `sinal=true`).
-3. **Aplicar `display_mode:inline_edit` em massa** via update em `entidade_atributo` para `lead_perfil`, `cliente`, `contrato`, e demais campos restantes de `won` e `pagamento` (exceto `boolean`, `file_upload` e `link_gerado` que é readonly).
+1. **Corrigir RPC `save_etapa_dados`** — substituir todas as 3 ocorrências de `v_campo record`/`v_attr record` por variáveis `text` simples (`v_sql_expr text`). Elimina o erro `"v_campo" is not assigned yet`.
+2. **Manter `link_comprovante` e `link_pagamento` como atributos distintos** de `pagamento`:
+   - `link_comprovante`: garantir `ui_control='file_upload'`, `render_config = {"bucket":"comprovantes","button_label":"Anexar comprovante","hide_on_create":true}`.
+   - `link_pagamento`: garantir `ui_control='readonly_link'` (novo control), `editavel=false`, `render_config = {"display_mode":"copy_link","hide_on_create":true,"placeholder":"Aguardando geração do link..."}`.
+3. **Tornar `link_comprovante` e `link_pagamento` não-obrigatórios** em `status_formulario_campo` para os 3 status de pagamento (são preenchidos depois).
+4. **Adicionar ação `lock_edit`** em `entidade_lista_config.acoes` da entidade `pagamento`: `{"tipo":"lock_edit"}`. Sinaliza para o frontend abrir o modal de edição em modo somente leitura.
 
 ### B. Frontend
 
-**`src/components/shared/FieldRenderer.tsx`** — Reformular `InlineEditField`:
-- Remover a moldura: `text-sm` puro, sem `border` nem `rounded-md` nem `px-3`.
-- Botão de lápis ao lado **direito imediatamente colado ao texto** (não `justify-between`).
-- Cor amarela do lápis: `text-yellow-500 hover:text-yellow-400`, sempre visível (sem `opacity-0`).
-- Ao editar, manter input + botões salvar/cancelar inline (mantém moldura só no modo edição).
-
-**`src/components/shared/EntityListRenderer.tsx`**:
-- Tornar o card inteiro clicável → abre novo `PagamentoDetailModal` (componente novo) com **todos os campos** do pagamento em modo form completo.
-- O ícone de lixeira e botão de upload param a propagação (`onClick={(e)=>e.stopPropagation()}`).
+**`src/components/shared/FieldRenderer.tsx`**:
+- Em `renderReadOnly` (linhas ~227), adicionar caso `select_lookup`: usar sub-componente `LookupReadOnlyValue` que chama `useLookupOptions(campo.entidade_atributo_id)` e exibe o `label` correspondente. Resolve "Closer 2" → "João Silva".
+- Adicionar suporte ao novo `ui_control='readonly_link'`: renderiza label com link clicável + botão **Copiar** (ícone clipboard) usando `navigator.clipboard.writeText`. Quando vazio, mostra placeholder cinza ("Aguardando geração do link...").
 
 **`src/components/shared/DynamicFormBuilder.tsx`**:
-- Quando o usuário clica "Novo pagamento" (= `onAdd`), em vez de criar linha em branco, **abrir modal vazio** com os campos do pagamento. Ao salvar no modal, persistir via `useSaveEtapaDados` com payload `{ "__group_pagamento__": [{id:null, valores: {...}}, ...registrosExistentes] }`.
-- Tornar o `onError` do `useSaveEtapaDados` mostrar `error.message` para debugar persistência: `toast.error(\`Erro: ${error.message}\`)`.
+- Em `handleSave`, pular validação de campos com `render_config.hide_on_create === true` quando o registro é novo (`r.id == null`).
+- No render do `EntityRecordModal`: passar `readOnly={modalRecordIdx !== null && grupo.lista_config?.acoes?.some(a => a.tipo === 'lock_edit')}`. Novo registro sempre editável; existente em readonly.
 
-**Novo componente `src/components/shared/EntityRecordModal.tsx`**:
-- Genérico, recebe `grupo: EtapaDadosCampo`, `registro: MultiGroupRegistro | null` (null = novo), `onSave(valores)`, `onClose`.
-- Renderiza um `Dialog` shadcn com todos os `grupo.campos` usando `FieldRenderer` em modo `form` (não inline).
-- Reutilizado tanto no "Novo pagamento" quanto no "abrir card existente".
+**`src/components/shared/EntityRecordModal.tsx`**:
+- Aceitar prop `readOnly?: boolean`. Quando `true`:
+  - Forçar `editavel: false` em todos os campos (cai no branch readonly do `FieldRenderer`).
+  - Esconder botão "Salvar"; exibir apenas "Fechar".
+- Manter filtro `hide_on_create` apenas na criação (já implementado).
 
-## Como você usa via metadados (resposta para o item 3)
-
-### Adicionar/alterar badges de uma entidade
-
-Cada badge é um objeto JSON em `analytics.entidade_lista_config.badges`. **Aparece quando `valores[campo] === valor`**, senão fica oculto.
-
-```sql
--- Exemplo: trocar variant ou label
-UPDATE analytics.entidade_lista_config
-SET badges = '[
-  {"campo":"sinal","valor":"true","label":"Sinal","variant":"secondary"},
-  {"campo":"link_gerado","valor":"sucesso","label":"Comprovante gerado","variant":"success"},
-  {"campo":"link_gerado","valor":"pendente","label":"Aguardando","variant":"secondary"},
-  {"campo":"link_gerado","valor":"erro","label":"Erro","variant":"destructive"},
-  {"campo":"pago","valor":"true","label":"Pago","variant":"success"},
-  {"campo":"validado","valor":"true","label":"Validado","variant":"outline"}
-]'::jsonb
-WHERE entidade_origem='pagamento';
-```
+## Como você usa via metadados
 
 | Quero | Como |
 |---|---|
-| Badge novo | Adicione objeto ao array `badges` |
-| Badge condicional simples ("se sinal=true") | `{"campo":"sinal","valor":"true",...}` |
-| Badge não aparecer | Não inclua a regra para aquele valor |
-| Variantes disponíveis | `default`, `secondary`, `success`, `destructive`, `outline` |
+| Travar edição ao reabrir um registro | `UPDATE analytics.entidade_lista_config SET acoes = acoes \|\| '[{"tipo":"lock_edit"}]'::jsonb WHERE entidade_origem='X';` |
+| Esconder campo só na criação | `UPDATE analytics.entidade_atributo SET render_config = render_config \|\| '{"hide_on_create":true}'::jsonb WHERE code='X';` |
+| Marcar campo como link readonly copiável | `UPDATE analytics.entidade_atributo SET ui_control='readonly_link', editavel=false, render_config = render_config \|\| '{"display_mode":"copy_link","placeholder":"Aguardando..."}'::jsonb WHERE code='X';` |
+| Trocar texto do botão de upload | `UPDATE analytics.entidade_atributo SET render_config = render_config \|\| '{"button_label":"Anexar comprovante"}'::jsonb WHERE code='link_comprovante';` |
 
-### Alternar campo entre inline-edit e input direto
+## Por que dessa vez resolve cada item
 
-```sql
--- Ativar inline edit
-UPDATE analytics.entidade_atributo
-SET render_config = COALESCE(render_config,'{}'::jsonb) || '{"display_mode":"inline_edit"}'::jsonb
-WHERE entidade_tipo='X' AND code='Y';
-
--- Voltar para input direto
-UPDATE analytics.entidade_atributo
-SET render_config = render_config - 'display_mode'
-WHERE entidade_tipo='X' AND code='Y';
-```
+| Sintoma | Fix |
+|---|---|
+| `record "v_campo" not assigned` | RPC reescrita com variáveis `text`, sem atribuição parcial em record |
+| Cobra link no salvar | `handleSave` ignora `hide_on_create=true` em registros novos |
+| `link_comprovante` aparece como input texto no novo pagamento | `ui_control='file_upload'` + `hide_on_create:true` → não aparece na criação, só ao editar como botão "Anexar comprovante" |
+| `link_pagamento` aparece como input editável | `ui_control='readonly_link'` + `editavel=false` → renderiza como label com botão Copiar |
+| Modal permite editar pagamento existente | Ação `lock_edit` no `lista_config` → modal entra em readOnly |
+| Closer/SDR como "2" | `renderReadOnly` resolve `select_lookup` via `useLookupOptions` e exibe nome |
 
 ## Arquivos alterados
 
 | Arquivo | Mudança |
 |---|---|
-| `supabase/migrations/<novo>.sql` | Insert de `link_gerado` em `entidade_atributo` + `entidade_atributo_opcao` + `status_formulario_campo`; update de `badges` em `entidade_lista_config`; update em massa de `display_mode:inline_edit` para campos de `lead_perfil`, `cliente`, `contrato`, e remanescentes de `won`/`pagamento`. |
-| `src/components/shared/FieldRenderer.tsx` | Reformular `InlineEditField`: sem moldura, lápis amarelo colado ao texto. |
-| `src/components/shared/EntityListRenderer.tsx` | Card clicável → abre `EntityRecordModal`; `stopPropagation` nos botões internos. |
-| `src/components/shared/DynamicFormBuilder.tsx` | "Novo pagamento" abre `EntityRecordModal` em vez de criar linha vazia. `onError` mostra `error.message` real. |
-| `src/components/shared/EntityRecordModal.tsx` (novo) | Modal genérico para criar/editar registro de qualquer multi_group. |
-| `src/hooks/useStatusFormulario.ts` | Sem mudança estrutural. |
-
-## Por que dessa vez resolve o link do comprovante
-
-Hoje você anexa, **vê o "Ver arquivo" no card**, mas pode estar fechando o modal de detalhe sem clicar no Salvar do form principal. Com:
-- `EntityRecordModal` para edição, **o salvar do modal já dispara `save_etapa_dados`** localizado naquele registro;
-- `onError` mostrando `error.message` real — se ainda houver falha de cast no banco, você verá o motivo exato.
+| `supabase/migrations/<novo>.sql` | Corrigir `save_etapa_dados`; configurar `link_comprovante` (file_upload) e `link_pagamento` (readonly_link) sem apagar nenhum; tornar ambos opcionais; `lock_edit` em pagamento |
+| `src/components/shared/FieldRenderer.tsx` | `renderReadOnly` resolve `select_lookup`; suporte a `ui_control='readonly_link'` com botão Copiar |
+| `src/components/shared/DynamicFormBuilder.tsx` | `handleSave` ignora `hide_on_create` em novos; passa `readOnly` ao modal de edição |
+| `src/components/shared/EntityRecordModal.tsx` | Prop `readOnly` força readonly e esconde Salvar |
 
