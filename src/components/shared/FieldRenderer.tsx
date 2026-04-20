@@ -1,10 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ExternalLink, Pencil, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLookupOptions } from "@/hooks/useLookupOptions";
 import { usePermissoes } from "@/hooks/usePermissoes";
@@ -48,6 +49,7 @@ export function FieldRenderer({ campo, value, onChange, state, uploadContext }: 
   const permVer = (campo as FormularioCampo).permissao_ver;
   const permEditar = (campo as FormularioCampo).permissao_editar;
   const renderCfg = ((campo as FormularioCampo).render_config ?? {}) as Record<string, unknown>;
+  const displayMode = (renderCfg.display_mode as string | undefined) ?? "form";
 
   // Permissions
   const canSee = !permVer || isAdmin || hasPermission(permVer);
@@ -77,6 +79,21 @@ export function FieldRenderer({ campo, value, onChange, state, uploadContext }: 
           {renderReadOnly(control, value, campo as EtapaDadosCampo)}
         </div>
       </div>
+    );
+  }
+
+  // Inline-edit display mode: shows value + pencil; opens input on click
+  if (displayMode === "inline_edit" && control !== "file_upload" && control !== "boolean") {
+    return (
+      <InlineEditField
+        campo={campo}
+        value={value}
+        onChange={onChange}
+        control={control}
+        label={label}
+        borderCls={borderCls}
+        renderCfg={renderCfg}
+      />
     );
   }
 
