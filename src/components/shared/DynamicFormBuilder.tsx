@@ -157,14 +157,99 @@ export function DynamicFormBuilder({
     });
   };
 
-  const handleSave = () => {
+  const handlePendingFile = (
+    groupCode: string,
+    idx: number,
+    fieldCode: string,
+    file: File | null,
+  ) => {
+    setPendingUploads((prev) => {
+      const next = { ...prev };
+      const groupMap = { ...(next[groupCode] ?? {}) };
+      const recMap = { ...(groupMap[idx] ?? {}) };
+      if (file) {
+        recMap[fieldCode] = file;
+      } else {
+        delete recMap[fieldCode];
+      }
+      if (Object.keys(recMap).length === 0) {
+        delete groupMap[idx];
+      } else {
+        groupMap[idx] = recMap;
+      }
+      if (Object.keys(groupMap).length === 0) {
+        delete next[groupCode];
+      } else {
+        next[groupCode] = groupMap;
+      }
+      return next;
+    });
+  };
+
+  const hasPendingFile = (groupCode: string, idx: number, fieldCode: string) =>
+    !!pendingUploads[groupCode]?.[idx]?.[fieldCode];
+
+  const handleSave = async () => {
     if (!campos) return;
+
+    // 1) Resolve pending uploads first — produce a working copy of group values
+    //    with URLs filled in for every pending file.
+    const resolvedGroups: GroupValues = { ...groupValues };
+    const pendingEntries: Array<{
+      groupCode: string;
+      idx: number;
+      fieldCode: string;
+      file: File;
+    }> = [];
+    Object.entries(pendingUploads).forEach(([groupCode, byIdx]) => {
+      Object.entries(byIdx).forEach(([idxStr, byField]) => {
+        Object.entries(byField).forEach(([fieldCode, file]) => {
+          pendingEntries.push({ groupCode, idx: Number(idxStr), fieldCode, file });
+        });
+      });
+    });
+
+    if (pendingEntries.length > 0) {
+      setIsUploadingFiles(true);
+      try {
+        for (const { groupCode, idx, fieldCode, file } of pendingEntries) {
+          const grupo = (campos ?? []).find((c) => c.code === groupCode);
+          const campoMeta = grupo?.campos?.find((f) => f.code === fieldCode);
+          const cfg = (campoMeta?.render_config ?? {}) as FileUploadRenderConfig;
+          const reg = (resolvedGroups[groupCode] ?? [])[idx];
+          const url = await upload(file, {
+            bucket: cfg.bucket ?? "comprovantes",
+            pathTemplate: cfg.path_template,
+            store: cfg.store ?? "public_url",
+            context: {
+              entity_id: entityId,
+              record_id: reg?.id ?? "new",
+            },
+          });
+          if (!url) {
+            toast.error(`Falha ao enviar arquivo: ${file.name}`);
+            setIsUploadingFiles(false);
+            return;
+          }
+          const arr = [...(resolvedGroups[groupCode] ?? [])];
+          const r = arr[idx];
+          if (r) {
+            arr[idx] = { ...r, valores: { ...(r.valores ?? {}), [fieldCode]: url } };
+            resolvedGroups[groupCode] = arr;
+          }
+        }
+      } finally {
+        setIsUploadingFiles(false);
+      }
+    }
+
+    // 2) Validate using resolved values
     const missing: string[] = [];
     const payload: Record<string, unknown> = {};
 
     campos.forEach((c) => {
       if (c.cardinalidade === "multi_group") {
-        const registros = groupValues[c.code] ?? [];
+        const registros = resolvedGroups[c.code] ?? [];
         const minCount = c.min_count ?? 0;
         const requiredFields = (c.campos ?? []).filter((f) => f.obrigatorio);
 
@@ -176,7 +261,6 @@ export function DynamicFormBuilder({
         registros.forEach((r, idx) => {
           const isNewRecord = r.id == null;
           requiredFields.forEach((f) => {
-            // Skip validation for fields hidden during creation, on new records.
             const cfg = (f.render_config ?? {}) as Record<string, unknown>;
             if (isNewRecord && cfg.hide_on_create === true) return;
             const v = (r.valores?.[f.code] ?? "").toString().trim();
@@ -208,6 +292,9 @@ export function DynamicFormBuilder({
       return;
     }
 
+    // 3) Commit resolved values to local state and persist
+    setGroupValues(resolvedGroups);
+    setPendingUploads({});
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
   };
 
