@@ -368,19 +368,27 @@ function InlineEditField({
 
   if (!editing) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         {label}
         <div
-          className={cn(
-            "group flex items-center justify-between gap-2 h-9 px-3 rounded-md border text-sm cursor-pointer hover:bg-muted/40 transition-colors",
-            borderCls,
-          )}
+          className="group inline-flex items-center gap-1.5 cursor-pointer max-w-full"
           onClick={start}
         >
-          <span className={cn("truncate", !value && "text-muted-foreground italic text-xs")}>
+          <span
+            className={cn(
+              "text-sm truncate",
+              !value && "text-muted-foreground italic text-xs",
+            )}
+          >
             {formatDisplay(control, value, campo)}
           </span>
-          <Pencil className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+          <button
+            type="button"
+            className="text-yellow-500 hover:text-yellow-400 transition-colors shrink-0"
+            aria-label="Editar"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     );
