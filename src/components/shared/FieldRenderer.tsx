@@ -308,3 +308,152 @@ function toDatetimeLocal(v: string): string {
   const m = v.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
   return m ? `${m[1]}T${m[2]}` : v;
 }
+
+function formatDisplay(control: string, value: string, campo: EtapaDadosCampo | FormularioCampo): string {
+  if (!value) return "—";
+  if (control === "select_static") {
+    const op = ((campo as EtapaDadosCampo).opcoes ?? []).find((o) => o.valor === value);
+    return op?.label ?? value;
+  }
+  if (control === "number") {
+    const n = Number(value);
+    if (!isNaN(n) && campo.code.includes("valor")) {
+      return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+    }
+    return value;
+  }
+  if (control === "date") {
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
+  }
+  if (control === "datetime") {
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : value;
+  }
+  return value;
+}
+
+function InlineEditField({
+  campo,
+  value,
+  onChange,
+  control,
+  label,
+  borderCls,
+  renderCfg,
+}: {
+  campo: EtapaDadosCampo | FormularioCampo;
+  value: string;
+  onChange: (v: string) => void;
+  control: string;
+  label: React.ReactNode;
+  borderCls: string;
+  renderCfg: Record<string, unknown>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+
+  const start = () => {
+    setDraft(value);
+    setEditing(true);
+  };
+  const cancel = () => {
+    setDraft(value);
+    setEditing(false);
+  };
+  const save = () => {
+    onChange(draft);
+    setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <div className="space-y-1.5">
+        {label}
+        <div
+          className={cn(
+            "group flex items-center justify-between gap-2 h-9 px-3 rounded-md border text-sm cursor-pointer hover:bg-muted/40 transition-colors",
+            borderCls,
+          )}
+          onClick={start}
+        >
+          <span className={cn("truncate", !value && "text-muted-foreground italic text-xs")}>
+            {formatDisplay(control, value, campo)}
+          </span>
+          <Pencil className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+        </div>
+      </div>
+    );
+  }
+
+  let input: React.ReactNode;
+  if (control === "select_static") {
+    input = (
+      <Select value={draft} onValueChange={setDraft}>
+        <SelectTrigger className={cn("h-9", borderCls)}>
+          <SelectValue placeholder={(renderCfg.placeholder as string) ?? "Selecione"} />
+        </SelectTrigger>
+        <SelectContent>
+          {((campo as EtapaDadosCampo).opcoes ?? []).map((op) => (
+            <SelectItem key={op.valor} value={op.valor}>
+              {op.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  } else if (control === "select_lookup") {
+    input = (
+      <LookupSelectField
+        campo={campo as EtapaDadosCampo}
+        value={draft}
+        onChange={setDraft}
+        label={null}
+        borderCls={borderCls}
+      />
+    );
+  } else if (control === "textarea") {
+    input = (
+      <Textarea
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        rows={3}
+        autoFocus
+        className={cn(borderCls)}
+      />
+    );
+  } else {
+    const inputType =
+      control === "number"
+        ? "number"
+        : control === "date"
+          ? "date"
+          : control === "datetime"
+            ? "datetime-local"
+            : "text";
+    input = (
+      <Input
+        type={inputType}
+        value={control === "datetime" ? toDatetimeLocal(draft) : draft}
+        onChange={(e) => setDraft(e.target.value)}
+        autoFocus
+        className={cn("h-9", borderCls)}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {label}
+      <div className="flex items-center gap-1">
+        <div className="flex-1 min-w-0">{input}</div>
+        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-emerald-600" onClick={save} aria-label="Salvar">
+          <Check className="w-4 h-4" />
+        </Button>
+        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground" onClick={cancel} aria-label="Cancelar">
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
