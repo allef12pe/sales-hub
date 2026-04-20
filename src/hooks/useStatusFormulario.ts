@@ -151,8 +151,8 @@ export function useSaveEtapaDados(entidadeTipo: string, entityId: number | null)
       qc.invalidateQueries({ queryKey: ["etapa-dados", entidadeTipo, entityId] });
       qc.invalidateQueries({ queryKey: ["won-detail", entityId] });
     },
-    onError: () => {
-      toast.error("Erro ao salvar dados");
+    onError: (error: Error) => {
+      toast.error(`Erro ao salvar: ${error.message ?? "desconhecido"}`);
     },
   });
 }
