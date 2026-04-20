@@ -260,6 +260,20 @@ export function DynamicFormBuilder({
             onAdd={() => openNewRecord(grupo.code)}
             onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
             onOpenRecord={(idx) => openExistingRecord(grupo.code, idx)}
+            onPersistField={(idx, fieldCode, val) => {
+              // Persist a single field change (used by uploads) by sending the
+              // entire group payload — the RPC upserts/updates each record.
+              const current = groupValues[grupo.code] ?? [];
+              const updated = current.map((r, i) =>
+                i === idx
+                  ? { ...r, valores: { ...(r.valores ?? {}), [fieldCode]: val } }
+                  : r,
+              );
+              setGroupValues((prev) => ({ ...prev, [grupo.code]: updated }));
+              saveMutation.mutate({
+                [grupo.code]: updated.map((r) => ({ id: r.id ?? null, valores: r.valores ?? {} })),
+              });
+            }}
             entityId={entityId}
           />
         ))}
