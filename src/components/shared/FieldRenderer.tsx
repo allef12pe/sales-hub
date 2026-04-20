@@ -309,8 +309,16 @@ function toDatetimeLocal(v: string): string {
   return m ? `${m[1]}T${m[2]}` : v;
 }
 
-function formatDisplay(control: string, value: string, campo: EtapaDadosCampo | FormularioCampo): string {
+function formatDisplay(
+  control: string,
+  value: string,
+  campo: EtapaDadosCampo | FormularioCampo,
+  lookupLabel?: string | null,
+): string {
   if (!value) return "—";
+  if (control === "select_lookup") {
+    return lookupLabel ?? value;
+  }
   if (control === "select_static") {
     const op = ((campo as EtapaDadosCampo).opcoes ?? []).find((o) => o.valor === value);
     return op?.label ?? value;
@@ -353,6 +361,16 @@ function InlineEditField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
+  // Resolve lookup label so we display the name, not the ID
+  const isLookup = control === "select_lookup";
+  const { data: lookupOpts } = useLookupOptions(
+    isLookup ? (campo as EtapaDadosCampo).entidade_atributo_id : null,
+    isLookup,
+  );
+  const lookupLabel = isLookup
+    ? (lookupOpts ?? []).find((o) => o.valor === value)?.label ?? null
+    : null;
+
   const start = () => {
     setDraft(value);
     setEditing(true);
@@ -370,21 +388,19 @@ function InlineEditField({
     return (
       <div className="space-y-1">
         {label}
-        <div
-          className="group inline-flex items-center gap-1.5 cursor-pointer max-w-full"
-          onClick={start}
-        >
+        <div className="group flex items-center gap-2 max-w-full">
           <span
             className={cn(
               "text-sm truncate",
               !value && "text-muted-foreground italic text-xs",
             )}
           >
-            {formatDisplay(control, value, campo)}
+            {formatDisplay(control, value, campo, lookupLabel)}
           </span>
           <button
             type="button"
-            className="text-yellow-500 hover:text-yellow-400 transition-colors shrink-0"
+            onClick={start}
+            className="text-yellow-500 hover:text-yellow-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0"
             aria-label="Editar"
           >
             <Pencil className="w-3.5 h-3.5" />

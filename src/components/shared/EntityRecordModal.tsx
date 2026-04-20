@@ -40,8 +40,15 @@ export function EntityRecordModal({
   }, [open, registro, grupo.campos]);
 
   const camposEditaveis = useMemo(
-    () => (grupo.campos ?? []).filter((c) => (c.visivel ?? true)),
-    [grupo.campos],
+    () =>
+      (grupo.campos ?? []).filter((c) => {
+        if (!(c.visivel ?? true)) return false;
+        // Metadata-driven: hide field while creating a new record
+        const cfg = (c.render_config ?? {}) as Record<string, unknown>;
+        if (isNew && cfg.hide_on_create === true) return false;
+        return true;
+      }),
+    [grupo.campos, isNew],
   );
 
   const handleChange = (code: string, val: string) =>
