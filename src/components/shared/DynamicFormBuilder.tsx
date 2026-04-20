@@ -166,7 +166,11 @@ export function DynamicFormBuilder({
           );
         }
         registros.forEach((r, idx) => {
+          const isNewRecord = r.id == null;
           requiredFields.forEach((f) => {
+            // Skip validation for fields hidden during creation, on new records.
+            const cfg = (f.render_config ?? {}) as Record<string, unknown>;
+            if (isNewRecord && cfg.hide_on_create === true) return;
             const v = (r.valores?.[f.code] ?? "").toString().trim();
             if (!v) {
               missing.push(
@@ -292,6 +296,12 @@ export function DynamicFormBuilder({
           modalRecordIdx !== null
             ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
             : null;
+        // Existing records become read-only when metadata declares "lock_edit".
+        const isExisting = modalRecordIdx !== null && (registro?.id ?? null) !== null;
+        const lockEdit = (grupo.lista_config?.acoes ?? []).some(
+          (a) => a.tipo === "lock_edit",
+        );
+        const readOnly = isExisting && lockEdit;
         return (
           <EntityRecordModal
             open
@@ -302,6 +312,7 @@ export function DynamicFormBuilder({
             registro={registro}
             entityId={entityId}
             isSaving={saveMutation.isPending}
+            readOnly={readOnly}
             onSubmit={(valores) =>
               persistGroupRecord(modalGroupCode, modalRecordIdx, valores)
             }

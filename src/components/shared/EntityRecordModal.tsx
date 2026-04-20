@@ -12,6 +12,8 @@ interface Props {
   registro: MultiGroupRegistro | null; // null = novo
   entityId?: number | null;
   isSaving?: boolean;
+  /** When true, all fields render in read-only mode and Save is hidden. */
+  readOnly?: boolean;
   onSubmit: (valores: Record<string, string | null>) => void;
 }
 
@@ -22,6 +24,7 @@ export function EntityRecordModal({
   registro,
   entityId,
   isSaving,
+  readOnly = false,
   onSubmit,
 }: Props) {
   const isNew = registro === null || registro?.id == null;
@@ -57,6 +60,9 @@ export function EntityRecordModal({
   const handleSubmit = () => {
     const missing: string[] = [];
     (grupo.campos ?? []).forEach((c) => {
+      const cfg = (c.render_config ?? {}) as Record<string, unknown>;
+      // Skip required-validation for fields hidden on create when creating
+      if (isNew && cfg.hide_on_create === true) return;
       if (c.obrigatorio && !(valores[c.code] ?? "").trim() && (c.editavel ?? true)) {
         missing.push(c.label);
       }
@@ -72,25 +78,31 @@ export function EntityRecordModal({
     onSubmit(out);
   };
 
+  const title = readOnly
+    ? `Detalhes — ${labelSingular.toLowerCase()}`
+    : isNew
+      ? `Novo ${labelSingular.toLowerCase()}`
+      : `Editar ${labelSingular.toLowerCase()}`;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {isNew ? `Novo ${labelSingular.toLowerCase()}` : `Editar ${labelSingular.toLowerCase()}`}
-          </DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           {camposEditaveis.map((campo) => {
             const v = valores[campo.code] ?? "";
-            const editavel = campo.editavel ?? true;
+            // In readOnly mode, force editavel=false so FieldRenderer takes the readonly branch.
+            const editavel = readOnly ? false : campo.editavel ?? true;
             const state = computeFieldState(v, !!campo.obrigatorio, editavel);
             // Force "form" mode (not inline_edit) inside the modal
             const camposObj = {
               ...(campo as EtapaDadosCampo),
               valor: v,
               cardinalidade: "single" as const,
+              editavel,
               render_config: {
                 ...(campo.render_config ?? {}),
                 display_mode: "form",
@@ -114,11 +126,13 @@ export function EntityRecordModal({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            Cancelar
+            {readOnly ? "Fechar" : "Cancelar"}
           </Button>
-          <Button onClick={handleSubmit} disabled={isSaving}>
-            {isSaving ? "Salvando..." : "Salvar"}
-          </Button>
+          {!readOnly && (
+            <Button onClick={handleSubmit} disabled={isSaving}>
+              {isSaving ? "Salvando..." : "Salvar"}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
