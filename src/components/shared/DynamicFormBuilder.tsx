@@ -45,6 +45,8 @@ export function DynamicFormBuilder({
   const [singleValues, setSingleValues] = useState<SingleValues>({});
   const [groupValues, setGroupValues] = useState<GroupValues>({});
   const [initialized, setInitialized] = useState(false);
+  const [modalGroupCode, setModalGroupCode] = useState<string | null>(null);
+  const [modalRecordIdx, setModalRecordIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (campos && !initialized) {
@@ -100,11 +102,20 @@ export function DynamicFormBuilder({
       return { ...prev, [groupCode]: arr };
     });
 
-  const addGroupRecord = (groupCode: string) =>
-    setGroupValues((prev) => ({
-      ...prev,
-      [groupCode]: [...(prev[groupCode] ?? []), { id: null, valores: {} }],
-    }));
+  const openNewRecord = (groupCode: string) => {
+    setModalGroupCode(groupCode);
+    setModalRecordIdx(null);
+  };
+
+  const openExistingRecord = (groupCode: string, idx: number) => {
+    setModalGroupCode(groupCode);
+    setModalRecordIdx(idx);
+  };
+
+  const closeModal = () => {
+    setModalGroupCode(null);
+    setModalRecordIdx(null);
+  };
 
   const removeGroupRecord = (groupCode: string, idx: number) =>
     setGroupValues((prev) => {
@@ -112,6 +123,31 @@ export function DynamicFormBuilder({
       arr.splice(idx, 1);
       return { ...prev, [groupCode]: arr };
     });
+
+  const persistGroupRecord = (
+    groupCode: string,
+    idx: number | null,
+    valores: Record<string, string | null>,
+  ) => {
+    const current = groupValues[groupCode] ?? [];
+    let nextArr: MultiGroupRegistro[];
+    if (idx === null) {
+      nextArr = [...current, { id: null, valores }];
+    } else {
+      nextArr = current.map((r, i) => (i === idx ? { ...r, valores } : r));
+    }
+    // Optimistic state update
+    setGroupValues((prev) => ({ ...prev, [groupCode]: nextArr }));
+    // Persist this group only via save_etapa_dados
+    const payload: Record<string, unknown> = {
+      [groupCode]: nextArr.map((r) => ({ id: r.id ?? null, valores: r.valores ?? {} })),
+    };
+    saveMutation.mutate(payload, {
+      onSuccess: () => {
+        closeModal();
+      },
+    });
+  };
 
   const handleSave = () => {
     if (!campos) return;
