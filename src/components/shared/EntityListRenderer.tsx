@@ -20,6 +20,8 @@ interface Props {
   onAdd: () => void;
   onRemove: (idx: number) => void;
   onOpenRecord?: (idx: number) => void;
+  /** Persist a single field change immediately (used by uploads). */
+  onPersistField?: (idx: number, fieldCode: string, val: string) => void;
   entityId?: number | null;
 }
 
@@ -30,6 +32,7 @@ export function EntityListRenderer({
   onAdd,
   onRemove,
   onOpenRecord,
+  onPersistField,
   entityId,
 }: Props) {
   const config: ListaConfig = grupo.lista_config ?? {};
@@ -88,6 +91,7 @@ export function EntityListRenderer({
               onUpdateField={onUpdateField}
               onRemove={onRemove}
               onOpenRecord={onOpenRecord}
+              onPersistField={onPersistField}
             />
           ))}
         </div>
@@ -155,6 +159,7 @@ function CardCollectionItem({
   onUpdateField,
   onRemove,
   onOpenRecord,
+  onPersistField,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -167,6 +172,7 @@ function CardCollectionItem({
   onUpdateField: (idx: number, fieldCode: string, val: string) => void;
   onRemove: (idx: number) => void;
   onOpenRecord?: (idx: number) => void;
+  onPersistField?: (idx: number, fieldCode: string, val: string) => void;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
