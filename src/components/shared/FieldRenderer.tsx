@@ -340,7 +340,7 @@ function LookupSelectField({
   label: React.ReactNode;
   borderCls: string;
 }) {
-  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id);
+  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id, true, value);
   return (
     <div className="space-y-1.5">
       {label}
