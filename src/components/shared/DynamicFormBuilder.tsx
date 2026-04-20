@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { EntityListRenderer } from "./EntityListRenderer";
 import { EntityRecordModal } from "./EntityRecordModal";
+import { useFileUpload } from "@/hooks/useFileUpload";
+import type { FileUploadRenderConfig } from "./FileUploadField";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
