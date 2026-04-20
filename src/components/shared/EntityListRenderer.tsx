@@ -19,6 +19,7 @@ interface Props {
   onUpdateField: (idx: number, fieldCode: string, val: string) => void;
   onAdd: () => void;
   onRemove: (idx: number) => void;
+  onOpenRecord?: (idx: number) => void;
   entityId?: number | null;
 }
 
@@ -28,6 +29,7 @@ export function EntityListRenderer({
   onUpdateField,
   onAdd,
   onRemove,
+  onOpenRecord,
   entityId,
 }: Props) {
   const config: ListaConfig = grupo.lista_config ?? {};
