@@ -257,8 +257,9 @@ export function DynamicFormBuilder({
             grupo={grupo}
             registros={groupValues[grupo.code] ?? []}
             onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
-            onAdd={() => addGroupRecord(grupo.code)}
+            onAdd={() => openNewRecord(grupo.code)}
             onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
+            onOpenRecord={(idx) => openExistingRecord(grupo.code, idx)}
             entityId={entityId}
           />
         ))}
@@ -269,6 +270,30 @@ export function DynamicFormBuilder({
           {saveMutation.isPending ? "Salvando..." : "Salvar"}
         </Button>
       </div>
+
+      {modalGroupCode && (() => {
+        const grupo = multiGroups.find((g) => g.code === modalGroupCode);
+        if (!grupo) return null;
+        const registro =
+          modalRecordIdx !== null
+            ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
+            : null;
+        return (
+          <EntityRecordModal
+            open
+            onOpenChange={(o) => {
+              if (!o) closeModal();
+            }}
+            grupo={grupo}
+            registro={registro}
+            entityId={entityId}
+            isSaving={saveMutation.isPending}
+            onSubmit={(valores) =>
+              persistGroupRecord(modalGroupCode, modalRecordIdx, valores)
+            }
+          />
+        );
+      })()}
     </div>
   );
 }
