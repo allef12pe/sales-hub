@@ -233,7 +233,12 @@ function CardCollectionItem({
             <div onClick={stop}>
               <FileUploadField
                 value={uploadValue}
-                onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
+                onChange={(v) => {
+                  onUpdateField(idx, uploadAcao.campo!, v);
+                  // Persist upload immediately so the link reaches the database
+                  // without waiting for the user to click "Salvar".
+                  if (onPersistField) onPersistField(idx, uploadAcao.campo!, v);
+                }}
                 renderConfig={
                   Object.keys(uploadCfg).length > 0
                     ? uploadCfg
