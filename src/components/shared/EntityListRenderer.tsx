@@ -20,8 +20,10 @@ interface Props {
   onAdd: () => void;
   onRemove: (idx: number) => void;
   onOpenRecord?: (idx: number) => void;
-  /** Persist a single field change immediately (used by uploads). */
-  onPersistField?: (idx: number, fieldCode: string, val: string) => void;
+  /** Pending files keyed by record index → field code (deferred upload). */
+  pendingFiles?: Record<number, Record<string, File>>;
+  /** Notify parent about a pending file change (deferred upload). */
+  onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
   entityId?: number | null;
 }
 
@@ -32,7 +34,8 @@ export function EntityListRenderer({
   onAdd,
   onRemove,
   onOpenRecord,
-  onPersistField,
+  pendingFiles,
+  onPendingFileChange,
   entityId,
 }: Props) {
   const config: ListaConfig = grupo.lista_config ?? {};
@@ -93,7 +96,12 @@ export function EntityListRenderer({
               onUpdateField={onUpdateField}
               onRemove={onRemove}
               onOpenRecord={onOpenRecord}
-              onPersistField={onPersistField}
+              pendingFile={
+                uploadAcao?.campo
+                  ? pendingFiles?.[idx]?.[uploadAcao.campo] ?? null
+                  : null
+              }
+              onPendingFileChange={onPendingFileChange}
             />
           ))}
         </div>
@@ -161,7 +169,8 @@ function CardCollectionItem({
   onUpdateField,
   onRemove,
   onOpenRecord,
-  onPersistField,
+  pendingFile,
+  onPendingFileChange,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -174,7 +183,8 @@ function CardCollectionItem({
   onUpdateField: (idx: number, fieldCode: string, val: string) => void;
   onRemove: (idx: number) => void;
   onOpenRecord?: (idx: number) => void;
-  onPersistField?: (idx: number, fieldCode: string, val: string) => void;
+  pendingFile?: File | null;
+  onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
@@ -235,12 +245,12 @@ function CardCollectionItem({
             <div onClick={stop}>
               <FileUploadField
                 value={uploadValue}
-                onChange={(v) => {
-                  onUpdateField(idx, uploadAcao.campo!, v);
-                  // Persist upload immediately so the link reaches the database
-                  // without waiting for the user to click "Salvar".
-                  if (onPersistField) onPersistField(idx, uploadAcao.campo!, v);
-                }}
+                onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
+                mode="deferred"
+                pendingFile={pendingFile ?? null}
+                onFileSelected={(file) =>
+                  onPendingFileChange?.(idx, uploadAcao.campo!, file)
+                }
                 renderConfig={
                   Object.keys(uploadCfg).length > 0
                     ? uploadCfg

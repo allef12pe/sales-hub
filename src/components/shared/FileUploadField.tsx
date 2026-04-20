@@ -1,7 +1,6 @@
-import { useRef } from "react";
-import { Upload, ExternalLink, X, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Upload, ExternalLink, X, Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useFileUpload } from "@/hooks/useFileUpload";
 
@@ -22,6 +21,16 @@ interface Props {
   borderCls?: string;
   disabled?: boolean;
   buttonLabel?: string;
+  /**
+   * "deferred" (default): keep file in memory and notify via onFileSelected.
+   * Upload only happens when the parent triggers it (typically on Save).
+   * "immediate": legacy behavior — upload to Storage on selection.
+   */
+  mode?: "immediate" | "deferred";
+  /** Called when the user picks or clears a pending file (deferred mode). */
+  onFileSelected?: (file: File | null) => void;
+  /** External pending file (controlled by parent), used for display only. */
+  pendingFile?: File | null;
 }
 
 export function FileUploadField({
@@ -33,11 +42,17 @@ export function FileUploadField({
   borderCls,
   disabled,
   buttonLabel = "Anexar arquivo",
+  mode = "deferred",
+  onFileSelected,
+  pendingFile,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { upload, isUploading } = useFileUpload();
+  const [internalPending, setInternalPending] = useState<File | null>(null);
   const bucket = renderConfig.bucket ?? "comprovantes";
   const maxMb = renderConfig.max_mb ?? 10;
+
+  const effectivePending = pendingFile !== undefined ? pendingFile : internalPending;
 
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -47,6 +62,13 @@ export function FileUploadField({
       alert(`Arquivo excede ${maxMb}MB`);
       return;
     }
+
+    if (mode === "deferred") {
+      if (pendingFile === undefined) setInternalPending(file);
+      onFileSelected?.(file);
+      return;
+    }
+
     const url = await upload(file, {
       bucket,
       pathTemplate: renderConfig.path_template,
@@ -55,6 +77,13 @@ export function FileUploadField({
     });
     if (url) onChange(url);
   };
+
+  const clearPending = () => {
+    if (pendingFile === undefined) setInternalPending(null);
+    onFileSelected?.(null);
+  };
+
+  const clearSaved = () => onChange("");
 
   return (
     <div className="space-y-1.5">
@@ -65,7 +94,28 @@ export function FileUploadField({
           borderCls,
         )}
       >
-        {value ? (
+        {effectivePending ? (
+          <>
+            <div
+              className="flex items-center gap-1 text-xs text-foreground truncate flex-1 min-w-0"
+              title={effectivePending.name}
+            >
+              <FileText className="w-3 h-3 shrink-0" />
+              <span className="truncate">{effectivePending.name}</span>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={clearPending}
+              disabled={disabled || isUploading}
+              aria-label="Remover anexo pendente"
+            >
+              <X className="w-3 h-3" />
+            </Button>
+          </>
+        ) : value ? (
           <>
             <a
               href={value}
@@ -82,7 +132,7 @@ export function FileUploadField({
               variant="ghost"
               size="icon"
               className="h-6 w-6"
-              onClick={() => onChange("")}
+              onClick={clearSaved}
               disabled={disabled || isUploading}
               aria-label="Remover"
             >
