@@ -186,8 +186,6 @@ export function DynamicFormBuilder({
     });
   };
 
-  const hasPendingFile = (groupCode: string, idx: number, fieldCode: string) =>
-    !!pendingUploads[groupCode]?.[idx]?.[fieldCode];
 
   const handleSave = async () => {
     if (!campos) return;
