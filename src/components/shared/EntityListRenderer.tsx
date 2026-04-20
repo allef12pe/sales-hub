@@ -183,7 +183,14 @@ function CardCollectionItem({
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   return (
-    <div className="border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
+    <div
+      className={cn(
+        "border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors",
+        onOpenRecord && "cursor-pointer",
+      )}
+      onClick={onOpenRecord ? handleCardClick : undefined}
+      role={onOpenRecord ? "button" : undefined}
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -208,7 +215,7 @@ function CardCollectionItem({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0" onClick={stop}>
           {badges.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
               {badges.map((b) => (
@@ -217,24 +224,29 @@ function CardCollectionItem({
             </div>
           )}
           {uploadAcao && uploadCampo && (
-            <FileUploadField
-              value={uploadValue}
-              onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
-              renderConfig={
-                Object.keys(uploadCfg).length > 0
-                  ? uploadCfg
-                  : { bucket: "comprovantes", accept: "image/*,application/pdf" }
-              }
-              context={{ entity_id: entityId ?? undefined, record_id: reg.id ?? "new" }}
-              buttonLabel={uploadAcao.label}
-            />
+            <div onClick={stop}>
+              <FileUploadField
+                value={uploadValue}
+                onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
+                renderConfig={
+                  Object.keys(uploadCfg).length > 0
+                    ? uploadCfg
+                    : { bucket: "comprovantes", accept: "image/*,application/pdf" }
+                }
+                context={{ entity_id: entityId ?? undefined, record_id: reg.id ?? "new" }}
+                buttonLabel={uploadAcao.label}
+              />
+            </div>
           )}
           {canDelete && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              onClick={() => onRemove(idx)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove(idx);
+              }}
               className="h-8 w-8 text-destructive"
               aria-label="Remover"
             >
