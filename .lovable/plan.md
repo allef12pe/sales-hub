@@ -1,49 +1,81 @@
 
 
-## Bug
+## Diagnóstico dos 3 problemas
 
-Em `public.save_etapa_dados`, no UPDATE de campos single (linhas 169–171) e implicitamente no path multi_group de UPDATE de coluna existente, o `where_clause` retornado por `_target_for_alias` contém `$1`, mas o `format()` monta `UPDATE ... SET %I = $1 WHERE <where com $1>` — gerando dois `$1` no mesmo SQL. Ambos vinculam ao primeiro `USING` (`v_value`, tipo `text`), o que faz `id = 'texto'` ou `won_id = 'texto'` quebrar com:
+### Problema 1 — Anexar comprovante sobe arquivo, mas não salva o link
 
-```
-operator does not exist: bigint = text
-```
+**Causa raiz:** Em `public.save_etapa_dados`, no path de INSERT de novos registros do `multi_group` (linhas 115-145), há um `EXCEPTION WHEN OTHERS THEN NULL` que **engole silenciosamente qualquer erro** do INSERT inteiro. Se o registro tem outras colunas vazias/inválidas (ex.: `parcelas` em branco para coluna `smallint`, ou um boolean com string inesperada), o INSERT falha e o `link_pagamento` se perde junto.
 
-## Correção (1 migration)
+Além disso, o INSERT usa `quote_literal(v_field_value)` direto, sem cast por `data_type` (diferente do UPDATE path que já tem isso). Então `'5000'` vira texto literal e bate em `numeric` por coerção implícita, mas `''` (string vazia) num campo numeric quebra.
 
-Reescrever `public.save_etapa_dados` trocando o placeholder do `where_clause` para `$2` antes de injetar no `format`. Aplico em dois pontos:
+**Correção:**
+1. Aplicar a mesma lógica de cast por `information_schema.columns.data_type` que já existe no UPDATE path, dentro do INSERT path.
+2. Trocar `EXCEPTION WHEN OTHERS NULL` por `EXCEPTION WHEN OTHERS THEN RAISE NOTICE` + re-raise pra erro aparecer no toast.
+3. Tratar `''` → `NULL` antes de quotar.
 
-1. **Single field** (linha ~170): 
-   ```sql
-   v_where_fixed := replace(v_target.where_clause, '$1', '$2');
-   EXECUTE format('UPDATE %s SET %I = $1 WHERE %s', v_target.target_table, v_db_col, v_where_fixed)
-     USING v_value, v_target.target_id;
-   ```
+### Problema 2 — Modo "label + valor + lápis" para campos editáveis
 
-2. **Multi_group existing-ids fetch** (linhas 67–68): aqui só tem `$1` no where, então mantém — mas garanto que `USING v_t_id` (bigint) bate com o `$1`. Já está correto.
+**Hoje:** `FieldRenderer` só conhece dois modos: editável (input) e readonly (somente texto, sem botão de editar). Falta um terceiro: **"display com lápis"** = mostra valor formatado, ícone de lápis abre o input inline.
 
-3. **Multi_group UPDATE de registro existente** (linhas 89–90): já usa `WHERE id = $2` literal, sem conflito. Mantém.
+**Como ativar via metadados (após implementação):**
+- Novo valor em `entidade_atributo.render_config`: `{"display_mode": "inline_edit"}` 
+- Quando setado, `FieldRenderer` renderiza modo "label + valor + botão lápis"; ao clicar lápis vira input + botões "Salvar/Cancelar" inline.
+- Sem `display_mode` (ou `"form"`) → comportamento atual (input direto).
 
-Adicionalmente, casto `v_field_value` para `text` explicitamente no `USING` para defender contra colunas tipadas (ex.: numeric, boolean) — Postgres aceita conversão implícita de literal text via `format` com `quote_literal`, mas o caminho `USING $1` sem cast é arriscado. Solução: detectar tipo da coluna em `information_schema.columns` e fazer cast no SET, ex.: `SET %I = $1::%s`. Implementação enxuta:
-
+**Como você usa depois:**
 ```sql
-SELECT data_type INTO v_col_type
-FROM information_schema.columns
-WHERE table_schema='analytics' AND table_name=split_part(v_t_table,'.',2) AND column_name=v_db_col;
-
-EXECUTE format('UPDATE %s SET %I = NULLIF($1,'''')::%s WHERE id = $2',
-  v_t_table, v_db_col, v_col_type) USING v_field_value, v_rec_id;
+UPDATE analytics.entidade_atributo
+   SET render_config = render_config || '{"display_mode":"inline_edit"}'::jsonb
+ WHERE entidade_tipo = 'won' AND code IN ('valor','data_won','closer_id');
 ```
+Para reverter para input direto, basta remover a chave (ou `'{"display_mode":"form"}'`).
 
-Aplico o mesmo cast no path single field.
+### Problema 3 — Badge à esquerda do "Anexar comprovante" + "Parcelas: 1" no resumo
+
+**Hoje:** No `EntityListRenderer` modo `card_collection`:
+- Badges são renderizados **abaixo** do resumo (linha 197-203). Você quer **à esquerda** do botão de upload.
+- Campos do resumo aparecem como `cartao · R$ 5.000,00 · 1` (sem rótulo "Parcelas:"). Você quer `Parcelas: 1`.
+
+**Mudanças no motor (sem hardcode):**
+1. Mover renderização de `badges` para a coluna direita (junto do botão upload), mantendo `campos_resumo` na esquerda.
+2. Estender `lista_config.campos_resumo` para suportar 2 formatos:
+   - `"parcelas"` (string atual) → mostra só o valor
+   - `{"campo":"parcelas","prefix":"Parcelas: "}` ou `{"campo":"parcelas","label":"Parcelas"}` → mostra `Parcelas: 1`
+3. Tipo `ListaConfigCampoResumo` no TS aceita `string | { campo, prefix?, suffix?, label? }`.
+
+**Como você usa depois:**
+```sql
+UPDATE analytics.entidade_lista_config
+   SET campos_resumo = '[
+     "forma_pagamento",
+     "valor_pagamento",
+     {"campo":"parcelas","prefix":"Parcelas: "}
+   ]'::jsonb
+ WHERE entidade_origem = 'pagamento';
+```
+Os badges (Pago/Sinal/Validado) automaticamente aparecerão à esquerda do botão "Anexar comprovante" — sem nenhuma mudança SQL necessária além disso.
+
+---
 
 ## Arquivos alterados
 
-| Arquivo | Ação |
+| Arquivo | Mudança |
 |---|---|
-| `supabase/migrations/<novo>.sql` | Reescrever `public.save_etapa_dados` corrigindo placeholders e adicionando cast por `data_type` da coluna |
+| `supabase/migrations/<novo>.sql` | Reescrever `save_etapa_dados`: cast por `data_type` no INSERT path; tratar `''` → NULL; trocar `WHEN OTHERS NULL` por re-raise com `RAISE EXCEPTION`. Bonus: `UPDATE analytics.entidade_lista_config` setando `campos_resumo` com `{"campo":"parcelas","prefix":"Parcelas: "}` como exemplo já aplicado. |
+| `src/hooks/useStatusFormulario.ts` | Tipo `ListaConfigCampoResumo = string \| { campo: string; prefix?: string; suffix?: string; label?: string }`; ajustar `ListaConfig.campos_resumo`. |
+| `src/components/shared/EntityListRenderer.tsx` | (a) Mover badges pra coluna direita ao lado do upload. (b) `formatResumo` aceita o novo formato objeto e prepende `prefix`/`label`. |
+| `src/components/shared/FieldRenderer.tsx` | Novo modo `inline_edit` lido de `render_config.display_mode`: renderiza display + botão lápis; ao clicar abre input inline com Salvar/Cancelar. |
 
-## Por que resolve
+## Como vai ficar (visual do card de pagamento)
 
-- Elimina o duplo `$1` que fazia `where_clause` receber valor `text` em vez do `bigint` do `target_id`.
-- Cast dinâmico via `data_type` evita o mesmo erro caso a coluna alvo seja `numeric`/`bigint`/`boolean` e o valor venha como string do JSON.
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│  cartao · R$ 5.000,00 · Parcelas: 1     [Pago] [Sinal] 📎 Anexar  🗑 │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+## Por que dessa vez resolve o upload
+
+- Hoje, o INSERT silencioso engole erros de tipo. Com cast dinâmico + erro propagado, ou (a) salva certo, ou (b) você vê o erro real no toast e ajusta.
+- Para registros já existentes (id != null), o UPDATE path **já está correto** — o link vai pro banco. O bug é só no caminho INSERT (registro novo + anexar antes de salvar outros campos obrigatórios).
 
