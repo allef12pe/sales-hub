@@ -309,8 +309,16 @@ function toDatetimeLocal(v: string): string {
   return m ? `${m[1]}T${m[2]}` : v;
 }
 
-function formatDisplay(control: string, value: string, campo: EtapaDadosCampo | FormularioCampo): string {
+function formatDisplay(
+  control: string,
+  value: string,
+  campo: EtapaDadosCampo | FormularioCampo,
+  lookupLabel?: string | null,
+): string {
   if (!value) return "—";
+  if (control === "select_lookup") {
+    return lookupLabel ?? value;
+  }
   if (control === "select_static") {
     const op = ((campo as EtapaDadosCampo).opcoes ?? []).find((o) => o.valor === value);
     return op?.label ?? value;
