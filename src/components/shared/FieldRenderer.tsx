@@ -271,7 +271,7 @@ function ReadOnlyValue({
 }
 
 function LookupReadOnlyValue({ campo, value }: { campo: EtapaDadosCampo; value: string }) {
-  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id);
+  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id, true, value);
   if (isLoading) return <span className="text-muted-foreground italic text-xs">…</span>;
   const label = (opts ?? []).find((o) => o.valor === value)?.label;
   return <span className="truncate">{label ?? value}</span>;
@@ -340,7 +340,7 @@ function LookupSelectField({
   label: React.ReactNode;
   borderCls: string;
 }) {
-  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id);
+  const { data: opts, isLoading } = useLookupOptions(campo.entidade_atributo_id, true, value);
   return (
     <div className="space-y-1.5">
       {label}
@@ -445,6 +445,7 @@ function InlineEditField({
   const { data: lookupOpts } = useLookupOptions(
     isLookup ? (campo as EtapaDadosCampo).entidade_atributo_id : null,
     isLookup,
+    isLookup ? value : null,
   );
   const lookupLabel = isLookup
     ? (lookupOpts ?? []).find((o) => o.valor === value)?.label ?? null

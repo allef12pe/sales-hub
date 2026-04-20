@@ -921,7 +921,10 @@ export type Database = {
           source: string
         }[]
       }
-      get_lookup_options: { Args: { p_atributo_id: number }; Returns: Json }
+      get_lookup_options: {
+        Args: { p_atributo_id: number; p_selected_value?: string }
+        Returns: Json
+      }
       get_n8n_credentials: {
         Args: never
         Returns: {
