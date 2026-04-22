@@ -193,6 +193,44 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const userOptions = (usuarios ?? []).map((u) => ({ value: String(u.id), label: u.nome }));
   const closerOptions = userOptions;
   const sdrOptions = userOptions;
+  const handleEditProduto = () =>
+    setEditModal({
+      label: "Produto",
+      field: "produto_id",
+      type: "select",
+      value: String(won.produto_id ?? ""),
+      options: produtoOptions,
+    });
+  const handleEditCloser = () =>
+    setEditModal({
+      label: "Closer",
+      field: "closer_id",
+      type: "select",
+      value: String(won.closer_id ?? ""),
+      options: closerOptions,
+    });
+  const handleEditSdr = () =>
+    setEditModal({
+      label: "Assistência (SDR)",
+      field: "sdr_id",
+      type: "select",
+      value: String(won.sdr_id ?? ""),
+      options: sdrOptions,
+    });
+  const handleEditDataWon = () =>
+    setEditModal({
+      label: "Data da venda",
+      field: "data_won",
+      type: "date",
+      value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
+    });
+  const handleEditFechouNaChamada = () =>
+    setEditModal({
+      label: "Fechou na chamada",
+      field: "fechou_na_chamada",
+      type: "boolean",
+      value: String(won.fechou_na_chamada),
+    });
 
   const tryChangeStatus = async (statusId: number, statusLabel: string) => {
     const campos = await getRequiredStatusFields("won", wonId, statusId);
@@ -264,43 +302,19 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <InfoField
             label="Produto"
             value={won.produto_nome}
-            onEdit={canEditVendas ? () =>
-              setEditModal({
-                label: "Produto",
-                field: "produto_id",
-                type: "select",
-                value: String(won.produto_id ?? ""),
-                options: produtoOptions,
-              })
-            } : undefined}
+            onEdit={canEditVendas ? handleEditProduto : undefined}
           />
 
           <InfoField
             label="Closer"
             value={won.closer_nome}
-            onEdit={canEditVendas ? () =>
-              setEditModal({
-                label: "Closer",
-                field: "closer_id",
-                type: "select",
-                value: String(won.closer_id ?? ""),
-                options: closerOptions,
-              })
-            } : undefined}
+            onEdit={canEditVendas ? handleEditCloser : undefined}
           />
 
           <InfoField
             label="Assistência"
             value={won.sdr_nome}
-            onEdit={canEditVendas ? () =>
-              setEditModal({
-                label: "Assistência (SDR)",
-                field: "sdr_id",
-                type: "select",
-                value: String(won.sdr_id ?? ""),
-                options: sdrOptions,
-              })
-            } : undefined}
+            onEdit={canEditVendas ? handleEditSdr : undefined}
           />
 
           <div className="group">
@@ -318,14 +332,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <InfoField
             label="Data da venda"
             value={won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
-            onEdit={canEditVendas ? () =>
-              setEditModal({
-                label: "Data da venda",
-                field: "data_won",
-                type: "date",
-                value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
-              })
-            } : undefined}
+            onEdit={canEditVendas ? handleEditDataWon : undefined}
           />
 
           {/* Non-editable fields — no pencil */}
@@ -409,14 +416,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 <InfoField
                   label="Fechou na chamada"
                   value={won.fechou_na_chamada ? "Sim" : "Não"}
-                  onEdit={canEditVendas ? () =>
-                    setEditModal({
-                      label: "Fechou na chamada",
-                      field: "fechou_na_chamada",
-                      type: "boolean",
-                      value: String(won.fechou_na_chamada),
-                    })
-                  ) : undefined}
+                  onEdit={canEditVendas ? handleEditFechouNaChamada : undefined}
                 />
               </div>
             </CollapsibleSection>
