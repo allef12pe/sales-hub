@@ -32,7 +32,6 @@ import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusV
 import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 import { useProximaEtapa } from "@/hooks/useProximaEtapa";
 import { usePermissoes } from "@/hooks/usePermissoes";
-import { useEtapaDados } from "@/hooks/useStatusFormulario";
 
 interface Props {
   wonId: number;
@@ -158,19 +157,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
 
   const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
   const paymentPermissionContext = useMemo(() => ({ isAdmin, hasPermission }), [hasPermission, isAdmin]);
-  const currentPaymentStatusId = won?.status_id ?? null;
-  const fallbackPaymentStatusId = proximaEtapaId ?? null;
-  const { data: currentPaymentCampos } = useEtapaDados("won", won?.id ?? null, currentPaymentStatusId);
-  const { data: fallbackPaymentCampos } = useEtapaDados("won", won?.id ?? null, fallbackPaymentStatusId);
-  const paymentStatusId = useMemo(() => {
-    const hasCurrent = (currentPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
-    if (hasCurrent && currentPaymentStatusId) return currentPaymentStatusId;
-
-    const hasFallback = (fallbackPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
-    if (hasFallback && fallbackPaymentStatusId) return fallbackPaymentStatusId;
-
-    return currentPaymentStatusId ?? fallbackPaymentStatusId ?? 1;
-  }, [currentPaymentCampos, currentPaymentStatusId, fallbackPaymentCampos, fallbackPaymentStatusId]);
 
   if (isLoading) {
     return (
@@ -411,10 +397,15 @@ export function VendaProfileView({ wonId, onBack }: Props) {
             >
               <DynamicFormBuilder
                 entidadeTipo="won"
-                statusId={paymentStatusId}
+                statusId={won.status_id}
                 entityId={won.id}
                 renderMode="card"
+                dynamicLayoutCode="won_pagamentos_geral"
+                hideGlobalSave
                 layout={{
+                  dataSourceType: "won_pagamentos",
+                  submitMode: "none",
+                  interaction: "modal_create_edit",
                   includeSingleFields: false,
                   includeMultiGroups: true,
                   groupCodes: ["pagamento"],
@@ -422,7 +413,10 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                   groups: {
                     pagamento: {
                       mode: "card_collection",
+                      interaction: "modal_create_edit",
+                      submitMode: "none",
                       style: { variant: "inline" },
+                      modal: { mode: "form", fields: "all_visible" },
                     },
                   },
                 }}
