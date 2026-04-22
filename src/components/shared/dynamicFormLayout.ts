@@ -1,4 +1,9 @@
-import type { EtapaDadosCampo, ListaConfigAcao, ListaConfigBadge, ListaConfigCampoResumo } from "@/hooks/useStatusFormulario";
+import type {
+  EtapaDadosCampo,
+  ListaConfigAcao,
+  ListaConfigBadge,
+  ListaConfigCampoResumo,
+} from "@/hooks/useStatusFormulario";
 import { ENTITY_LABELS } from "./dynamicFormBuilderUtils";
 
 export interface DynamicFormLayoutConfig {
@@ -29,6 +34,22 @@ export interface DynamicFormGroupLayoutConfig {
   card?: DynamicFormGroupCardLayoutConfig;
 }
 
+export interface ResolvedDynamicFormGroupLayout {
+  mode: "form_repeater" | "card_collection";
+  style: {
+    variant: "default" | "inline" | "compact";
+  };
+  labels: {
+    singular: string;
+    plural: string;
+  };
+  card: {
+    summary: ListaConfigCampoResumo[];
+    badges: ListaConfigBadge[];
+    actions: ListaConfigAcao[];
+  };
+}
+
 export interface DynamicFormSingleSection {
   key: string;
   type: "single";
@@ -43,7 +64,7 @@ export interface DynamicFormGroupSection {
   code: string;
   label: string;
   grupo: EtapaDadosCampo;
-  layout?: DynamicFormGroupLayoutConfig;
+  layout: ResolvedDynamicFormGroupLayout;
 }
 
 export type DynamicFormSection = DynamicFormSingleSection | DynamicFormGroupSection;
@@ -85,16 +106,12 @@ export function resolveDynamicFormLayout(
 
   const singleSections = buildSingleSections(singleCampos, entidadeTipo, config.groupByEntity);
   const sections = sortSections([...singleSections, ...multiGroups.map((grupo) => {
-    const groupLayout = config.groups?.[grupo.code];
+    const groupLayout = resolveGroupLayout(grupo, config.groups?.[grupo.code]);
     return {
       key: `group:${grupo.code}`,
       type: "group" as const,
       code: grupo.code,
-      label:
-        groupLayout?.labels?.plural ??
-        grupo.lista_config?.label_plural ??
-        ENTITY_LABELS[grupo.entidade_origem ?? grupo.code] ??
-        grupo.code,
+      label: groupLayout.labels.plural,
       grupo,
       layout: groupLayout,
     };
@@ -164,4 +181,32 @@ function getOrderIndex(section: DynamicFormSection, orderMap: Map<string, number
   }
 
   return Number.MAX_SAFE_INTEGER;
+}
+
+function resolveGroupLayout(
+  grupo: EtapaDadosCampo,
+  layout?: DynamicFormGroupLayoutConfig,
+): ResolvedDynamicFormGroupLayout {
+  const listaConfig = grupo.lista_config ?? {};
+  const singular =
+    layout?.labels?.singular ??
+    listaConfig.label_singular ??
+    ENTITY_LABELS[grupo.entidade_origem ?? grupo.code] ??
+    grupo.code;
+
+  return {
+    mode: layout?.mode ?? listaConfig.modo_render ?? "form_repeater",
+    style: {
+      variant: layout?.style?.variant ?? listaConfig.layout?.variant ?? "default",
+    },
+    labels: {
+      singular,
+      plural: layout?.labels?.plural ?? listaConfig.label_plural ?? `${singular}s`,
+    },
+    card: {
+      summary: layout?.card?.summary ?? listaConfig.campos_resumo ?? [],
+      badges: layout?.card?.badges ?? listaConfig.badges ?? [],
+      actions: layout?.card?.actions ?? listaConfig.acoes ?? [],
+    },
+  };
 }
