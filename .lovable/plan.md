@@ -1,180 +1,236 @@
 
-## Ajustes em vendas, pagamentos e permissões
+## Ajustar a arquitetura do formulário dinâmico para desacoplar montagem x regras de campo
 
-### 1) Alinhar o modal de pagamento ao mesmo motor de metadados/permissões
-Hoje o pagamento já nasce da estrutura `multi_group` do formulário dinâmico, mas o modal (`EntityRecordModal`) ainda resolve regras de forma parcial e diferente do renderer principal.
+### Objetivo arquitetural
+Separar claramente duas responsabilidades:
 
-**Vou ajustar para:**
-- fazer o modal usar exatamente a mesma base de decisão de renderização já usada no `FieldRenderer` + `resolveFieldRules`;
-- passar o contexto real de permissões do usuário para o modal de registro (`isAdmin`, `hasPermission`);
-- respeitar no modal:
-  - `permissao_ver`
-  - `permissao_editar`
-  - `visivel`
-  - `editavel`
-  - `render_config.display_mode`
-- garantir o comportamento correto:
-  - pode ver e não pode editar → read-only
-  - pode editar → edição inline ou modo de formulário conforme o metadata
-  - campo obrigatório sem permissão de ver/editar → aparece como exceção read-only com aviso de pendência
+1. **DynamicFormBuilder = composição do formulário**
+   - decide quais blocos entram na view;
+   - em que ordem aparecem;
+   - se campos single ficam agrupados por entidade;
+   - quais `multi_group` entram;
+   - quais seções/cards/modais a view quer exibir.
 
-**Problema identificado**
-No estado atual:
-- `FieldRenderer` consulta `usePermissoes`, mas
-- `EntityRecordModal` e partes da validação montam regras sem passar esse mesmo contexto;
-- além disso, o modal força `display_mode: "form"`, o que pode divergir do metadata configurado.
+2. **Motor de regras de campo = comportamento do campo**
+   - decide se o campo aparece ou não;
+   - se fica read-only ou editável;
+   - se usa inline edit, form normal, file upload, link, select etc.;
+   - se é obrigatório efetivo;
+   - se deve aparecer como exceção por pendência sem permissão.
 
-**Resultado esperado**
-O mesmo campo de pagamento terá o mesmo comportamento:
-- no card/lista,
-- na tela da venda,
-- no modal de pagamento,
-- e na validação de obrigatórios.
+A montagem do formulário não deve carregar regra de visibilidade por campo. A view escolhe a estrutura; cada campo resolve sozinho sua renderização com base em metadata + permissão.
 
-### 2) Sincronizar renderização com permissões em todos os pontos de vendas
-Vou consolidar a regra para que a renderização não dependa do componente onde o campo aparece.
+---
 
-**Arquivos centrais**
-- `src/components/shared/EntityRecordModal.tsx`
-- `src/components/shared/EntityListRenderer.tsx`
+## 1) Transformar o DynamicFormBuilder em um orquestrador de layout
+Hoje o `DynamicFormBuilder` ainda mistura:
+- seleção do que renderizar;
+- agrupamento;
+- parte da regra de exibição;
+- e comportamento específico de pagamentos em algumas views.
+
+### Ajuste
+Vou refatorar o componente para receber uma **configuração de montagem**, por exemplo:
+- quais campos single entram;
+- quais grupos `multi_group` entram;
+- se a view quer mostrar apenas pagamentos;
+- se os singles ficam agrupados por `entidade_origem` ou em uma seção única;
+- ordem das seções.
+
+### Resultado esperado
+Cada tela poderá montar seu formulário sem alterar a regra interna dos campos.
+
+Exemplo conceitual:
+```text
+VendaProfileView
+└── usa DynamicFormBuilder com layout:
+    - somente grupo: pagamento
+
+Aba "próxima etapa"
+└── usa DynamicFormBuilder com layout:
+    - singles agrupados por entidade
+    - todos os multi_group relevantes
+```
+
+---
+
+## 2) Criar uma camada separada de “layout do formulário”
+Em vez de acoplar filtros como `visibleGroupCodes` diretamente à lógica de renderização, vou introduzir uma camada explícita de layout/composição.
+
+### Essa camada deve permitir definir por view:
+- `includeSingleFields`
+- `includeMultiGroups`
+- `singleFieldCodes`
+- `groupCodes`
+- `groupByEntity`
+- `sectionOrder`
+- labels opcionais por seção
+- modo visual (`inline`, `card`, etc.) sem mudar a regra dos campos
+
+### Regra importante
+Se a view incluir um campo/grupo na estrutura, **isso não garante renderização final**. O campo ainda passa pelo motor de regras e pode:
+- aparecer editável;
+- aparecer read-only;
+- não aparecer;
+- aparecer como pendência restrita.
+
+Isso atende exatamente o que você pediu: a view define a estrutura, e o campo decide sozinho se mostra ou não.
+
+---
+
+## 3) Manter e fortalecer o motor independente de regras por campo
+A lógica central atual em `fieldRuleUtils.ts` já aponta para esse caminho. Vou consolidá-la como a única fonte de verdade para comportamento do campo.
+
+### Essa camada continuará sendo responsável por:
+- `canSee`
+- `canEdit`
+- `shouldRender`
+- `required`
+- `missing`
+- `showRestrictedMissing`
+- helper text de restrição
+
+### E passará a ser usada de forma idêntica em:
+- `FieldRenderer`
+- `EntityRecordModal`
+- `EntityListRenderer`
+- `DynamicFormBuilder` apenas como filtro final visual
+- `dynamicFormBuilderUtils`
+- `statusValidation`
+- `MissingFieldsModal`
+
+### Regra principal
+A view nunca precisará “saber” se um campo pode ou não aparecer. Ela apenas pede a montagem. O motor de campo resolve.
+
+---
+
+## 4) Corrigir a aba de pagamentos com essa nova arquitetura
+Hoje a aba “Pagamentos” em `VendaProfileView` está usando o builder inteiro e por isso renderiza mais do que deveria.
+
+### Ajuste
+Com a nova camada de layout:
+- a aba “Pagamentos” vai montar apenas o grupo `pagamento`;
+- não renderizará singles do `won`;
+- não renderizará outros `multi_group`.
+
+### Benefício
+Esse ajuste deixa de ser um hack local em `VendaProfileView` e passa a ser um uso natural da arquitetura:
+- a view define “quero só pagamentos”;
+- o builder monta só isso;
+- os campos internos continuam obedecendo metadata e permissões sem mudanças adicionais.
+
+---
+
+## 5) Sincronizar card e modal pelo mesmo motor de campo
+O problema do “Anexar” aparecer no card mas não no modal mostra que hoje há divergência entre:
+- composição/lista de registros;
+- renderização do campo dentro do modal;
+- ações rápidas do card.
+
+### Ajuste
+Vou separar também uma camada de regras de registro `multi_group`, para que card e modal usem a mesma decisão.
+
+### Essa camada deve responder:
+- o registro pode ser aberto?
+- abre em edição ou somente leitura?
+- o campo de upload pode aparecer no card?
+- o mesmo campo aparecerá no modal?
+- `lock_edit` bloqueia tudo ou só parte?
+- permissões e metadata permitem anexar?
+
+### Resultado esperado
+Se o modal não pode editar o comprovante, o card também não mostra ação de anexar.
+Se o metadata permitir anexar, os dois mostram.
+
+---
+
+## 6) Fazer o modal respeitar o metadata do campo, sem redefinir comportamento
+Hoje o `EntityRecordModal` ainda recalcula e força partes do comportamento.
+
+### Ajuste
+Vou deixar o modal apenas como container de registro:
+- carrega valores;
+- organiza o grid;
+- delega renderização ao `FieldRenderer`;
+- usa o mesmo `permissionContext`;
+- não “reescreve” regra de editabilidade além do necessário para modo leitura global.
+
+### Resultado esperado
+O mesmo campo terá o mesmo comportamento:
+- na lista/card;
+- no modal;
+- no formulário principal;
+- na validação de pendências.
+
+---
+
+## 7) Aplicar o mesmo desacoplamento na validação
+A validação também precisa seguir essa arquitetura.
+
+### Ajuste
+`validateEtapaPayload` e `getMissingRequiredFields` vão continuar separados da montagem do formulário e depender apenas de:
+- metadata do campo;
+- valor atual;
+- contexto de permissão;
+- contexto do registro (novo/existente, pending file, hide_on_create etc.).
+
+### Benefício
+Mesmo que uma view monte o formulário de forma diferente, a regra de obrigatório continua consistente.
+
+---
+
+## 8) Estrutura técnica proposta
+### Componentes / camadas
+- `DynamicFormBuilder`
+  - recebe dados + layout config
+  - monta seções e grupos
+  - não decide regra de campo
+
+- `fieldRuleUtils`
+  - fonte única de visibilidade, edição, obrigatoriedade e exceções
+
+- nova camada de layout/composição
+  - filtra e ordena campos/grupos para cada view
+
+- nova camada de regras de registro `multi_group`
+  - sincroniza card, modal e ações rápidas
+
+- `FieldRenderer`
+  - renderiza o campo conforme metadata + rules resolvidas
+
+### Consequência prática
+A customização de uma view será declarativa:
+```text
+esta view quer:
+- só pagamentos
+- ou só singles do won
+- ou grupos A e B
+- ou agrupamento por entidade
+```
+
+E não exigirá mexer nas regras internas de visibilidade dos campos.
+
+---
+
+## 9) Arquivos principais a ajustar
 - `src/components/shared/DynamicFormBuilder.tsx`
-- `src/components/shared/FieldRenderer.tsx`
 - `src/components/shared/fieldRuleUtils.ts`
+- `src/components/shared/EntityListRenderer.tsx`
+- `src/components/shared/EntityRecordModal.tsx`
+- `src/components/shared/FieldRenderer.tsx`
+- `src/components/shared/dynamicFormBuilderUtils.ts`
+- `src/components/vendas/VendaProfileView.tsx`
 - `src/lib/statusValidation.ts`
 
-**Ajustes**
-- eliminar diferenças entre modal, lista e builder principal;
-- usar a mesma resolução para:
-  - renderizar ou não renderizar;
-  - read-only;
-  - inline edit;
-  - destaque de faltante;
-  - exceção para obrigatório sem permissão;
-- revisar a validação para `multi_group` de pagamento, para que “faltante” siga a mesma lógica da UI.
+Se necessário, também vou extrair utilitários novos para evitar que `DynamicFormBuilder` volte a concentrar responsabilidade demais.
 
-### 3) Trocar a seção manual de pagamentos da venda por renderização baseada no form builder
-Hoje `VendaProfileView` tem uma listagem manual dos pagamentos, com badges/links/botão de excluir fora do motor de metadata.
+---
 
-**Vou substituir ou encapsular essa parte para que pagamentos sejam exibidos pelo fluxo metadata-driven**, aproveitando:
-- `EntityListRenderer`
-- `EntityRecordModal`
-- metadados do grupo `pagamento`
-- ações e campos definidos em `lista_config` / `render_config`
-
-**Objetivo**
-Evitar o cenário atual em que:
-- na tela principal o usuário consegue anexar comprovante de um jeito,
-- mas no modal o campo fica read-only por outra regra.
-
-**Resultado**
-Pagamento passa a ter uma única fonte de verdade de renderização.
-
-### 4) Criar permissões operacionais de vendas e pagamentos
-Vou adicionar suporte completo às novas permissões pedidas:
-
-**Vendas**
-- `venda.criar`
-- `venda.editar`
-- `venda.deletar`
-
-**Pagamentos**
-- `pagamento.validar`
-- `pagamento.deletar`
-
-**Significado**
-- `venda.criar`: criar nova venda
-- `venda.editar`: editar dados editáveis da venda
-- `venda.deletar`: cancelar/excluir venda
-- `pagamento.validar`: marcar `pago`, `validado` e preencher `validado_motivo`
-- `pagamento.deletar`: excluir/cancelar pagamento
-- edição de pagamento existente continua proibida como regra de negócio, exceto campos de validação se essa for a ação autorizada
-
-### 5) Expor essas permissões na tela de configurações
-Hoje existem páginas separadas para Leads, Reuniões e Administração, mas não para Vendas.
-
-**Vou adicionar uma nova subview de permissões de vendas**
-com itens para editar:
-- criar venda
-- editar venda
-- deletar venda
-- validar pagamento
-- deletar pagamento
-
-**Arquivos envolvidos**
-- `src/App.tsx`
-- `src/components/AppSidebar.tsx`
-- `src/pages/ConfiguracoesPermissoes.tsx`
-- novo `src/pages/ConfiguracoesPermissoesVendas.tsx`
-- componentes já existentes:
-  - `PermissaoSection`
-  - `PermissaoEditorView`
-
-### 6) Aplicar as permissões na UI de vendas
-Depois de criar os códigos de permissão, vou conectá-los ao frontend.
-
-**Na prática**
-- botão/fluxo de nova venda condicionado por `venda.criar`
-- ações de edição da venda condicionadas por `venda.editar`
-- cancelar venda condicionado por `venda.deletar`
-- exclusão de pagamento condicionada por `pagamento.deletar`
-- ações de validação de pagamento condicionadas por `pagamento.validar`
-
-**Também vou expandir o hook `usePermissoes()`**
-com atalhos como:
-- `canCreateVendas`
-- `canEditVendas`
-- `canDeleteVendas`
-- `canValidatePagamentos`
-- `canDeletePagamentos`
-
-### 7) Garantir bloqueio também no backend
-Como essas ações são operacionais e sensíveis, não basta esconder botão no frontend.
-
-**Será necessário ajustar RPCs/funções do banco** para validar permissões nas operações:
-- criação de venda
-- atualização de campos de venda
-- cancelamento de venda
-- exclusão de pagamento
-- validação de pagamento
-
-**Importante**
-Essa parte exige mudança no banco:
-- revisar catálogo de permissões existente
-- inserir novos códigos em `analytics.permissoes` se necessário
-- reforçar verificação dentro das RPCs relevantes
-
-Como estou em modo somente leitura, isso entra no plano de implementação após aprovação.
-
-### 8) Remover a edição inline do valor da venda na view
-Mesmo com a soma dos pagamentos já sendo a fonte de verdade, vou revisar a `VendaProfileView` para garantir que:
-- o valor total nunca abra modal de edição;
-- não exista lápis, ação de editar ou fallback de edição para esse campo;
-- qualquer campo/metadata residual relacionado a valor dentro da view seja removido.
-
-### 9) Testes e validação
-Vou validar estes cenários:
-- usuário com permissão de editar comprovante vê o campo editável no modal e na tela;
-- usuário com apenas visualização vê read-only nos dois lugares;
-- usuário sem permissão vê a exceção correta quando o campo é obrigatório e está faltando;
-- usuário sem `pagamento.deletar` não consegue excluir;
-- usuário sem `pagamento.validar` não consegue marcar pago/validado nem preencher motivo;
-- usuário sem `venda.editar` não vê ações de edição da venda;
-- valor da venda não é editável na view;
-- renderização de pagamento fica consistente entre lista, modal e salvamento.
-
-## Detalhes técnicos
-- O desalinhamento principal hoje está em `EntityRecordModal`, que calcula regras sem o mesmo `permissionContext` usado pelo `FieldRenderer`.
-- A seção “Pagamentos” em `VendaProfileView` está manual e paralela ao sistema metadata-driven, o que cria incoerência com o modal.
-- A rota de permissões hoje só cobre Leads, Reuniões e Administração; Vendas precisa entrar nesse mesmo padrão.
-- As permissões novas precisam existir em toda a cadeia:
-  - catálogo/configuração
-  - editor de permissões
-  - hook frontend
-  - bloqueio visual
-  - bloqueio no backend
-
-## Resultado esperado
-- O modal de pagamento passa a refletir fielmente o metadata e as permissões do usuário.
-- A tela da venda e o modal deixam de divergir.
-- Vendas e pagamentos ganham permissões granulares editáveis em Configurações.
-- O valor da venda fica somente derivado dos pagamentos, sem edição inline na view.
+## 10) Resultado esperado
+- O `DynamicFormBuilder` fica responsável só pela montagem do formulário.
+- As regras de cada campo permanecem independentes e centralizadas.
+- Cada view pode definir sua própria estrutura de formulário sem alterar o motor do campo.
+- Se o usuário não tiver permissão para ver um campo incluído naquela estrutura, o próprio campo não renderiza.
+- A aba “Pagamentos” renderiza somente pagamentos.
+- Card e modal de pagamento passam a refletir exatamente a mesma regra de metadata/permissão.
+- A arquitetura fica extensível para futuras views sem acoplamento entre layout e regra de campo.
