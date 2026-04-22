@@ -1,116 +1,134 @@
 
-## Corrigir o falso erro de `closer_id` sem afrouxar a persistência do comprovante
+## Ajustes no módulo de vendas e no formulário dinâmico
 
-### Diagnóstico
-O erro atual:
-```text
-Erro ao salvar: Nenhum registro foi atualizado para campo closer_id
-```
+### 1) Remover `valor` da venda e passar a usar soma dos pagamentos
+**Objetivo:** `analytics.wons_novo.valor` deixa de ser fonte de verdade; o total da venda passa a ser derivado da soma dos registros de `analytics.wons_pagamento`.
 
-aponta para uma validação nova da RPC `public.save_etapa_dados` que ficou rígida demais para campos top-level de `won`.
+**Banco / RPCs**
+- Revisar a RPC de criação de venda (`insert_won_novo` encontrada nas migrations) para:
+  - parar de exigir `p_valor` como input obrigatório;
+  - criar o won sem depender da coluna `valor`;
+  - calcular o total a partir de `p_pagamentos` quando necessário para regras internas.
+- Revisar as RPCs/consultas que ainda leem `wons_novo.valor`, especialmente:
+  - `get_won_detail`
+  - listagens/kanban de vendas
+  - métricas/relatórios que usem `wons.valor` ou `wons_novo.valor`
+- Ajustar metadados em `analytics.entidade_atributo`, `status_formulario_campo` e demais referências para que o campo `valor` de `won` não apareça mais como atributo configurável, obrigatório, visível ou editável.
+- Se a coluna física `analytics.wons_novo.valor` realmente tiver sido removida do schema, alinhar todas as RPCs ao novo schema. Se ainda existir mas ficou obsoleta, parar de usá-la nas queries e gravações.
 
-Hoje a função:
-- percorre todos os campos do payload;
-- faz `UPDATE` dinâmico por campo;
-- e adiciona erro sempre que `ROW_COUNT = 0`.
+**Frontend**
+- Remover o campo “Valor total” de `src/components/vendas/CriarVendaModal.tsx`.
+- Remover o estado `valorTotal`, validações ligadas a ele e o envio de `p_valor`.
+- Exibir o valor da venda na UI sempre como:
+  - soma dos pagamentos carregados por `useWonPagamentos`, ou
+  - valor agregado retornado pela RPC já recalculado.
+- Ajustar `VendaProfileView.tsx` para:
+  - não permitir mais edição manual de `valor`;
+  - trocar o card/header de “Valor” por “Total recebido”/“Valor da venda” derivado da soma dos pagamentos;
+  - manter cashback e demais badges sem depender do campo antigo.
+- Revisar `useWonDetail.ts` e consumidores para não assumir `won.valor` como campo editável.
 
-O problema é que isso mistura dois cenários diferentes:
-1. falha real de persistência;
-2. campo que veio no payload, mas não deveria gerar erro fatal ao não atualizar linha naquele passo.
+### 2) Unificar a base de regras entre UI e salvamento do formulário dinâmico
+**Problema atual identificado:** a UI usa `visivel`, `editavel`, `permissao_ver`, `permissao_editar`, mas a validação de obrigatórios (`validateEtapaPayload`, `getMissingRequiredFields`, `EntityRecordModal`) ainda usa regras parciais e pode divergir do backend.
 
-Pelo código atual, o erro está vindo deste trecho:
-```sql
-IF v_rows_affected = 0 THEN
-  v_errors := v_errors || format('Nenhum registro foi atualizado para campo %s', v_key);
-END IF;
-```
+**Ajuste proposto**
+- Criar uma camada compartilhada de resolução de estado do campo, reaproveitada em:
+  - `FieldRenderer.tsx`
+  - `DynamicFormBuilder.tsx`
+  - `EntityListRenderer.tsx`
+  - `EntityRecordModal.tsx`
+  - `dynamicFormBuilderUtils.ts`
+  - `statusValidation.ts`
+- Essa camada deve responder, por campo:
+  - pode ver?
+  - pode editar?
+  - é obrigatório efetivo?
+  - está faltando?
+  - precisa aparecer como exceção por ser obrigatório pendente?
+- Regra central:
+  - a UI deve refletir exatamente a mesma base conceitual da validação/salvamento;
+  - se não pode editar, o campo aparece como read-only;
+  - se tentar salvar por fora, o backend continua sendo a camada final de bloqueio.
 
-Isso está em `supabase/migrations/20260422131827_f184ee2f-eb7c-457f-b9ac-8c6f2673c984.sql`.
+### 3) Exceção para campos obrigatórios sem permissão
+**Nova regra pedida**
+- Se um campo é obrigatório, mas o usuário não tem permissão de ver e nem de editar, ele deve mesmo assim aparecer no formulário como exceção.
+- Esse campo deve ser exibido:
+  - com a label original;
+  - em modo somente leitura;
+  - com indicação clara de que falta preenchimento;
+  - com mensagem de que o usuário não tem permissão para editar.
 
-### Causa mais provável
-Para campos como `closer_id`, `sdr_id`, `produto_id`, `data_won` e `valor`, a RPC está tratando `ROW_COUNT = 0` como erro absoluto, mas esse critério não é confiável para este fluxo.
+**Implementação**
+- Ajustar o renderer para não retornar `null` automaticamente quando `!canSee`, desde que:
+  - o campo seja obrigatório;
+  - esteja faltando;
+  - e seja relevante para a etapa/status atual.
+- Exibir um estado especial visual, por exemplo:
+  - label em vermelho;
+  - container com borda destrutiva suave;
+  - valor “Pendente — sem permissão para editar”.
+- Aplicar isso também no modal de campos pendentes (`MissingFieldsModal`) e nas validações de troca de status.
 
-O que precisa continuar estrito é:
-- se `link_comprovante` veio preenchido, ele precisa obrigatoriamente ser persistido;
-- se isso não acontecer, a RPC deve falhar.
+### 4) Dar mais destaque visual aos campos faltantes
+**Objetivo:** pendências obrigatórias devem saltar mais aos olhos durante edição inline e em formulários normais.
 
-O que não deve continuar estrito do jeito atual é:
-- transformar qualquer `ROW_COUNT = 0` de campos top-level em erro fatal genérico.
+**Direção visual**
+- Manter o tema dark minimalista já usado no projeto.
+- Destacar campos faltantes com uma combinação consistente:
+  - label em vermelho/destructive;
+  - asterisco mais evidente;
+  - borda destrutiva;
+  - fundo muito sutil em destructive/5 ou destructive/10;
+  - texto auxiliar curto quando necessário.
+- No modo `inline_edit`, além do lápis amarelo:
+  - quando faltante, mostrar o valor-placeholder em vermelho;
+  - trocar o ícone/estado visual para prioridade alta;
+  - manter consistência com `computeFieldState`.
 
-Em outras palavras:
-- a proteção do comprovante está correta na intenção;
-- a regra de erro foi expandida demais e passou a bloquear campos como `closer_id` sem provar que houve falha real do comprovante.
+**Arquivos principais**
+- `src/components/shared/FieldRenderer.tsx`
+- `src/components/shared/EntityListRenderer.tsx`
+- `src/components/shared/EntityRecordModal.tsx`
+- `src/components/shared/DynamicFormBuilder.tsx`
+- `src/components/shared/dynamicFormBuilderUtils.ts`
+- `src/lib/statusValidation.ts`
+- `src/components/shared/MissingFieldsModal.tsx`
 
-## O que será ajustado
+### 5) Ajustar a detecção de campos faltantes para respeitar as novas regras
+**Hoje**
+- `getMissingRequiredFields` e `validateEtapaPayload` olham basicamente para `obrigatorio` + valor vazio.
+- Isso não está totalmente sincronizado com permissão/visibilidade.
 
-### 1) Refinar a regra de erro na RPC
-Atualizar `public.save_etapa_dados` para diferenciar:
+**Passará a fazer**
+- considerar campos obrigatórios faltantes com base na mesma regra compartilhada;
+- não esconder da checagem campos obrigatórios sem permissão;
+- continuar respeitando exceções já existentes como `hide_on_create`;
+- aplicar a mesma lógica em singles e `multi_group`.
 
-#### Campos críticos de comprovante
-Continuam com validação forte:
-- se `link_comprovante` veio no payload;
-- e não houve persistência real;
-- a função deve falhar.
+### 6) Ajustes técnicos no banco que provavelmente serão necessários
+Como o pedido mexe em fonte de verdade e metadados, a implementação deve incluir migration para:
+- revisar/remover referências do atributo `valor` em `analytics.entidade_atributo` para `won`;
+- revisar/remover referências correlatas em `analytics.status_formulario_campo`;
+- ajustar RPCs que ainda inserem, atualizam ou selecionam `wons_novo.valor`;
+- garantir que relatórios/listas passem a usar agregação de `wons_pagamento.valor`.
 
-#### Campos top-level normais do `won`
-Não devem mais gerar erro genérico apenas por `ROW_COUNT = 0`.
+### 7) Validação e teste
+Após implementar:
+- testar criação de venda sem campo de valor total;
+- confirmar que o total exibido bate com a soma dos pagamentos;
+- testar troca de status com:
+  - campo obrigatório editável;
+  - campo obrigatório read-only;
+  - campo obrigatório sem permissão de ver/editar;
+- confirmar que o modal de pendências mostra esses casos corretamente;
+- rodar lint e testes existentes;
+- revisar visualmente o comportamento no preview.
 
-A regra será refinada para:
-- registrar erro fatal só quando houver evidência real de falha de persistência relevante;
-- não quebrar o save inteiro por causa da checagem genérica em `closer_id`.
-
-### 2) Preservar a checagem específica de `link_comprovante`
-Manter a lógica introduzida:
-- `v_link_comprovante_received`
-- `v_link_comprovante_persisted`
-
-Mas deixar essa validação isolada do restante.
-
-Objetivo:
-```text
-comprovante recebido e não persistido -> erro
-closer_id sem update útil -> não mascarar como erro do comprovante
-```
-
-### 3) Revisar o bloco single-field da RPC
-No trecho que salva campos simples:
-- revisar o `where_clause` resolvido por `analytics._target_for_alias(...)`;
-- garantir que o tratamento de `ROW_COUNT` não produza falso negativo para os campos do alias `w`.
-
-Isso será feito sem alterar:
-- `lock_edit`
-- regras de etapa
-- validação de obrigatórios antes do upload
-- proteção contra falso sucesso do comprovante
-
-### 4) Ajustar a mensagem de erro para ficar diagnóstica
-Se houver falha real, a mensagem precisa dizer claramente:
-- qual campo crítico falhou;
-- se o problema foi no comprovante;
-- e não usar `closer_id` como erro principal quando o foco da verificação é a persistência do pagamento.
-
-## Arquivos envolvidos
-- `supabase/migrations/...`
-  - revisar `public.save_etapa_dados`
-  - restringir a regra de erro fatal
-  - manter a validação estrita de `link_comprovante`
-- `src/hooks/useStatusFormulario.ts`
-  - apenas se necessário para melhorar a mensagem exibida ao usuário
-  - sem voltar a mostrar sucesso indevido
-
-## Resultado esperado
-```text
-usuário clica salvar
--> campos obrigatórios são validados antes do upload
--> upload do comprovante retorna URL
--> payload inclui link_comprovante
--> RPC salva campos do won sem falso erro em closer_id
--> RPC exige persistência real do link_comprovante
--> sucesso só aparece quando o comprovante estiver efetivamente salvo
-```
-
-## O que não será alterado
-- `lock_edit`
-- permissões de edição por usuário específico
-- regra de bloqueio por etapa
-- validação obrigatória antes do upload
+### Resultado esperado
+- Nova venda não pede mais “valor total”.
+- O valor da venda passa a ser sempre a soma dos pagamentos.
+- O campo `valor` deixa de existir como campo configurável/editável de `won`.
+- UI e validação usam a mesma base de regra para visibilidade, edição e obrigatoriedade.
+- Campos obrigatórios pendentes ficam mais visíveis.
+- Campos obrigatórios sem permissão aparecem como exceção, em read-only, com aviso claro.
