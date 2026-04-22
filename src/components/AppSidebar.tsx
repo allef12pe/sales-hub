@@ -308,6 +308,7 @@ function ConfiguracoesPanel({
                   >
                     <LeafItem to="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} onNavigate={onNavigate} />
                     <LeafItem to="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} onNavigate={onNavigate} />
+                    <LeafItem to="/configuracoes/permissoes/vendas" label="Vendas" currentPath={currentPath} onNavigate={onNavigate} />
                     <LeafItem to="/configuracoes/permissoes/admin" label="Administração" currentPath={currentPath} onNavigate={onNavigate} />
                   </ParentItem>
                 </ParentItem>
