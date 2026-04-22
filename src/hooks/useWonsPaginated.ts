@@ -20,7 +20,7 @@ export interface PaginatedWon {
   status_nome: string;
   produto_id: number | null;
   produto_nome: string | null;
-  valor: number | null;
+  valor: number;
   cashback: number | null;
   created_at: string;
   total_count: number;
