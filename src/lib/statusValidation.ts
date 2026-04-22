@@ -78,7 +78,9 @@ export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
   return fields
     .map((campo) => {
       const origem = campo.entidade_origem ? `${ENTITY_NAMES[campo.entidade_origem] ?? campo.entidade_origem}: ` : "";
-      return `${origem}${campo.label}`;
+      const rules = resolveFieldRules(campo, { value: campo.valor ?? "" });
+      const suffix = rules.showRestrictedMissing ? " (sem permissão para editar)" : "";
+      return `${origem}${campo.label}${suffix}`;
     })
     .join(", ");
 }
