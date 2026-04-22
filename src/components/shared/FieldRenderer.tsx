@@ -12,6 +12,7 @@ import { useLookupOptions } from "@/hooks/useLookupOptions";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
 import type { EtapaDadosCampo, FormularioCampo } from "@/hooks/useStatusFormulario";
+import { resolveFieldRules } from "./fieldRuleUtils";
 
 export type FieldState = "filled" | "missing" | "optional" | "readonly";
 
@@ -19,7 +20,9 @@ export function computeFieldState(
   value: string | null | undefined,
   required: boolean,
   editable = true,
+  forceMissingReadonly = false,
 ): FieldState {
+  if (forceMissingReadonly) return "missing";
   if (!editable) return "readonly";
   const hasValue = !!(value ?? "").toString().trim();
   if (hasValue) return "filled";
@@ -45,27 +48,26 @@ interface Props {
 export function FieldRenderer({ campo, value, onChange, state, uploadContext }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
   const obrigatorio = (campo as FormularioCampo).obrigatorio;
-  const visivel = (campo as FormularioCampo).visivel ?? true;
-  const editavelMeta = (campo as FormularioCampo).editavel ?? true;
-  const permVer = (campo as FormularioCampo).permissao_ver;
-  const permEditar = (campo as FormularioCampo).permissao_editar;
   const renderCfg = ((campo as FormularioCampo).render_config ?? {}) as Record<string, unknown>;
   const displayMode = (renderCfg.display_mode as string | undefined) ?? "form";
 
-  // Permissions
-  const canSee = !permVer || isAdmin || hasPermission(permVer);
-  const canEdit = editavelMeta && (!permEditar || isAdmin || hasPermission(permEditar));
+  const rules = resolveFieldRules(campo, {
+    value,
+    permissionContext: { isAdmin, hasPermission },
+  });
 
-  if (!visivel || !canSee) return null;
+  if (!rules.shouldRender) return null;
 
-  const computedState = state ?? computeFieldState(value, obrigatorio, canEdit);
+  const computedState =
+    state ?? computeFieldState(value, rules.required, rules.canEdit, rules.showRestrictedMissing);
   const borderCls = stateBorder(computedState);
-  const disabled = !canEdit;
+  const disabled = !rules.canEdit;
+  const labelTone = computedState === "missing" ? "text-destructive" : "text-muted-foreground";
 
   const label = (
-    <Label className="text-xs text-muted-foreground">
+    <Label className={cn("text-xs", labelTone)}>
       {campo.label}
-      {obrigatorio && canEdit && <span className="text-destructive ml-0.5">*</span>}
+      {obrigatorio && <span className="text-destructive ml-0.5">*</span>}
     </Label>
   );
 
@@ -87,8 +89,14 @@ export function FieldRenderer({ campo, value, onChange, state, uploadContext }: 
       <div className="space-y-1.5">
         {label}
         <div className={cn("flex items-center h-9 px-3 rounded-md border text-sm", borderCls)}>
-          <ReadOnlyValue control={control} value={value} campo={campo as EtapaDadosCampo} />
+          <ReadOnlyValue
+            control={control}
+            value={rules.showRestrictedMissing ? "" : value}
+            campo={campo as EtapaDadosCampo}
+            emptyLabel={rules.helperText}
+          />
         </div>
+        {rules.helperText && <p className="text-[11px] text-destructive">{rules.helperText}</p>}
       </div>
     );
   }
@@ -239,12 +247,14 @@ function ReadOnlyValue({
   control,
   value,
   campo,
+  emptyLabel,
 }: {
   control: string;
   value: string;
   campo: EtapaDadosCampo;
+  emptyLabel?: string;
 }) {
-  if (!value) return <span className="text-muted-foreground italic text-xs">—</span>;
+  if (!value) return <span className="text-muted-foreground italic text-xs">{emptyLabel ?? "—"}</span>;
   if (control === "file_upload") {
     return (
       <a
@@ -473,6 +483,7 @@ function InlineEditField({
             className={cn(
               "text-sm truncate",
               !value && "text-muted-foreground italic text-xs",
+              borderCls.includes("border-destructive") && !value && "text-destructive not-italic",
             )}
           >
             {formatDisplay(control, value, campo, lookupLabel)}
@@ -551,7 +562,7 @@ function InlineEditField({
       {label}
       <div className="flex items-center gap-1">
         <div className="flex-1 min-w-0">{input}</div>
-        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-emerald-600" onClick={save} aria-label="Salvar">
+        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-primary" onClick={save} aria-label="Salvar">
           <Check className="w-4 h-4" />
         </Button>
         <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground" onClick={cancel} aria-label="Cancelar">

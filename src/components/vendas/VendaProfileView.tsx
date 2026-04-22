@@ -19,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useWonDetail, useUpdateWonField, useUpdateWonStatus, useCancelWon } from "@/hooks/useWonDetail";
+import { useWonDetail, useUpdateWonField, useUpdateWonStatus, useCancelWon, getWonTotalPagamentos } from "@/hooks/useWonDetail";
 import { useWonPagamentos, useSoftDeletePagamento, type WonPagamento } from "@/hooks/useWonPagamentos";
 import { useWonCliente } from "@/hooks/useWonCliente";
 import { useWonLeadPerfil } from "@/hooks/useWonLeadPerfil";
@@ -177,6 +177,8 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     );
   }
 
+  const totalPagamentos = getWonTotalPagamentos(pagamentos);
+
   const sortedStatuses = [...(statuses ?? [])].sort((a, b) => a.ordem - b.ordem);
   const currentStatusIndex = sortedStatuses.findIndex((s) => s.id === won.status_id);
   const nextStatus =
@@ -242,27 +244,14 @@ export function VendaProfileView({ wonId, onBack }: Props) {
         {/* Header info grid — editable fields have yellow pencil, non-editable don't */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
           <div className="group">
-            <p className="text-[11px] text-muted-foreground uppercase">Valor</p>
+            <p className="text-[11px] text-muted-foreground uppercase">Total da venda</p>
             <div className="flex items-center gap-1.5">
-              <p className="font-semibold text-base">{won.valor != null ? currencyFmt.format(won.valor) : "—"}</p>
+              <p className="font-semibold text-base">{currencyFmt.format(totalPagamentos)}</p>
               {won.cashback != null && won.cashback > 0 && (
                 <Badge className="bg-yellow-500/15 text-yellow-500 border-yellow-500/30 text-[10px]" variant="outline">
                   {won.cashback}%
                 </Badge>
               )}
-              <button
-                onClick={() =>
-                  setEditModal({
-                    label: "Valor",
-                    field: "valor",
-                    type: "numeric",
-                    value: String(won.valor ?? ""),
-                  })
-                }
-                className="opacity-0 group-hover:opacity-100 transition-opacity text-yellow-500 hover:text-yellow-400"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
             </div>
           </div>
 

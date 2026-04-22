@@ -13,6 +13,7 @@ import { EntityListRenderer } from "./EntityListRenderer";
 import { EntityRecordModal } from "./EntityRecordModal";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import type { FileUploadRenderConfig } from "./FileUploadField";
+import { resolveFieldRules } from "./fieldRuleUtils";
 import {
   buildEtapaPayload,
   cloneGroupValues,
@@ -287,8 +288,8 @@ export function DynamicFormBuilder({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {camposGrupo.map((campo) => {
                 const v = singleValues[campo.code] ?? "";
-                const editavel = campo.editavel ?? true;
-                const state = computeFieldState(v, campo.obrigatorio, editavel);
+                const rules = resolveFieldRules(campo, { value: v });
+                const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
                 return (
                   <FieldRenderer
                     key={`${origem}-${campo.code}`}

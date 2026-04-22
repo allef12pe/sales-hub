@@ -47,11 +47,9 @@ export function VendaDetailModal({ venda, open, onClose }: Props) {
               <p className="font-medium">{venda.produto_nome ?? "—"}</p>
             </div>
             <div>
-              <p className="text-muted-foreground text-xs">Valor</p>
+              <p className="text-muted-foreground text-xs">Total da venda</p>
               <p className="font-medium">
-                {venda.valor != null
-                  ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(venda.valor)
-                  : "—"}
+                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(venda.valor)}
               </p>
             </div>
             {venda.cashback != null && venda.cashback > 0 && (

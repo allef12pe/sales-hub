@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
+import { resolveFieldRules } from "@/components/shared/fieldRuleUtils";
 
 const ENTITY_NAMES: Record<string, string> = {
   won: "Venda",
@@ -18,16 +19,16 @@ export async function getRequiredStatusFields(
 ) {
   if (!statusId) return [] as EtapaDadosCampo[];
 
-  const { data, error } = await supabase.rpc("get_etapa_dados" as any, {
+  const { data, error } = await supabase.rpc("get_etapa_dados", {
     p_entidade_tipo: entidadeTipo,
     p_entity_id: entityId,
     p_status_id: statusId,
-  });
+  } as never);
 
   if (error) throw error;
 
   // For multi_group keep if min_count>0 OR any inner field is required
-  return ((data as EtapaDadosCampo[] | null) ?? []).filter((campo) => {
+  return (((data as unknown as EtapaDadosCampo[] | null) ?? [])).filter((campo) => {
     if (campo.cardinalidade === "multi_group") {
       if ((campo.min_count ?? 0) > 0) return true;
       return (campo.campos ?? []).some((c) => c.obrigatorio);
@@ -47,12 +48,17 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
       const minCount = campo.min_count ?? 0;
-      const requiredCodes = (campo.campos ?? []).filter((c) => c.obrigatorio).map((c) => c.code);
+      const requiredFields = (campo.campos ?? []).filter((c) => c.obrigatorio);
 
       if (minCount > 0 && registros.length < minCount) return true;
       if (registros.length === 0) return minCount > 0;
       return registros.some((r) =>
-        requiredCodes.some((code) => !((r.valores?.[code] ?? "") as string).toString().trim()),
+        requiredFields.some((field) =>
+          resolveFieldRules(field, {
+            value: (r.valores?.[field.code] ?? "") as string,
+            isNewRecord: r.id == null,
+          }).missing,
+        ),
       );
     }
 
@@ -64,7 +70,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
       return rows.some((r) => !(r.valor ?? "").toString().trim());
     }
 
-    return !(campo.valor ?? "").toString().trim();
+    return resolveFieldRules(campo, { value: campo.valor ?? "" }).missing;
   });
 }
 
@@ -72,7 +78,9 @@ export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
   return fields
     .map((campo) => {
       const origem = campo.entidade_origem ? `${ENTITY_NAMES[campo.entidade_origem] ?? campo.entidade_origem}: ` : "";
-      return `${origem}${campo.label}`;
+      const rules = resolveFieldRules(campo, { value: campo.valor ?? "" });
+      const suffix = rules.showRestrictedMissing ? " (sem permissão para editar)" : "";
+      return `${origem}${campo.label}${suffix}`;
     })
     .join(", ");
 }

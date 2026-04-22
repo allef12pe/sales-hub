@@ -1,4 +1,5 @@
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
+import { resolveFieldRules } from "./fieldRuleUtils";
 
 export const ENTITY_LABELS: Record<string, string> = {
   won: "Venda",
@@ -50,12 +51,14 @@ export function validateEtapaPayload(
       registros.forEach((r, idx) => {
         const isNewRecord = r.id == null;
         requiredFields.forEach((f) => {
-          const cfg = (f.render_config ?? {}) as Record<string, unknown>;
-          if (isNewRecord && cfg.hide_on_create === true) return;
-
           const value = (r.valores?.[f.code] ?? "").toString().trim();
           const hasPendingFile = Boolean(pendingUploads[c.code]?.[idx]?.[f.code]);
-          if (!value && !hasPendingFile) {
+          const rules = resolveFieldRules(f, {
+            value,
+            pendingFile: hasPendingFile,
+            isNewRecord,
+          });
+          if (rules.missing) {
             missing.push(
               `${ENTITY_LABELS[c.entidade_origem ?? ""] ?? c.entidade_origem} ${idx + 1}: ${f.label}`,
             );
@@ -67,7 +70,8 @@ export function validateEtapaPayload(
     }
 
     const value = singleValues[c.code] ?? "";
-    if (c.obrigatorio && !value.toString().trim()) {
+    const rules = resolveFieldRules(c, { value });
+    if (rules.missing) {
       missing.push(
         `${ENTITY_LABELS[c.entidade_origem ?? entidadeTipo] ?? c.entidade_origem}: ${c.label}`,
       );

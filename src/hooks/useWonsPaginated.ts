@@ -20,7 +20,7 @@ export interface PaginatedWon {
   status_nome: string;
   produto_id: number | null;
   produto_nome: string | null;
-  valor: number | null;
+  valor: number;
   cashback: number | null;
   created_at: string;
   total_count: number;
@@ -47,7 +47,7 @@ export function useWonsPaginated({
   return useQuery({
     queryKey: ["wons-paginated", page, pageSize, search, statusId, filtersPayload, segmentoId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_wons_list" as any, {
+      const { data, error } = await supabase.rpc("get_wons_list", {
         p_usuario_id: user?.analyticsId ?? 0,
         p_status_id: statusId ?? null,
         p_limit: pageSize,
@@ -55,7 +55,7 @@ export function useWonsPaginated({
         p_search: search || null,
         p_filters: filtersPayload,
         p_segmento_id: segmentoId ?? null,
-      });
+      } as never);
       if (error) throw error;
       const rows = (data as unknown as PaginatedWon[]) ?? [];
       const total = rows.length > 0 ? rows[0].total_count : 0;

@@ -29,9 +29,9 @@ export function useWonDetail(wonId: number | null) {
   return useQuery({
     queryKey: ["won-detail", wonId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_won_detail" as any, {
+      const { data, error } = await supabase.rpc("get_won_detail", {
         p_won_id: wonId,
-      });
+      } as never);
       if (error) throw error;
       const rows = data as unknown as WonDetail[];
       if (!rows?.length) return null;
@@ -41,15 +41,24 @@ export function useWonDetail(wonId: number | null) {
   });
 }
 
+export function getWonTotalPagamentos(
+  pagamentos: Array<{ valor: number; deletado?: boolean }> | null | undefined,
+) {
+  return (pagamentos ?? []).reduce(
+    (sum, pagamento) => (pagamento.deletado ? sum : sum + (Number(pagamento.valor) || 0)),
+    0,
+  );
+}
+
 export function useUpdateWonField(wonId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ field, value }: { field: string; value: string }) => {
-      const { error } = await supabase.rpc("update_won_field" as any, {
+      const { error } = await supabase.rpc("update_won_field", {
         p_won_id: wonId,
         p_field: field,
         p_value: value,
-      });
+      } as never);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -62,10 +71,10 @@ export function useUpdateWonStatus(wonId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (statusId: number) => {
-      const { error } = await supabase.rpc("update_won_status" as any, {
+      const { error } = await supabase.rpc("update_won_status", {
         p_won_id: wonId,
         p_status_id: statusId,
-      });
+      } as never);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -80,9 +89,9 @@ export function useCancelWon(wonId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("cancel_won" as any, {
+      const { error } = await supabase.rpc("cancel_won", {
         p_won_id: wonId,
-      });
+      } as never);
       if (error) throw error;
     },
     onSuccess: () => {
