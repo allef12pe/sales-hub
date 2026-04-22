@@ -34,6 +34,7 @@ import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
 import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
 import ConfiguracoesPermissoesLeads from "./pages/ConfiguracoesPermissoesLeads";
 import ConfiguracoesPermissoesReunioes from "./pages/ConfiguracoesPermissoesReunioes";
+import ConfiguracoesPermissoesVendas from "./pages/ConfiguracoesPermissoesVendas";
 import AdminFunil from "./pages/AdminFunil";
 import AdminSegmentos from "./pages/AdminSegmentos";
 import AdminUsuarios from "./pages/AdminUsuarios";
@@ -109,6 +110,7 @@ const App = () => (
                   <Route index element={<ConfiguracoesPermissoesLeads />} />
                   <Route path="leads" element={<ConfiguracoesPermissoesLeads />} />
                   <Route path="reunioes" element={<ConfiguracoesPermissoesReunioes />} />
+                  <Route path="vendas" element={<ConfiguracoesPermissoesVendas />} />
                   <Route path="admin" element={<AdminPermissoes />} />
                 </Route>
               </Route>

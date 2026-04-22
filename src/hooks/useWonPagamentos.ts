@@ -11,6 +11,7 @@ export interface WonPagamento {
   link_gerado: string | null;
   pago: boolean;
   validado: boolean;
+  validado_motivo: string | null;
   link_comprovante: string | null;
   deletado: boolean;
   created_at: string;
@@ -34,6 +35,7 @@ export function useWonPagamentos(wonId: number | null) {
         link_gerado: item.link_gerado == null ? null : String(item.link_gerado),
         pago: Boolean(item.pago),
         validado: Boolean(item.validado),
+        validado_motivo: item.validado_motivo == null ? null : String(item.validado_motivo),
         link_comprovante: item.link_comprovante == null ? null : String(item.link_comprovante),
         deletado: Boolean(item.deletado),
         created_at: String(item.created_at ?? ""),

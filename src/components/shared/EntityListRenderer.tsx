@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
 import { resolveFieldRules } from "./fieldRuleUtils";
+import { usePermissoes } from "@/hooks/usePermissoes";
 import type {
   EtapaDadosCampo,
   FormularioCampo,
@@ -39,6 +40,7 @@ export function EntityListRenderer({
   onPendingFileChange,
   entityId,
 }: Props) {
+  const { hasPermission, isAdmin } = usePermissoes();
   const config: ListaConfig = grupo.lista_config ?? {};
   const modo = config.modo_render ?? "form_repeater";
   const labelSingular = config.label_singular ?? labelize(grupo.entidade_origem);
@@ -103,6 +105,12 @@ export function EntityListRenderer({
                   : null
               }
               onPendingFileChange={onPendingFileChange}
+              canUpload={Boolean(
+                uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
+                  isAdmin,
+                  hasPermission,
+                }),
+              )}
             />
           ))}
         </div>
@@ -133,7 +141,11 @@ export function EntityListRenderer({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(grupo.campos ?? []).map((campo) => {
                   const v = (reg.valores?.[campo.code] ?? "") as string;
-                  const rules = resolveFieldRules(campo, { value: v, isNewRecord: reg.id == null });
+                  const rules = resolveFieldRules(campo, {
+                    value: v,
+                    isNewRecord: reg.id == null,
+                    permissionContext: { isAdmin, hasPermission },
+                  });
                   const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
                   return (
                     <FieldRenderer
@@ -172,6 +184,7 @@ function CardCollectionItem({
   onOpenRecord,
   pendingFile,
   onPendingFileChange,
+  canUpload,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -186,6 +199,7 @@ function CardCollectionItem({
   onOpenRecord?: (idx: number) => void;
   pendingFile?: File | null;
   onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
+  canUpload: boolean;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
@@ -242,7 +256,7 @@ function CardCollectionItem({
               ))}
             </div>
           )}
-          {uploadAcao && uploadCampo && (
+          {uploadAcao && uploadCampo && canUpload && (
             <div onClick={stop}>
               <FileUploadField
                 value={uploadValue}
@@ -281,6 +295,23 @@ function CardCollectionItem({
       </div>
     </div>
   );
+}
+
+function uploadCampoCanEdit(
+  grupo: EtapaDadosCampo,
+  valores: Record<string, string | null>,
+  fieldCode: string | undefined,
+  isNewRecord: boolean,
+  permissionContext: { isAdmin: boolean; hasPermission: (permission: string, segmentoId?: number) => boolean },
+) {
+  if (!fieldCode) return false;
+  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
+  if (!campo) return false;
+  return resolveFieldRules(campo, {
+    value: (valores[fieldCode] ?? "") as string,
+    isNewRecord,
+    permissionContext,
+  }).canEdit;
 }
 
 function BadgeChip({ badge }: { badge: ListaConfigBadge }) {

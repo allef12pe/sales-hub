@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
 import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 interface Props {
   search?: string;
@@ -26,6 +27,7 @@ interface Props {
 
 export function VendasKanbanView({ search, filters, onDetail }: Props) {
   const { data: statuses, isLoading: statusesLoading } = useWonStatuses();
+  const { hasPermission, isAdmin } = usePermissoes();
   const [activeCard, setActiveCard] = useState<KanbanWon | null>(null);
   const [missingFields, setMissingFields] = useState<{
     wonId: number;
@@ -70,7 +72,7 @@ export function VendasKanbanView({ search, filters, onDetail }: Props) {
 
     try {
       const campos = await getRequiredStatusFields("won", venda.id, targetStatusId);
-      const missing = getMissingRequiredFields(campos);
+      const missing = getMissingRequiredFields(campos, { hasPermission, isAdmin });
       if (missing.length > 0) {
         const targetLabel = (statuses ?? []).find((s) => s.id === targetStatusId)?.label ?? "";
         setMissingFields({ wonId: venda.id, statusId: targetStatusId, statusLabel: targetLabel });

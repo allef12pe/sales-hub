@@ -2,6 +2,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
 import { resolveFieldRules } from "@/components/shared/fieldRuleUtils";
 
+type PermissionContext = {
+  isAdmin: boolean;
+  hasPermission: (permission: string, segmentoId?: number) => boolean;
+};
+
 const ENTITY_NAMES: Record<string, string> = {
   won: "Venda",
   lead: "Lead",
@@ -43,7 +48,7 @@ export async function getRequiredStatusFields(
  * - multi (legacy): nenhuma linha existe / linha vazia / min_count > linhas.
  * - multi_group: registros < min_count OU algum registro tem campo obrigatório vazio.
  */
-export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
+export function getMissingRequiredFields(fields: EtapaDadosCampo[], permissionContext?: PermissionContext) {
   return fields.filter((campo) => {
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
@@ -57,6 +62,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
           resolveFieldRules(field, {
             value: (r.valores?.[field.code] ?? "") as string,
             isNewRecord: r.id == null,
+              permissionContext,
           }).missing,
         ),
       );
@@ -70,15 +76,15 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
       return rows.some((r) => !(r.valor ?? "").toString().trim());
     }
 
-    return resolveFieldRules(campo, { value: campo.valor ?? "" }).missing;
+    return resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext }).missing;
   });
 }
 
-export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
+export function buildMissingFieldsMessage(fields: EtapaDadosCampo[], permissionContext?: PermissionContext) {
   return fields
     .map((campo) => {
       const origem = campo.entidade_origem ? `${ENTITY_NAMES[campo.entidade_origem] ?? campo.entidade_origem}: ` : "";
-      const rules = resolveFieldRules(campo, { value: campo.valor ?? "" });
+      const rules = resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext });
       const suffix = rules.showRestrictedMissing ? " (sem permissão para editar)" : "";
       return `${origem}${campo.label}${suffix}`;
     })
