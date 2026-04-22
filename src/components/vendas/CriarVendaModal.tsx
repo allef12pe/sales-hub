@@ -53,7 +53,7 @@ function useLeadSearch(search: string, analyticsId: number | null) {
         p_search: search,
       } as never);
       if (error) throw error;
-      return ((data ?? []) as unknown as LeadSearchItem[]) ?? [];
+      return (data ?? []) as unknown as LeadSearchItem[];
     },
     enabled: search.length >= 2 && !!analyticsId,
     staleTime: 30_000,
