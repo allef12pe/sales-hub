@@ -1,4 +1,4 @@
-import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
+import type { EtapaDadosCampo, ListaConfigAcao, ListaConfigBadge, ListaConfigCampoResumo } from "@/hooks/useStatusFormulario";
 import { ENTITY_LABELS } from "./dynamicFormBuilderUtils";
 
 export interface DynamicFormLayoutConfig {
@@ -8,6 +8,25 @@ export interface DynamicFormLayoutConfig {
   groupCodes?: string[];
   groupByEntity?: boolean;
   sectionOrder?: string[];
+  groups?: Record<string, DynamicFormGroupLayoutConfig>;
+}
+
+export interface DynamicFormGroupCardLayoutConfig {
+  summary?: ListaConfigCampoResumo[];
+  badges?: ListaConfigBadge[];
+  actions?: ListaConfigAcao[];
+}
+
+export interface DynamicFormGroupLayoutConfig {
+  mode?: "form_repeater" | "card_collection";
+  style?: {
+    variant?: "default" | "inline" | "compact";
+  };
+  labels?: {
+    singular?: string;
+    plural?: string;
+  };
+  card?: DynamicFormGroupCardLayoutConfig;
 }
 
 export interface DynamicFormSingleSection {
@@ -24,6 +43,7 @@ export interface DynamicFormGroupSection {
   code: string;
   label: string;
   grupo: EtapaDadosCampo;
+  layout?: DynamicFormGroupLayoutConfig;
 }
 
 export type DynamicFormSection = DynamicFormSingleSection | DynamicFormGroupSection;
@@ -64,13 +84,21 @@ export function resolveDynamicFormLayout(
     : [];
 
   const singleSections = buildSingleSections(singleCampos, entidadeTipo, config.groupByEntity);
-  const sections = sortSections([...singleSections, ...multiGroups.map((grupo) => ({
-    key: `group:${grupo.code}`,
-    type: "group" as const,
-    code: grupo.code,
-    label: grupo.lista_config?.label_plural ?? ENTITY_LABELS[grupo.entidade_origem ?? grupo.code] ?? grupo.code,
-    grupo,
-  }))], config.sectionOrder ?? []);
+  const sections = sortSections([...singleSections, ...multiGroups.map((grupo) => {
+    const groupLayout = config.groups?.[grupo.code];
+    return {
+      key: `group:${grupo.code}`,
+      type: "group" as const,
+      code: grupo.code,
+      label:
+        groupLayout?.labels?.plural ??
+        grupo.lista_config?.label_plural ??
+        ENTITY_LABELS[grupo.entidade_origem ?? grupo.code] ??
+        grupo.code,
+      grupo,
+      layout: groupLayout,
+    };
+  })], config.sectionOrder ?? []);
 
   return {
     campos: [...singleCampos, ...multiGroups],
