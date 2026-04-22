@@ -14,11 +14,13 @@ import { EntityRecordModal } from "./EntityRecordModal";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import type { FileUploadRenderConfig } from "./FileUploadField";
 import { resolveFieldRules } from "./fieldRuleUtils";
+import { resolveDynamicFormLayout, type DynamicFormLayoutConfig } from "./dynamicFormLayout";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import {
   buildEtapaPayload,
   cloneGroupValues,
-  ENTITY_LABELS,
+  createGroupValues,
+  createSingleValues,
   type GroupValues,
   type PendingUploads,
   type SingleValues,
@@ -31,6 +33,7 @@ interface Props {
   entityId: number;
   onSaved?: () => void;
   renderMode?: "inline" | "card";
+  layout?: DynamicFormLayoutConfig;
 }
 
 export function DynamicFormBuilder({
@@ -39,6 +42,7 @@ export function DynamicFormBuilder({
   entityId,
   onSaved,
   renderMode = "inline",
+  layout,
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
@@ -55,20 +59,8 @@ export function DynamicFormBuilder({
 
   useEffect(() => {
     if (campos && !initialized) {
-      const single: SingleValues = {};
-      const groups: GroupValues = {};
-      campos.forEach((c) => {
-        if (c.cardinalidade === "multi_group") {
-          groups[c.code] = (c.registros ?? []).map((r) => ({
-            id: r.id,
-            valores: { ...(r.valores ?? {}) } as Record<string, string | null>,
-          }));
-        } else {
-          single[c.code] = c.valor ?? "";
-        }
-      });
-      setSingleValues(single);
-      setGroupValues(groups);
+      setSingleValues(createSingleValues(campos));
+      setGroupValues(createGroupValues(campos));
       setInitialized(true);
     }
   }, [campos, initialized]);
@@ -77,23 +69,12 @@ export function DynamicFormBuilder({
     setInitialized(false);
   }, [statusId, entityId]);
 
-  const groupedSingleCampos = useMemo(() => {
-    const groups = new Map<string, EtapaDadosCampo[]>();
-    (campos ?? [])
-      .filter((c) => c.cardinalidade !== "multi_group")
-      .forEach((campo) => {
-        const key = campo.entidade_origem ?? entidadeTipo;
-        const current = groups.get(key) ?? [];
-        current.push(campo);
-        groups.set(key, current);
-      });
-    return Array.from(groups.entries());
-  }, [campos, entidadeTipo]);
-
-  const multiGroups = useMemo(
-    () => (campos ?? []).filter((c) => c.cardinalidade === "multi_group"),
-    [campos],
+  const resolvedLayout = useMemo(
+    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, layout),
+    [campos, entidadeTipo, layout],
   );
+
+  const { sections, singleSections, multiGroups } = resolvedLayout;
 
   const setSingle = (code: string, val: string) =>
     setSingleValues((prev) => ({ ...prev, [code]: val }));
@@ -188,11 +169,12 @@ export function DynamicFormBuilder({
     if (!campos) return;
 
     const missing = validateEtapaPayload(
-      campos,
+      resolvedLayout.campos,
       singleValues,
       groupValues,
       pendingUploads,
       entidadeTipo,
+      { isAdmin, hasPermission },
     );
 
     if (missing.length > 0) {
@@ -219,7 +201,7 @@ export function DynamicFormBuilder({
       setIsUploadingFiles(true);
       try {
         for (const { groupCode, idx, fieldCode, file } of pendingEntries) {
-          const grupo = (campos ?? []).find((c) => c.code === groupCode);
+          const grupo = (resolvedLayout.campos ?? []).find((c) => c.code === groupCode);
           const campoMeta = grupo?.campos?.find((f) => f.code === fieldCode);
           const cfg = (campoMeta?.render_config ?? {}) as FileUploadRenderConfig;
           const reg = (resolvedGroups[groupCode] ?? [])[idx];
@@ -249,7 +231,7 @@ export function DynamicFormBuilder({
       }
     }
 
-    const payload = buildEtapaPayload(campos, singleValues, resolvedGroups);
+    const payload = buildEtapaPayload(resolvedLayout.campos, singleValues, resolvedGroups);
 
     setGroupValues(resolvedGroups);
     setPendingUploads({});
@@ -280,53 +262,57 @@ export function DynamicFormBuilder({
     <div className={containerClass}>
       <div className="space-y-5">
         {/* Single-value fields grouped by origem */}
-        {groupedSingleCampos.map(([origem, camposGrupo]) => (
-          <div key={origem} className="space-y-3">
-            {(groupedSingleCampos.length > 1 || multiGroups.length > 0) && (
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {ENTITY_LABELS[origem] ?? origem}
-              </p>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {camposGrupo.map((campo) => {
-                const v = singleValues[campo.code] ?? "";
-                 const rules = resolveFieldRules(campo, {
-                   value: v,
-                   permissionContext: { isAdmin, hasPermission },
-                 });
-                const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
-                return (
-                  <FieldRenderer
-                    key={`${origem}-${campo.code}`}
-                    campo={campo}
-                    value={v}
-                    onChange={(val) => setSingle(campo.code, val)}
-                    state={state}
-                    uploadContext={{ entity_id: entityId }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        {sections.map((section) => {
+          if (section.type === "single") {
+            return (
+              <div key={section.key} className="space-y-3">
+                {(singleSections.length > 1 || multiGroups.length > 0) && (
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    {section.label}
+                  </p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {section.campos.map((campo) => {
+                    const v = singleValues[campo.code] ?? "";
+                    const rules = resolveFieldRules(campo, {
+                      value: v,
+                      permissionContext: { isAdmin, hasPermission },
+                    });
+                    const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
+                    return (
+                      <FieldRenderer
+                        key={`${section.origem}-${campo.code}`}
+                        campo={campo}
+                        value={v}
+                        onChange={(val) => setSingle(campo.code, val)}
+                        state={state}
+                        uploadContext={{ entity_id: entityId }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
 
-        {/* Multi-group sections (one per child entity, e.g. pagamento) */}
-        {multiGroups.map((grupo) => (
-          <EntityListRenderer
-            key={grupo.code}
-            grupo={grupo}
-            registros={groupValues[grupo.code] ?? []}
-            onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
-            onAdd={() => openNewRecord(grupo.code)}
-            onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
-            onOpenRecord={(idx) => openExistingRecord(grupo.code, idx)}
-            pendingFiles={pendingUploads[grupo.code]}
-            onPendingFileChange={(idx, fieldCode, file) =>
-              handlePendingFile(grupo.code, idx, fieldCode, file)
-            }
-            entityId={entityId}
-          />
-        ))}
+          const grupo = section.grupo;
+          return (
+            <EntityListRenderer
+              key={section.key}
+              grupo={grupo}
+              registros={groupValues[grupo.code] ?? []}
+              onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
+              onAdd={() => openNewRecord(grupo.code)}
+              onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
+              onOpenRecord={(idx) => openExistingRecord(grupo.code, idx)}
+              pendingFiles={pendingUploads[grupo.code]}
+              onPendingFileChange={(idx, fieldCode, file) =>
+                handlePendingFile(grupo.code, idx, fieldCode, file)
+              }
+              entityId={entityId}
+            />
+          );
+        })}
       </div>
 
       <div className="flex justify-end pt-2">
@@ -350,12 +336,6 @@ export function DynamicFormBuilder({
           modalRecordIdx !== null
             ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
             : null;
-        // Existing records become read-only when metadata declares "lock_edit".
-        const isExisting = modalRecordIdx !== null && (registro?.id ?? null) !== null;
-        const lockEdit = (grupo.lista_config?.acoes ?? []).some(
-          (a) => a.tipo === "lock_edit",
-        );
-               const readOnly = isExisting && lockEdit;
         return (
           <EntityRecordModal
             open
@@ -366,7 +346,6 @@ export function DynamicFormBuilder({
             registro={registro}
             entityId={entityId}
             isSaving={saveMutation.isPending}
-            readOnly={readOnly}
             onSubmit={(valores) =>
               persistGroupRecord(modalGroupCode, modalRecordIdx, valores)
             }

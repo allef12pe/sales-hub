@@ -53,7 +53,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[], permissionCo
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
       const minCount = campo.min_count ?? 0;
-      const requiredFields = (campo.campos ?? []).filter((c) => c.obrigatorio);
+      const requiredFields = campo.campos ?? [];
 
       if (minCount > 0 && registros.length < minCount) return true;
       if (registros.length === 0) return minCount > 0;
@@ -62,7 +62,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[], permissionCo
           resolveFieldRules(field, {
             value: (r.valores?.[field.code] ?? "") as string,
             isNewRecord: r.id == null,
-              permissionContext,
+            permissionContext,
           }).missing,
         ),
       );

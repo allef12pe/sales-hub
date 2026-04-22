@@ -1,4 +1,4 @@
-import type { EtapaDadosCampo, FormularioCampo } from "@/hooks/useStatusFormulario";
+import type { EtapaDadosCampo, FormularioCampo, ListaConfig } from "@/hooks/useStatusFormulario";
 
 type DynamicField = EtapaDadosCampo | FormularioCampo;
 
@@ -22,6 +22,18 @@ export interface ResolvedFieldRules {
   missing: boolean;
   showRestrictedMissing: boolean;
   helperText?: string;
+}
+
+export interface MultiGroupRecordRules {
+  canOpen: boolean;
+  readOnly: boolean;
+  canDelete: boolean;
+  lockEdit: boolean;
+}
+
+interface MultiGroupRuleTarget {
+  lista_config?: ListaConfig | null;
+  campos?: FormularioCampo[];
 }
 
 function hasValue(value?: string | null, pendingFile?: boolean) {
@@ -75,5 +87,38 @@ export function resolveFieldRules(
     missing,
     showRestrictedMissing,
     helperText: showRestrictedMissing ? "Pendente — você não tem permissão para editar este campo." : undefined,
+  };
+}
+
+export function resolveMultiGroupRecordRules(
+  grupo: MultiGroupRuleTarget,
+  {
+    valores = {},
+    isNewRecord = false,
+    permissionContext,
+  }: {
+    valores?: Record<string, string | null>;
+    isNewRecord?: boolean;
+    permissionContext?: PermissionContext;
+  } = {},
+): MultiGroupRecordRules {
+  const acoes = grupo.lista_config?.acoes ?? [];
+  const lockEdit = !isNewRecord && acoes.some((acao) => acao.tipo === "lock_edit");
+  const visibleFields = (grupo.campos ?? []).map((campo) =>
+    resolveFieldRules(campo, {
+      value: (valores[campo.code] ?? "") as string,
+      isNewRecord,
+      permissionContext,
+    }),
+  );
+
+  const anyVisible = visibleFields.some((rules) => rules.shouldRender);
+  const anyEditable = !lockEdit && visibleFields.some((rules) => rules.canEdit);
+
+  return {
+    canOpen: anyVisible,
+    readOnly: !anyEditable,
+    canDelete: acoes.some((acao) => acao.tipo === "delete"),
+    lockEdit,
   };
 }

@@ -401,6 +401,12 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 statusId={paymentStatusId}
                 entityId={won.id}
                 renderMode="card"
+                layout={{
+                  includeSingleFields: false,
+                  includeMultiGroups: true,
+                  groupCodes: ["pagamento"],
+                  sectionOrder: ["pagamento"],
+                }}
               />
             </CollapsibleSection>
 
