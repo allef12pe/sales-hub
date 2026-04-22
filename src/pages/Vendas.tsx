@@ -13,6 +13,7 @@ import { VendaCard } from "@/components/vendas/VendaCard";
 import { VendasKanbanView } from "@/components/vendas/VendasKanbanView";
 import { VendaProfileView } from "@/components/vendas/VendaProfileView";
 import CriarVendaModal from "@/components/vendas/CriarVendaModal";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 type ViewMode = "cards" | "kanban";
 
@@ -20,6 +21,7 @@ export default function Vendas() {
   const { vendaId } = useParams<{ vendaId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { canCreateVendas } = usePermissoes();
   const { data: statuses } = useWonStatuses();
 
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
@@ -82,9 +84,11 @@ export default function Vendas() {
                 <Columns className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <Button onClick={() => setCriarOpen(true)} size="sm">
-              <Plus className="h-4 w-4 mr-1" /> Nova Venda
-            </Button>
+            {canCreateVendas && (
+              <Button onClick={() => setCriarOpen(true)} size="sm">
+                <Plus className="h-4 w-4 mr-1" /> Nova venda
+              </Button>
+            )}
           </div>
         </div>
 
@@ -164,11 +168,13 @@ export default function Vendas() {
         )}
       </div>
 
-      <CriarVendaModal
-        open={criarOpen}
-        onClose={() => setCriarOpen(false)}
-        onCreated={() => { setCriarOpen(false); refetch(); }}
-      />
+      {canCreateVendas && (
+        <CriarVendaModal
+          open={criarOpen}
+          onClose={() => setCriarOpen(false)}
+          onCreated={() => { setCriarOpen(false); refetch(); }}
+        />
+      )}
     </div>
   );
 }

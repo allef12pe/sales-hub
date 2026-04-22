@@ -1,7 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
 import { resolveFieldRules } from "@/components/shared/fieldRuleUtils";
-import { usePermissoes } from "@/hooks/usePermissoes";
+
+type PermissionContext = {
+  isAdmin: boolean;
+  hasPermission: (permission: string, segmentoId?: number) => boolean;
+};
 
 const ENTITY_NAMES: Record<string, string> = {
   won: "Venda",
@@ -44,8 +48,7 @@ export async function getRequiredStatusFields(
  * - multi (legacy): nenhuma linha existe / linha vazia / min_count > linhas.
  * - multi_group: registros < min_count OU algum registro tem campo obrigatório vazio.
  */
-export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
-  const permissionContext = getPermissionContext();
+export function getMissingRequiredFields(fields: EtapaDadosCampo[], permissionContext?: PermissionContext) {
   return fields.filter((campo) => {
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
@@ -77,22 +80,13 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
   });
 }
 
-export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
+export function buildMissingFieldsMessage(fields: EtapaDadosCampo[], permissionContext?: PermissionContext) {
   return fields
     .map((campo) => {
       const origem = campo.entidade_origem ? `${ENTITY_NAMES[campo.entidade_origem] ?? campo.entidade_origem}: ` : "";
-      const rules = resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext: getPermissionContext() });
+      const rules = resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext });
       const suffix = rules.showRestrictedMissing ? " (sem permissão para editar)" : "";
       return `${origem}${campo.label}${suffix}`;
     })
     .join(", ");
-}
-
-function getPermissionContext() {
-  try {
-    const { hasPermission, isAdmin } = usePermissoes();
-    return { hasPermission, isAdmin };
-  } catch {
-    return undefined;
-  }
 }
