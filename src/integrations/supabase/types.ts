@@ -1433,7 +1433,6 @@ export type Database = {
           p_lead_number: number
           p_pagamentos: Json
           p_produto_id: number
-          p_valor: number
         }
         Returns: number
       }
