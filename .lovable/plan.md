@@ -1,236 +1,231 @@
 
-## Ajustar a arquitetura do formulário dinâmico para desacoplar montagem x regras de campo
+## Ajustar a arquitetura para que os cards também sejam montados pela camada de layout
 
 ### Objetivo arquitetural
-Separar claramente duas responsabilidades:
+Manter o desacoplamento que você definiu:
 
-1. **DynamicFormBuilder = composição do formulário**
-   - decide quais blocos entram na view;
-   - em que ordem aparecem;
-   - se campos single ficam agrupados por entidade;
-   - quais `multi_group` entram;
-   - quais seções/cards/modais a view quer exibir.
+1. **DynamicFormBuilder = montagem**
+   - decide quais blocos entram;
+   - qual estilo visual cada bloco usa;
+   - como cards/seções/listas são compostos;
+   - quais campos entram no resumo visual do card.
 
-2. **Motor de regras de campo = comportamento do campo**
-   - decide se o campo aparece ou não;
-   - se fica read-only ou editável;
-   - se usa inline edit, form normal, file upload, link, select etc.;
-   - se é obrigatório efetivo;
-   - se deve aparecer como exceção por pendência sem permissão.
+2. **Motor de regras do campo = comportamento**
+   - decide se o campo pode aparecer;
+   - se pode editar;
+   - se fica read-only;
+   - se deve aparecer como pendência restrita;
+   - se upload/link/select/inline edit é permitido.
 
-A montagem do formulário não deve carregar regra de visibilidade por campo. A view escolhe a estrutura; cada campo resolve sozinho sua renderização com base em metadata + permissão.
+O card não deve ter regra própria “hardcoded” de pagamento. Ele também precisa nascer de uma configuração declarativa de montagem.
 
 ---
 
-## 1) Transformar o DynamicFormBuilder em um orquestrador de layout
-Hoje o `DynamicFormBuilder` ainda mistura:
-- seleção do que renderizar;
-- agrupamento;
-- parte da regra de exibição;
-- e comportamento específico de pagamentos em algumas views.
+## 1) Tirar do `EntityListRenderer` a responsabilidade de “inventar” o card
+Hoje o `EntityListRenderer` ainda monta o card com lógica própria baseada em:
+- `campos_resumo`
+- `badges`
+- `acoes`
+- tratamento específico de upload
+
+Isso reintroduz acoplamento no renderer.
 
 ### Ajuste
-Vou refatorar o componente para receber uma **configuração de montagem**, por exemplo:
-- quais campos single entram;
-- quais grupos `multi_group` entram;
-- se a view quer mostrar apenas pagamentos;
-- se os singles ficam agrupados por `entidade_origem` ou em uma seção única;
-- ordem das seções.
+Vou transformar a composição visual do card em uma configuração explícita de layout, algo nesse espírito:
 
-### Resultado esperado
-Cada tela poderá montar seu formulário sem alterar a regra interna dos campos.
-
-Exemplo conceitual:
 ```text
-VendaProfileView
-└── usa DynamicFormBuilder com layout:
-    - somente grupo: pagamento
-
-Aba "próxima etapa"
-└── usa DynamicFormBuilder com layout:
-    - singles agrupados por entidade
-    - todos os multi_group relevantes
+pagamento: {
+  style: {
+    mode: "card_collection",
+    variant: "inline"
+  },
+  card: {
+    summary: [
+      { campo: "nome" },
+      { campo: "valor", prefix: "Valor: " },
+      { campo: "status" }
+    ],
+    badges: [...],
+    actions: [...]
+  }
+}
 ```
 
----
-
-## 2) Criar uma camada separada de “layout do formulário”
-Em vez de acoplar filtros como `visibleGroupCodes` diretamente à lógica de renderização, vou introduzir uma camada explícita de layout/composição.
-
-### Essa camada deve permitir definir por view:
-- `includeSingleFields`
-- `includeMultiGroups`
-- `singleFieldCodes`
-- `groupCodes`
-- `groupByEntity`
-- `sectionOrder`
-- labels opcionais por seção
-- modo visual (`inline`, `card`, etc.) sem mudar a regra dos campos
-
-### Regra importante
-Se a view incluir um campo/grupo na estrutura, **isso não garante renderização final**. O campo ainda passa pelo motor de regras e pode:
-- aparecer editável;
-- aparecer read-only;
-- não aparecer;
-- aparecer como pendência restrita.
-
-Isso atende exatamente o que você pediu: a view define a estrutura, e o campo decide sozinho se mostra ou não.
+### Resultado esperado
+O renderer deixa de decidir sozinho “como é um card de pagamento”.
+Ele apenas recebe uma estrutura declarativa e renderiza.
 
 ---
 
-## 3) Manter e fortalecer o motor independente de regras por campo
-A lógica central atual em `fieldRuleUtils.ts` já aponta para esse caminho. Vou consolidá-la como a única fonte de verdade para comportamento do campo.
+## 2) Separar “layout do grupo” de “regra do campo”
+Vou introduzir uma distinção clara entre:
 
-### Essa camada continuará sendo responsável por:
+### Layout do grupo
+Define:
+- se o grupo usa `form_repeater` ou `card_collection`;
+- se o card é inline, compacto, detalhado etc.;
+- quais campos entram no resumo;
+- ordem visual dos blocos;
+- badges e ações visuais desejadas.
+
+### Regra do campo
+Continua definindo:
+- `shouldRender`
 - `canSee`
 - `canEdit`
-- `shouldRender`
 - `required`
-- `missing`
 - `showRestrictedMissing`
-- helper text de restrição
-
-### E passará a ser usada de forma idêntica em:
-- `FieldRenderer`
-- `EntityRecordModal`
-- `EntityListRenderer`
-- `DynamicFormBuilder` apenas como filtro final visual
-- `dynamicFormBuilderUtils`
-- `statusValidation`
-- `MissingFieldsModal`
 
 ### Regra principal
-A view nunca precisará “saber” se um campo pode ou não aparecer. Ela apenas pede a montagem. O motor de campo resolve.
+Se o layout pedir um campo no card, isso **não garante renderização**.
+Antes de aparecer:
+- o campo passa pelo motor de regras;
+- se o usuário não pode ver, ele não entra no card;
+- se pode ver mas não editar, aparece read-only;
+- se a ação depende de um campo não editável, ela some.
 
 ---
 
-## 4) Corrigir a aba de pagamentos com essa nova arquitetura
-Hoje a aba “Pagamentos” em `VendaProfileView` está usando o builder inteiro e por isso renderiza mais do que deveria.
+## 3) Fazer os cards usarem o mesmo modelo declarativo do builder
+Em vez de o `DynamicFormBuilder` apenas delegar um grupo para `EntityListRenderer`, vou fazer a montagem passar por uma camada comum de composição.
 
-### Ajuste
-Com a nova camada de layout:
-- a aba “Pagamentos” vai montar apenas o grupo `pagamento`;
-- não renderizará singles do `won`;
-- não renderizará outros `multi_group`.
-
-### Benefício
-Esse ajuste deixa de ser um hack local em `VendaProfileView` e passa a ser um uso natural da arquitetura:
-- a view define “quero só pagamentos”;
-- o builder monta só isso;
-- os campos internos continuam obedecendo metadata e permissões sem mudanças adicionais.
-
----
-
-## 5) Sincronizar card e modal pelo mesmo motor de campo
-O problema do “Anexar” aparecer no card mas não no modal mostra que hoje há divergência entre:
-- composição/lista de registros;
-- renderização do campo dentro do modal;
-- ações rápidas do card.
-
-### Ajuste
-Vou separar também uma camada de regras de registro `multi_group`, para que card e modal usem a mesma decisão.
-
-### Essa camada deve responder:
-- o registro pode ser aberto?
-- abre em edição ou somente leitura?
-- o campo de upload pode aparecer no card?
-- o mesmo campo aparecerá no modal?
-- `lock_edit` bloqueia tudo ou só parte?
-- permissões e metadata permitem anexar?
-
-### Resultado esperado
-Se o modal não pode editar o comprovante, o card também não mostra ação de anexar.
-Se o metadata permitir anexar, os dois mostram.
-
----
-
-## 6) Fazer o modal respeitar o metadata do campo, sem redefinir comportamento
-Hoje o `EntityRecordModal` ainda recalcula e força partes do comportamento.
-
-### Ajuste
-Vou deixar o modal apenas como container de registro:
-- carrega valores;
-- organiza o grid;
-- delega renderização ao `FieldRenderer`;
-- usa o mesmo `permissionContext`;
-- não “reescreve” regra de editabilidade além do necessário para modo leitura global.
-
-### Resultado esperado
-O mesmo campo terá o mesmo comportamento:
-- na lista/card;
-- no modal;
-- no formulário principal;
-- na validação de pendências.
-
----
-
-## 7) Aplicar o mesmo desacoplamento na validação
-A validação também precisa seguir essa arquitetura.
-
-### Ajuste
-`validateEtapaPayload` e `getMissingRequiredFields` vão continuar separados da montagem do formulário e depender apenas de:
-- metadata do campo;
-- valor atual;
-- contexto de permissão;
-- contexto do registro (novo/existente, pending file, hide_on_create etc.).
-
-### Benefício
-Mesmo que uma view monte o formulário de forma diferente, a regra de obrigatório continua consistente.
-
----
-
-## 8) Estrutura técnica proposta
-### Componentes / camadas
-- `DynamicFormBuilder`
-  - recebe dados + layout config
-  - monta seções e grupos
-  - não decide regra de campo
-
-- `fieldRuleUtils`
-  - fonte única de visibilidade, edição, obrigatoriedade e exceções
-
-- nova camada de layout/composição
-  - filtra e ordena campos/grupos para cada view
-
-- nova camada de regras de registro `multi_group`
-  - sincroniza card, modal e ações rápidas
-
-- `FieldRenderer`
-  - renderiza o campo conforme metadata + rules resolvidas
+### Essa camada vai resolver por grupo:
+- tipo de bloco (`single`, `multi_group`);
+- estilo visual (`inline`, `card`, `section`);
+- quais campos entram no resumo do card;
+- quais campos são exibidos dentro do modal;
+- quais ações visuais o card pode tentar mostrar.
 
 ### Consequência prática
-A customização de uma view será declarativa:
+A view poderá declarar algo como:
+
 ```text
-esta view quer:
-- só pagamentos
-- ou só singles do won
-- ou grupos A e B
-- ou agrupamento por entidade
+layout = {
+  includeMultiGroups: true,
+  groupCodes: ["pagamento"],
+  groups: {
+    pagamento: {
+      mode: "card_collection",
+      card: {
+        summary: [
+          { campo: "tipo_pagamento" },
+          { campo: "valor" },
+          { campo: "data_pagamento" }
+        ],
+        actions: [
+          { tipo: "upload", campo: "link_comprovante" },
+          { tipo: "delete" }
+        ]
+      }
+    }
+  }
+}
 ```
 
-E não exigirá mexer nas regras internas de visibilidade dos campos.
+E o renderer só executa essa montagem.
 
 ---
 
-## 9) Arquivos principais a ajustar
+## 4) Parar de tratar “upload no card” como exceção isolada
+Hoje a divergência existe porque o card usa uma decisão local para mostrar “Anexar”, enquanto o modal usa outra.
+
+### Ajuste
+A ação do card será derivada da composição declarativa + motor central de regras.
+
+### Fluxo proposto
+Para uma ação do card como:
+```text
+{ tipo: "upload", campo: "link_comprovante" }
+```
+
+o sistema vai resolver:
+1. o layout pediu essa ação;
+2. o campo existe no grupo;
+3. o campo pode ser visto?
+4. o campo pode ser editado nesse registro?
+5. o registro está bloqueado por regra geral?
+6. existe exceção permitida pelo metadata?
+
+### Resultado esperado
+O card não mostra mais “Anexar” por conta própria.
+Ele só mostra se a mesma regra também permitir o campo no modal.
+
+---
+
+## 5) Fazer o modal ser apenas o detalhe do mesmo layout
+O modal não deve redefinir o comportamento do registro.
+Ele deve ser a continuação do mesmo modelo montado para o grupo.
+
+### Ajuste
+Vou alinhar assim:
+- o layout define quais campos do grupo existem na experiência;
+- o modal renderiza os campos do grupo usando `FieldRenderer`;
+- o motor de regras decide visibilidade e edição;
+- o card e o modal consultam a mesma resolução de ações/campos.
+
+### Resultado esperado
+Se o comprovante faz parte da composição do grupo e pode ser editado, aparece no card e no modal.
+Se não pode, some dos dois ou fica somente leitura nos dois.
+
+---
+
+## 6) Corrigir a seção “Pagamentos” vazia sem quebrar o desacoplamento
+A aba geral deve continuar apenas dizendo:
+- quero montar o grupo `pagamento`;
+- no estilo de card.
+
+### Ajuste
+Vou revisar a origem dos dados do grupo `pagamento` para que a view passe ao builder um payload que realmente contenha esse grupo, mantendo o builder neutro.
+
+### Regra
+A correção será na resolução da fonte de dados da view, não no motor de regras do builder.
+
+### Resultado esperado
+A aba “Informações gerais” volta a mostrar os cards de pagamento, mas agora obedecendo a composição declarativa do grupo.
+
+---
+
+## 7) Evolução da tipagem/configuração
+Vou expandir a tipagem atual para suportar composição declarativa de grupo/card.
+
+### Estrutura técnica proposta
+- `dynamicFormLayout.ts`
+  - continua resolvendo seções e grupos
+  - passa a aceitar configuração visual por grupo
+
+- `useStatusFormulario.ts`
+  - pode ganhar tipos mais ricos para configuração de card/grupo
+
+- `EntityListRenderer.tsx`
+  - deixa de decidir estrutura
+  - passa a receber um “resolved group layout”
+
+- `EntityRecordModal.tsx`
+  - usa os mesmos campos/configuração do grupo
+  - sem reimplementar regra de ação
+
+- `fieldRuleUtils.ts`
+  - continua sendo a fonte única de comportamento
+  - sem responsabilidade de montagem
+
+---
+
+## 8) Arquivos principais a ajustar
+- `src/components/shared/dynamicFormLayout.ts`
 - `src/components/shared/DynamicFormBuilder.tsx`
-- `src/components/shared/fieldRuleUtils.ts`
 - `src/components/shared/EntityListRenderer.tsx`
 - `src/components/shared/EntityRecordModal.tsx`
-- `src/components/shared/FieldRenderer.tsx`
+- `src/components/shared/fieldRuleUtils.ts`
 - `src/components/shared/dynamicFormBuilderUtils.ts`
+- `src/hooks/useStatusFormulario.ts`
 - `src/components/vendas/VendaProfileView.tsx`
-- `src/lib/statusValidation.ts`
-
-Se necessário, também vou extrair utilitários novos para evitar que `DynamicFormBuilder` volte a concentrar responsabilidade demais.
 
 ---
 
-## 10) Resultado esperado
-- O `DynamicFormBuilder` fica responsável só pela montagem do formulário.
-- As regras de cada campo permanecem independentes e centralizadas.
-- Cada view pode definir sua própria estrutura de formulário sem alterar o motor do campo.
-- Se o usuário não tiver permissão para ver um campo incluído naquela estrutura, o próprio campo não renderiza.
-- A aba “Pagamentos” renderiza somente pagamentos.
-- Card e modal de pagamento passam a refletir exatamente a mesma regra de metadata/permissão.
-- A arquitetura fica extensível para futuras views sem acoplamento entre layout e regra de campo.
+## Resultado esperado
+- O card deixa de ser um renderer acoplado com regra própria.
+- A montagem do card passa a ser declarativa, assim como o restante do formulário.
+- A view poderá definir algo como “pagamentos em card inline com campos X, Y, Z”.
+- O motor de regras continua separado e decide sozinho se cada campo/ação pode aparecer.
+- Card e modal passam a refletir exatamente a mesma regra de metadata/permissão.
+- A aba “Informações gerais” volta a exibir pagamentos corretamente, sem renderizar o formulário inteiro.
