@@ -18,7 +18,6 @@ import { resolveFieldRules } from "./fieldRuleUtils";
 import {
   resolveDynamicFormLayout,
   type DynamicFormLayoutConfig,
-  type ResolvedDynamicFormGroupLayout,
 } from "./dynamicFormLayout";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import {
@@ -99,7 +98,7 @@ export function DynamicFormBuilder({
     return {
       ...groupValues,
       pagamento: createPagamentoGroupValues(pagamentos),
-    };
+    } satisfies GroupValues;
   }, [effectiveLayout.dataSourceType, groupValues, pagamentos]);
   const modalGroupSection = useMemo(
     () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
