@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Pencil, Trash2, ExternalLink, DollarSign } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +31,7 @@ import { toast } from "@/hooks/use-toast";
 import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
 import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 import { useProximaEtapa } from "@/hooks/useProximaEtapa";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 interface Props {
   wonId: number;
@@ -132,6 +133,7 @@ function ChevronSteps({
 
 export function VendaProfileView({ wonId, onBack }: Props) {
   const navigate = useNavigate();
+  const { canEditVendas, canDeleteVendas, canDeletePagamentos, hasPermission, isAdmin } = usePermissoes();
   const { data: won, isLoading } = useWonDetail(wonId);
   const { data: pagamentos, isLoading: loadingPag } = useWonPagamentos(wonId);
   const { data: cliente } = useWonCliente(wonId);
@@ -155,6 +157,8 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   } | null>(null);
 
   const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
+  const paymentStatusId = won?.status_id ?? proximaEtapaId ?? 1;
+  const paymentPermissionContext = useMemo(() => ({ isAdmin, hasPermission }), [hasPermission, isAdmin]);
 
   if (isLoading) {
     return (
@@ -192,7 +196,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
 
   const tryChangeStatus = async (statusId: number, statusLabel: string) => {
     const campos = await getRequiredStatusFields("won", wonId, statusId);
-    const missing = getMissingRequiredFields(campos);
+     const missing = getMissingRequiredFields(campos, paymentPermissionContext);
     if (missing.length > 0) {
       setMissingFields({ statusId, statusLabel });
       return;
@@ -235,9 +239,11 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 Próxima etapa
               </Button>
             )}
-            <Button size="sm" variant="destructive" onClick={() => setCancelDialogOpen(true)}>
-              Cancelar venda
-            </Button>
+            {canDeleteVendas && (
+              <Button size="sm" variant="destructive" onClick={() => setCancelDialogOpen(true)}>
+                Cancelar venda
+              </Button>
+            )}
           </div>
         </div>
 
@@ -258,7 +264,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <InfoField
             label="Produto"
             value={won.produto_nome}
-            onEdit={() =>
+            onEdit={canEditVendas ? () =>
               setEditModal({
                 label: "Produto",
                 field: "produto_id",
@@ -266,13 +272,13 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 value: String(won.produto_id ?? ""),
                 options: produtoOptions,
               })
-            }
+            } : undefined}
           />
 
           <InfoField
             label="Closer"
             value={won.closer_nome}
-            onEdit={() =>
+            onEdit={canEditVendas ? () =>
               setEditModal({
                 label: "Closer",
                 field: "closer_id",
@@ -280,13 +286,13 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 value: String(won.closer_id ?? ""),
                 options: closerOptions,
               })
-            }
+            } : undefined}
           />
 
           <InfoField
             label="Assistência"
             value={won.sdr_nome}
-            onEdit={() =>
+            onEdit={canEditVendas ? () =>
               setEditModal({
                 label: "Assistência (SDR)",
                 field: "sdr_id",
@@ -294,7 +300,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 value: String(won.sdr_id ?? ""),
                 options: sdrOptions,
               })
-            }
+            } : undefined}
           />
 
           <div className="group">
@@ -312,14 +318,14 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           <InfoField
             label="Data da venda"
             value={won.data_won ? format(new Date(won.data_won), "dd/MM/yyyy HH:mm", { locale: ptBR }) : null}
-            onEdit={() =>
+            onEdit={canEditVendas ? () =>
               setEditModal({
                 label: "Data da venda",
                 field: "data_won",
                 type: "date",
                 value: won.data_won ? new Date(won.data_won).toISOString().slice(0, 16) : "",
               })
-            }
+            } : undefined}
           />
 
           {/* Non-editable fields — no pencil */}
@@ -386,76 +392,13 @@ export function VendaProfileView({ wonId, onBack }: Props) {
             >
               {loadingPag ? (
                 <Skeleton className="h-20 w-full" />
-              ) : (pagamentos ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground py-2">Nenhum pagamento registrado.</p>
               ) : (
-                <div className="space-y-2">
-                  {(pagamentos ?? []).map((pag) => (
-                    <div
-                      key={pag.id}
-                      className={`border rounded-lg p-3 text-sm space-y-1 ${pag.deletado ? "opacity-50 bg-destructive/5" : ""}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium capitalize">{pag.forma_pagamento}</span>
-                          <span className="font-semibold">{currencyFmt.format(pag.valor)}</span>
-                          {pag.parcelas && pag.parcelas > 1 && (
-                            <span className="text-muted-foreground">{pag.parcelas}x</span>
-                          )}
-                          {pag.sinal && (
-                            <Badge variant="secondary" className="text-[10px]">
-                              Sinal
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {pag.deletado ? (
-                            <Badge variant="destructive" className="text-[10px]">
-                              Cancelado
-                            </Badge>
-                          ) : (
-                            <>
-                              {pag.pago ? (
-                                <Badge
-                                  className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                                  variant="outline"
-                                >
-                                  Pago
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-[10px]">
-                                  Pendente
-                                </Badge>
-                              )}
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-destructive"
-                                title="Cancelar pagamento"
-                                onClick={() => setCancelPagId(pag.id)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                        {pag.link_gerado && <span>Link: {pag.link_gerado}</span>}
-                        {pag.link_comprovante && (
-                          <a
-                            href={pag.link_comprovante}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-primary hover:underline"
-                          >
-                            <ExternalLink className="h-3 w-3" /> Comprovante
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <DynamicFormBuilder
+                  entidadeTipo="won"
+                  statusId={paymentStatusId}
+                  entityId={won.id}
+                  renderMode="card"
+                />
               )}
             </CollapsibleSection>
 
@@ -466,14 +409,14 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 <InfoField
                   label="Fechou na chamada"
                   value={won.fechou_na_chamada ? "Sim" : "Não"}
-                  onEdit={() =>
+                  onEdit={canEditVendas ? () =>
                     setEditModal({
                       label: "Fechou na chamada",
                       field: "fechou_na_chamada",
                       type: "boolean",
                       value: String(won.fechou_na_chamada),
                     })
-                  }
+                  ) : undefined}
                 />
               </div>
             </CollapsibleSection>
@@ -535,7 +478,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       </div>
 
       {/* Edit Field Modal */}
-      {editModal && (
+      {editModal && canEditVendas && (
         <EditFieldModal
           open={!!editModal}
           onClose={() => setEditModal(null)}
@@ -550,7 +493,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       )}
 
       {/* Cancel Won Dialog */}
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+      <AlertDialog open={cancelDialogOpen && canDeleteVendas} onOpenChange={setCancelDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar venda</AlertDialogTitle>
@@ -571,7 +514,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       </AlertDialog>
 
       {/* Cancel Pagamento Dialog */}
-      <AlertDialog open={!!cancelPagId} onOpenChange={(o) => !o && setCancelPagId(null)}>
+      <AlertDialog open={!!cancelPagId && canDeletePagamentos} onOpenChange={(o) => !o && setCancelPagId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar pagamento</AlertDialogTitle>
