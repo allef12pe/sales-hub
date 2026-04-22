@@ -73,6 +73,13 @@ export function DynamicFormBuilder({
     dynamicUiLayout?.field_metadata_source_type === "entity_attributes"
       ? dynamicUiLayout.field_metadata_entity_type
       : null;
+  const metadataGroupCode = useMemo(() => {
+    const config = (dynamicUiLayout?.config ?? {}) as Record<string, unknown>;
+    const configuredGroupCodes = Array.isArray(config.groupCodes)
+      ? config.groupCodes.filter((code): code is string => typeof code === "string")
+      : [];
+    return configuredGroupCodes[0] ?? metadataEntityType ?? "pagamento";
+  }, [dynamicUiLayout?.config, metadataEntityType]);
   const { data: entityFields = [], isLoading: isLoadingEntityFields } = useEntityFormFields(metadataEntityType);
   const { data: pagamentos = [], isLoading: isLoadingPagamentos } = useWonPagamentos(
     effectiveLayout.dataSourceType === "won_pagamentos" && entidadeTipo === "won" ? entityId : null,
@@ -93,25 +100,20 @@ export function DynamicFormBuilder({
       return campos ?? [];
     }
 
-    const config = (dynamicUiLayout.config ?? {}) as Record<string, unknown>;
-    const configuredGroupCodes = Array.isArray(config.groupCodes)
-      ? config.groupCodes.filter((code): code is string => typeof code === "string")
-      : [metadataEntityType ?? "pagamento"];
-    const groupCode = configuredGroupCodes[0] ?? metadataEntityType ?? "pagamento";
     const groupFields = entityFields.map((field, index) => ({
       ...field,
       cardinalidade: "single" as const,
       obrigatorio: field.obrigatorio ?? false,
       ordem: field.ordem ?? index,
-      entidade_origem: field.entidade_origem ?? metadataEntityType ?? groupCode,
+      entidade_origem: field.entidade_origem ?? metadataEntityType ?? metadataGroupCode,
     })) satisfies FormularioCampo[];
 
     if (groupFields.length === 0) return [];
 
     const syntheticGroup: EtapaDadosCampo = {
       entidade_atributo_id: -1,
-      code: groupCode,
-      label: groupCode,
+      code: metadataGroupCode,
+      label: metadataGroupCode,
       dado_tipo: "group",
       ui_control: null,
       lookup_config: null,
@@ -120,7 +122,7 @@ export function DynamicFormBuilder({
       ordem: 0,
       obrigatorio: false,
       opcoes: [],
-      entidade_origem: metadataEntityType ?? groupCode,
+      entidade_origem: metadataEntityType ?? metadataGroupCode,
       editavel: true,
       visivel: true,
       permissao_ver: null,
@@ -133,7 +135,7 @@ export function DynamicFormBuilder({
     };
 
     return [syntheticGroup];
-  }, [campos, dynamicUiLayout, entityFields, metadataEntityType, pagamentos]);
+  }, [campos, dynamicUiLayout, entityFields, metadataEntityType, metadataGroupCode, pagamentos]);
 
   useEffect(() => {
     if (resolvedCampos && !initialized) {
@@ -157,9 +159,9 @@ export function DynamicFormBuilder({
     if (effectiveLayout.dataSourceType !== "won_pagamentos") return groupValues;
     return {
       ...groupValues,
-      pagamento: createPagamentoGroupValues(pagamentos),
+      [metadataGroupCode]: createPagamentoGroupValues(pagamentos),
     } satisfies GroupValues;
-  }, [effectiveLayout.dataSourceType, groupValues, pagamentos]);
+  }, [effectiveLayout.dataSourceType, groupValues, metadataGroupCode, pagamentos]);
   const modalGroupSection = useMemo(
     () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
     [modalGroupCode, sections],
