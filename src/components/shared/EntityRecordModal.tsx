@@ -7,6 +7,7 @@ import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormu
 import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
+import { getVisibleFieldCodesFromBlocks } from "./dynamicUiRuntime";
 
 interface Props {
   open: boolean;
@@ -61,17 +62,36 @@ export function EntityRecordModal({
   }, [open, registro, grupo.campos]);
 
   const camposEditaveis = useMemo(
-    () =>
-      (grupo.campos ?? []).filter((c) => {
+    () => {
+      const visibleByLayout = layout?.modal.fieldCodes?.length
+        ? new Set(layout.modal.fieldCodes)
+        : layout?.modal.fields !== "all_visible" && layout?.blocks?.length
+          ? new Set(
+              getVisibleFieldCodesFromBlocks(
+                layout.blocks,
+                grupo.campos ?? [],
+                registro?.valores ?? {},
+                {
+                  isNewRecord: isNew,
+                  permissionContext: { isAdmin, hasPermission },
+                },
+              ),
+            )
+          : null;
+
+      return (grupo.campos ?? []).filter((c) => {
+        if (visibleByLayout && !visibleByLayout.has(c.code)) return false;
         const value = (registro?.valores?.[c.code] ?? "") as string;
         const rules = resolveFieldRules(c, {
           value,
           isNewRecord: isNew,
           permissionContext: { isAdmin, hasPermission },
+          allowRestrictedMissing: false,
         });
         return rules.shouldRender;
-      }),
-    [grupo.campos, hasPermission, isAdmin, isNew, registro?.valores],
+      });
+    },
+    [grupo.campos, hasPermission, isAdmin, isNew, layout?.blocks, layout?.modal.fieldCodes, registro?.valores],
   );
 
   const handleChange = (code: string, val: string) =>
@@ -83,7 +103,8 @@ export function EntityRecordModal({
       const rules = resolveFieldRules(c, {
         value: valores[c.code] ?? "",
         isNewRecord: isNew,
-          permissionContext: { isAdmin, hasPermission },
+        permissionContext: { isAdmin, hasPermission },
+        allowRestrictedMissing: false,
       });
       if (rules.missing) {
         missing.push(c.label);
@@ -122,14 +143,15 @@ export function EntityRecordModal({
               value: v,
               isNewRecord: isNew,
               permissionContext: { isAdmin, hasPermission },
+              allowRestrictedMissing: false,
             });
-             const effectiveCanEdit = !modalReadOnly && rules.canEdit;
+            const effectiveCanEdit = !modalReadOnly && rules.canEdit;
             const state = computeFieldState(v, rules.required, effectiveCanEdit, rules.showRestrictedMissing);
             const camposObj = {
               ...(campo as EtapaDadosCampo),
               valor: v,
               cardinalidade: "single" as const,
-               editavel: effectiveCanEdit,
+              editavel: effectiveCanEdit,
             };
             return (
               <FieldRenderer

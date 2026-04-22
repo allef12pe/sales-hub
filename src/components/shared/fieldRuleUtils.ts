@@ -12,6 +12,7 @@ export interface ResolveFieldOptions {
   pendingFile?: boolean;
   isNewRecord?: boolean;
   permissionContext?: PermissionContext;
+  allowRestrictedMissing?: boolean;
 }
 
 export interface ResolvedFieldRules {
@@ -58,6 +59,7 @@ export function resolveFieldRules(
     pendingFile = false,
     isNewRecord = false,
     permissionContext,
+    allowRestrictedMissing = true,
   }: ResolveFieldOptions = {},
 ): ResolvedFieldRules {
   const required = Boolean(campo.obrigatorio) && !shouldSkipFieldValidation(campo, isNewRecord);
@@ -80,6 +82,7 @@ export function resolveFieldRules(
   const canEdit = canSee && editableByMeta && hasEditPermission;
   const missing = required && !hasValue(value, pendingFile);
   const showRestrictedMissing =
+    allowRestrictedMissing &&
     baseVisible &&
     missing &&
     !hasViewPermission &&

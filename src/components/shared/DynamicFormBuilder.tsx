@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  useDynamicUiLayout,
   useEtapaDados,
   useSaveEtapaDados,
   type EtapaDadosCampo,
@@ -17,12 +18,12 @@ import { resolveFieldRules } from "./fieldRuleUtils";
 import {
   resolveDynamicFormLayout,
   type DynamicFormLayoutConfig,
-  type ResolvedDynamicFormGroupLayout,
 } from "./dynamicFormLayout";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import {
   buildEtapaPayload,
   cloneGroupValues,
+  createPagamentoGroupValues,
   createGroupValues,
   createSingleValues,
   type GroupValues,
@@ -30,6 +31,7 @@ import {
   type SingleValues,
   validateEtapaPayload,
 } from "./dynamicFormBuilderUtils";
+import { useWonPagamentos } from "@/hooks/useWonPagamentos";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
@@ -38,6 +40,8 @@ interface Props {
   onSaved?: () => void;
   renderMode?: "inline" | "card";
   layout?: DynamicFormLayoutConfig;
+  dynamicLayoutCode?: string;
+  hideGlobalSave?: boolean;
 }
 
 export function DynamicFormBuilder({
@@ -47,9 +51,19 @@ export function DynamicFormBuilder({
   onSaved,
   renderMode = "inline",
   layout,
+  dynamicLayoutCode,
+  hideGlobalSave = false,
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
+  const { data: dynamicUiLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
+  const effectiveLayout = useMemo(
+    () => ({ ...(layout ?? {}), dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout }),
+    [dynamicUiLayout, layout],
+  );
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
+  const { data: pagamentos = [], isLoading: isLoadingPagamentos } = useWonPagamentos(
+    effectiveLayout.dataSourceType === "won_pagamentos" && entidadeTipo === "won" ? entityId : null,
+  );
   const saveMutation = useSaveEtapaDados(entidadeTipo, entityId);
   const { upload } = useFileUpload();
   const [singleValues, setSingleValues] = useState<SingleValues>({});
@@ -74,11 +88,18 @@ export function DynamicFormBuilder({
   }, [statusId, entityId]);
 
   const resolvedLayout = useMemo(
-    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, layout),
-    [campos, entidadeTipo, layout],
+    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, effectiveLayout),
+    [campos, effectiveLayout, entidadeTipo],
   );
 
   const { sections, singleSections, multiGroups } = resolvedLayout;
+  const effectiveGroupValues = useMemo(() => {
+    if (effectiveLayout.dataSourceType !== "won_pagamentos") return groupValues;
+    return {
+      ...groupValues,
+      pagamento: createPagamentoGroupValues(pagamentos),
+    } satisfies GroupValues;
+  }, [effectiveLayout.dataSourceType, groupValues, pagamentos]);
   const modalGroupSection = useMemo(
     () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
     [modalGroupCode, sections],
@@ -123,7 +144,7 @@ export function DynamicFormBuilder({
     idx: number | null,
     valores: Record<string, string | null>,
   ) => {
-    const current = groupValues[groupCode] ?? [];
+    const current = effectiveGroupValues[groupCode] ?? [];
     let nextArr: MultiGroupRegistro[];
     if (idx === null) {
       nextArr = [...current, { id: null, valores }];
@@ -179,7 +200,7 @@ export function DynamicFormBuilder({
     const missing = validateEtapaPayload(
       resolvedLayout.campos,
       singleValues,
-      groupValues,
+      effectiveGroupValues,
       pendingUploads,
       entidadeTipo,
       { isAdmin, hasPermission },
@@ -190,7 +211,7 @@ export function DynamicFormBuilder({
       return;
     }
 
-    const resolvedGroups: GroupValues = cloneGroupValues(groupValues);
+    const resolvedGroups: GroupValues = cloneGroupValues(effectiveGroupValues);
     const pendingEntries: Array<{
       groupCode: string;
       idx: number;
@@ -246,7 +267,7 @@ export function DynamicFormBuilder({
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
   };
 
-  if (isLoading) {
+  if (isLoading || isLoadingPagamentos) {
     return (
       <div className="space-y-4 py-4">
         <Skeleton className="h-10 w-full" />
@@ -309,7 +330,7 @@ export function DynamicFormBuilder({
               key={section.key}
               grupo={grupo}
               layout={section.layout}
-              registros={groupValues[grupo.code] ?? []}
+               registros={effectiveGroupValues[grupo.code] ?? []}
               onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
               onAdd={() => openNewRecord(grupo.code)}
               onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
@@ -324,26 +345,28 @@ export function DynamicFormBuilder({
         })}
       </div>
 
-      <div className="flex justify-end pt-2">
-        <Button
-          onClick={handleSave}
-          disabled={saveMutation.isPending || isUploadingFiles}
-          size="sm"
-        >
-          {isUploadingFiles
-            ? "Enviando arquivos..."
-            : saveMutation.isPending
-              ? "Salvando..."
-              : "Salvar"}
-        </Button>
-      </div>
+      {!hideGlobalSave && sections.some((section) => section.type === "single" || section.layout.submitMode !== "none") && (
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSave}
+            disabled={saveMutation.isPending || isUploadingFiles}
+            size="sm"
+          >
+            {isUploadingFiles
+              ? "Enviando arquivos..."
+              : saveMutation.isPending
+                ? "Salvando..."
+                : "Salvar"}
+          </Button>
+        </div>
+      )}
 
       {modalGroupCode && (() => {
         const grupo = multiGroups.find((g) => g.code === modalGroupCode);
         if (!grupo) return null;
         const registro =
           modalRecordIdx !== null
-            ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
+             ? (effectiveGroupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
             : null;
         return (
           <EntityRecordModal

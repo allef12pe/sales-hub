@@ -102,6 +102,108 @@ export interface EtapaDadosCampo extends FormularioCampo {
   lista_config?: ListaConfig | null;
 }
 
+export type DynamicUiActionType =
+  | "open_modal"
+  | "save_form"
+  | "delete_record"
+  | "navigate"
+  | "copy"
+  | "noop"
+  | `upload:${string}`
+  | `edit_inline:${string}`;
+
+export interface DynamicUiActionConfig {
+  type: DynamicUiActionType;
+  label?: string;
+  variant?: "default" | "secondary" | "outline" | "ghost" | "destructive";
+}
+
+export interface DynamicUiFieldBlock {
+  type: "field";
+  campo: string;
+  label?: string;
+  action?: DynamicUiActionConfig;
+  prefix?: string;
+  suffix?: string;
+}
+
+export interface DynamicUiLabelBlock {
+  type: "label";
+  label: string;
+  campo?: string;
+  prefix?: string;
+  suffix?: string;
+}
+
+export interface DynamicUiButtonBlock {
+  type: "button";
+  label: string;
+  action: DynamicUiActionConfig;
+}
+
+export interface DynamicUiContainerBlock {
+  type: "row" | "stack" | "grid" | "card" | "section" | "form";
+  title?: string;
+  style?: string;
+  children: DynamicUiBlock[];
+}
+
+export interface DynamicUiListBlock {
+  type: "list";
+  itemName?: string;
+  style?: string;
+  itemLayout: DynamicUiBlock;
+  emptyLabel?: string;
+}
+
+export interface DynamicUiModalTriggerBlock {
+  type: "modal_trigger";
+  label: string;
+  action?: DynamicUiActionConfig;
+}
+
+export type DynamicUiBlock =
+  | DynamicUiFieldBlock
+  | DynamicUiLabelBlock
+  | DynamicUiButtonBlock
+  | DynamicUiContainerBlock
+  | DynamicUiListBlock
+  | DynamicUiModalTriggerBlock;
+
+export interface DynamicUiLayoutRecord {
+  id: string;
+  code: string;
+  label: string;
+  entity_type: string;
+  data_source_type: string;
+  field_metadata_source_type: string;
+  field_metadata_entity_type: string | null;
+  field_metadata_status_id: number | null;
+  config: Record<string, unknown>;
+  ativo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useDynamicUiLayout(params: { layoutId?: string | null; layoutCode?: string | null }) {
+  return useQuery({
+    queryKey: ["dynamic-ui-layout", params.layoutId ?? null, params.layoutCode ?? null],
+    queryFn: async () => {
+      if (!params.layoutId && !params.layoutCode) return null;
+      const { data, error } = await supabase.rpc("get_dynamic_ui_layout" as any, {
+        p_id: params.layoutId ?? null,
+        p_code: params.layoutCode ?? null,
+      });
+      if (error) throw error;
+      const layout = (data ?? null) as DynamicUiLayoutRecord | null;
+      if (!layout || !layout.id) return null;
+      return layout;
+    },
+    enabled: Boolean(params.layoutId || params.layoutCode),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useStatusFormularioCampos(entidadeTipo: string, statusId: number | null) {
   return useQuery({
     queryKey: ["status-formulario", entidadeTipo, statusId],

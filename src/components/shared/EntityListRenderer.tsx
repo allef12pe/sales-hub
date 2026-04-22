@@ -15,6 +15,7 @@ import type {
   MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
 import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
+import { getActionFieldCode, resolveDynamicUiAction } from "./dynamicUiRuntime";
 
 interface Props {
   grupo: EtapaDadosCampo;
@@ -51,7 +52,10 @@ export function EntityListRenderer({
   const minCount = grupo.min_count ?? 0;
   const acoes = layout?.card.actions ?? config.acoes ?? [];
 
-  const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
+  const canAdd =
+    layout?.interaction === "modal_create_edit"
+      ? true
+      : acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
   const canDeleteFallback = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
   const uploadAcao = acoes.find((a) => a.tipo === "upload") as
     | { tipo: string; campo?: string; label: string }
@@ -68,7 +72,7 @@ export function EntityListRenderer({
             </span>
           )}
         </p>
-        {canAdd && (
+        {canAdd && layout?.interaction !== "visual_only" && (
           <Button
             type="button"
             variant="outline"
@@ -105,6 +109,7 @@ export function EntityListRenderer({
                 labelSingular={labelSingular}
                 canDelete={recordRules.canDelete || canDeleteFallback}
                 uploadAcao={uploadAcao}
+                blocks={layout?.blocks ?? []}
                 entityId={entityId}
                 onUpdateField={onUpdateField}
                 onRemove={onRemove}
@@ -207,6 +212,7 @@ function CardCollectionItem({
   onPendingFileChange,
   canUpload,
   canOpen,
+  blocks,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -223,15 +229,21 @@ function CardCollectionItem({
   onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
   canUpload: boolean;
   canOpen: boolean;
+  blocks: import("@/hooks/useStatusFormulario").DynamicUiBlock[];
 }) {
   const camposResumo = layout?.card.summary ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
   const valores = reg.valores ?? {};
   const badges = (layout?.card.badges ?? []).filter((b) => String(valores[b.campo] ?? "") === String(b.valor));
 
-  const uploadCampo = uploadAcao?.campo ? camposMap.get(uploadAcao.campo) : undefined;
-  const uploadValue = uploadAcao?.campo ? (valores[uploadAcao.campo] ?? "") as string : "";
+  const uploadActionFromBlocks = findUploadButtonBlock(blocks);
+  const uploadFieldCode = uploadAcao?.campo ?? (uploadActionFromBlocks && uploadActionFromBlocks.type === "button" ? getActionFieldCode(uploadActionFromBlocks.action.type) : undefined);
+  const uploadCampo = uploadFieldCode ? camposMap.get(uploadFieldCode) : undefined;
+  const uploadValue = uploadFieldCode ? (valores[uploadFieldCode] ?? "") as string : "";
   const uploadCfg = (uploadCampo?.render_config ?? {}) as FileUploadRenderConfig;
+  const uploadResolved = uploadActionFromBlocks
+    ? resolveDynamicUiAction(uploadActionFromBlocks.action, grupo.campos ?? [], valores, { isNewRecord: reg.id == null })
+    : null;
 
   const handleCardClick = () => {
     if (onOpenRecord) onOpenRecord(idx);
@@ -281,15 +293,15 @@ function CardCollectionItem({
               ))}
             </div>
           )}
-          {uploadAcao && uploadCampo && canUpload && (
+          {uploadCampo && (uploadResolved?.canRender ?? canUpload) && (
             <div onClick={stop}>
               <FileUploadField
                 value={uploadValue}
-                onChange={(v) => onUpdateField(idx, uploadAcao.campo!, v)}
+                onChange={(v) => uploadFieldCode && onUpdateField(idx, uploadFieldCode, v)}
                 mode="deferred"
                 pendingFile={pendingFile ?? null}
                 onFileSelected={(file) =>
-                  onPendingFileChange?.(idx, uploadAcao.campo!, file)
+                  uploadFieldCode && onPendingFileChange?.(idx, uploadFieldCode, file)
                 }
                 renderConfig={
                   Object.keys(uploadCfg).length > 0
@@ -297,7 +309,8 @@ function CardCollectionItem({
                     : { bucket: "comprovantes", accept: "image/*,application/pdf" }
                 }
                 context={{ entity_id: entityId ?? undefined, record_id: reg.id ?? "new" }}
-                buttonLabel={uploadAcao.label ?? "Anexar"}
+                buttonLabel={uploadAcao?.label ?? uploadActionFromBlocks?.label ?? "Anexar"}
+                disabled={!(uploadResolved?.canExecute ?? canUpload)}
               />
             </div>
           )}
@@ -320,6 +333,26 @@ function CardCollectionItem({
       </div>
     </div>
   );
+}
+
+function findUploadButtonBlock(blocks: import("@/hooks/useStatusFormulario").DynamicUiBlock[]) {
+  for (const block of blocks) {
+    if (block.type === "button" && block.action.type.startsWith("upload:")) {
+      return block;
+    }
+
+    if (block.type === "list") {
+      const nested = findUploadButtonBlock([block.itemLayout]);
+      if (nested) return nested;
+    }
+
+    if (block.type === "section" || block.type === "row" || block.type === "stack" || block.type === "grid" || block.type === "card" || block.type === "form") {
+      const nested = findUploadButtonBlock(block.children);
+      if (nested) return nested;
+    }
+  }
+
+  return null;
 }
 
 function BadgeChip({ badge }: { badge: ListaConfigBadge }) {

@@ -163,10 +163,14 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const { data: currentPaymentCampos } = useEtapaDados("won", won?.id ?? null, currentPaymentStatusId);
   const { data: fallbackPaymentCampos } = useEtapaDados("won", won?.id ?? null, fallbackPaymentStatusId);
   const paymentStatusId = useMemo(() => {
-    const hasCurrent = (currentPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
+    const hasCurrent = (currentPaymentCampos ?? []).some(
+      (campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento",
+    );
     if (hasCurrent && currentPaymentStatusId) return currentPaymentStatusId;
 
-    const hasFallback = (fallbackPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
+    const hasFallback = (fallbackPaymentCampos ?? []).some(
+      (campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento",
+    );
     if (hasFallback && fallbackPaymentStatusId) return fallbackPaymentStatusId;
 
     return currentPaymentStatusId ?? fallbackPaymentStatusId ?? 1;
@@ -414,7 +418,12 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                 statusId={paymentStatusId}
                 entityId={won.id}
                 renderMode="card"
+                dynamicLayoutCode="won_pagamentos_geral"
+                hideGlobalSave
                 layout={{
+                  dataSourceType: "won_pagamentos",
+                  submitMode: "none",
+                  interaction: "modal_create_edit",
                   includeSingleFields: false,
                   includeMultiGroups: true,
                   groupCodes: ["pagamento"],
@@ -422,7 +431,10 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                   groups: {
                     pagamento: {
                       mode: "card_collection",
+                      interaction: "modal_create_edit",
+                      submitMode: "none",
                       style: { variant: "inline" },
+                      modal: { mode: "form", fields: "all_visible" },
                     },
                   },
                 }}
