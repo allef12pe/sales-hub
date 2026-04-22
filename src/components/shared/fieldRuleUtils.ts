@@ -24,6 +24,13 @@ export interface ResolvedFieldRules {
   helperText?: string;
 }
 
+export interface MultiGroupRecordRules {
+  canOpen: boolean;
+  readOnly: boolean;
+  canDelete: boolean;
+  lockEdit: boolean;
+}
+
 function hasValue(value?: string | null, pendingFile?: boolean) {
   return Boolean((value ?? "").toString().trim()) || pendingFile === true;
 }
@@ -75,5 +82,38 @@ export function resolveFieldRules(
     missing,
     showRestrictedMissing,
     helperText: showRestrictedMissing ? "Pendente — você não tem permissão para editar este campo." : undefined,
+  };
+}
+
+export function resolveMultiGroupRecordRules(
+  grupo: Pick<DynamicField, "lista_config" | "campos">,
+  {
+    valores = {},
+    isNewRecord = false,
+    permissionContext,
+  }: {
+    valores?: Record<string, string | null>;
+    isNewRecord?: boolean;
+    permissionContext?: PermissionContext;
+  } = {},
+): MultiGroupRecordRules {
+  const acoes = grupo.lista_config?.acoes ?? [];
+  const lockEdit = !isNewRecord && acoes.some((acao) => acao.tipo === "lock_edit");
+  const visibleFields = (grupo.campos ?? []).map((campo) =>
+    resolveFieldRules(campo, {
+      value: (valores[campo.code] ?? "") as string,
+      isNewRecord,
+      permissionContext,
+    }),
+  );
+
+  const anyVisible = visibleFields.some((rules) => rules.shouldRender);
+  const anyEditable = !lockEdit && visibleFields.some((rules) => rules.canEdit);
+
+  return {
+    canOpen: anyVisible,
+    readOnly: !anyEditable,
+    canDelete: acoes.some((acao) => acao.tipo === "delete"),
+    lockEdit,
   };
 }
