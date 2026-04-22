@@ -106,7 +106,7 @@ export function EntityRecordModal({
               permissionContext: { isAdmin, hasPermission },
             });
             const effectiveCanEdit = !readOnly && rules.canEdit;
-            const state = computeFieldState(v, rules.required, editavel && rules.canEdit, rules.showRestrictedMissing);
+            const state = computeFieldState(v, rules.required, effectiveCanEdit, rules.showRestrictedMissing);
             const camposObj = {
               ...(campo as EtapaDadosCampo),
               valor: v,

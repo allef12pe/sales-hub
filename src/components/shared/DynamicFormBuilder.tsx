@@ -14,6 +14,7 @@ import { EntityRecordModal } from "./EntityRecordModal";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import type { FileUploadRenderConfig } from "./FileUploadField";
 import { resolveFieldRules } from "./fieldRuleUtils";
+import { usePermissoes } from "@/hooks/usePermissoes";
 import {
   buildEtapaPayload,
   cloneGroupValues,
@@ -39,6 +40,7 @@ export function DynamicFormBuilder({
   onSaved,
   renderMode = "inline",
 }: Props) {
+  const { hasPermission, isAdmin } = usePermissoes();
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
   const saveMutation = useSaveEtapaDados(entidadeTipo, entityId);
   const { upload } = useFileUpload();
@@ -288,7 +290,10 @@ export function DynamicFormBuilder({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {camposGrupo.map((campo) => {
                 const v = singleValues[campo.code] ?? "";
-                const rules = resolveFieldRules(campo, { value: v });
+                 const rules = resolveFieldRules(campo, {
+                   value: v,
+                   permissionContext: { isAdmin, hasPermission },
+                 });
                 const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
                 return (
                   <FieldRenderer
@@ -350,7 +355,7 @@ export function DynamicFormBuilder({
         const lockEdit = (grupo.lista_config?.acoes ?? []).some(
           (a) => a.tipo === "lock_edit",
         );
-        const readOnly = isExisting && lockEdit;
+               const readOnly = isExisting && lockEdit;
         return (
           <EntityRecordModal
             open
