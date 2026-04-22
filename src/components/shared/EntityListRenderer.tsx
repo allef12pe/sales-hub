@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
-import { resolveFieldRules } from "./fieldRuleUtils";
+import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import type {
   EtapaDadosCampo,
@@ -49,7 +49,6 @@ export function EntityListRenderer({
   const acoes = config.acoes ?? [];
 
   const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
-  const canDelete = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
   const uploadAcao = acoes.find((a) => a.tipo === "upload") as
     | { tipo: string; campo?: string; label: string }
     | undefined;
@@ -93,7 +92,7 @@ export function EntityListRenderer({
               grupo={grupo}
               config={config}
               labelSingular={labelSingular}
-              canDelete={canDelete}
+              canDelete={recordRules.canDelete}
               uploadAcao={uploadAcao}
               entityId={entityId}
               onUpdateField={onUpdateField}
@@ -105,12 +104,11 @@ export function EntityListRenderer({
                   : null
               }
               onPendingFileChange={onPendingFileChange}
-              canUpload={Boolean(
-                uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
-                  isAdmin,
-                  hasPermission,
-                }),
-              )}
+              canUpload={recordRules.canOpen && Boolean(uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
+                isAdmin,
+                hasPermission,
+              }))}
+              canOpen={recordRules.canOpen}
             />
           ))}
         </div>
@@ -125,7 +123,11 @@ export function EntityListRenderer({
                 <p className="text-xs font-medium">
                   {labelSingular} {idx + 1}
                 </p>
-                {canDelete && (
+                {resolveMultiGroupRecordRules(grupo, {
+                  valores: reg.valores ?? {},
+                  isNewRecord: reg.id == null,
+                  permissionContext: { isAdmin, hasPermission },
+                }).canDelete && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -185,6 +187,7 @@ function CardCollectionItem({
   pendingFile,
   onPendingFileChange,
   canUpload,
+  canOpen,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -200,6 +203,7 @@ function CardCollectionItem({
   pendingFile?: File | null;
   onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
   canUpload: boolean;
+  canOpen: boolean;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
@@ -219,10 +223,10 @@ function CardCollectionItem({
     <div
       className={cn(
         "border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors",
-        onOpenRecord && "cursor-pointer",
+        onOpenRecord && canOpen && "cursor-pointer",
       )}
-      onClick={onOpenRecord ? handleCardClick : undefined}
-      role={onOpenRecord ? "button" : undefined}
+      onClick={onOpenRecord && canOpen ? handleCardClick : undefined}
+      role={onOpenRecord && canOpen ? "button" : undefined}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex-1 min-w-0">
