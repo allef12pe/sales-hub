@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
-import { resolveFieldRules } from "./fieldRuleUtils";
+import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
 import { usePermissoes } from "@/hooks/usePermissoes";
 
 interface Props {
@@ -32,6 +32,15 @@ export function EntityRecordModal({
   const { hasPermission, isAdmin } = usePermissoes();
   const isNew = registro === null || registro?.id == null;
   const labelSingular = grupo.lista_config?.label_singular ?? "Registro";
+  const recordRules = useMemo(
+    () =>
+      resolveMultiGroupRecordRules(grupo, {
+        valores: registro?.valores ?? {},
+        isNewRecord: isNew,
+        permissionContext: { isAdmin, hasPermission },
+      }),
+    [grupo, hasPermission, isAdmin, isNew, registro?.valores],
+  );
 
   const [valores, setValores] = useState<Record<string, string>>({});
 
@@ -68,6 +77,7 @@ export function EntityRecordModal({
       const rules = resolveFieldRules(c, {
         value: valores[c.code] ?? "",
         isNewRecord: isNew,
+          permissionContext: { isAdmin, hasPermission },
       });
       if (rules.missing) {
         missing.push(c.label);
@@ -84,7 +94,9 @@ export function EntityRecordModal({
     onSubmit(out);
   };
 
-  const title = readOnly
+  const modalReadOnly = readOnly || recordRules.readOnly;
+
+  const title = modalReadOnly
     ? `Detalhes — ${labelSingular.toLowerCase()}`
     : isNew
       ? `Novo ${labelSingular.toLowerCase()}`
@@ -105,7 +117,7 @@ export function EntityRecordModal({
               isNewRecord: isNew,
               permissionContext: { isAdmin, hasPermission },
             });
-            const effectiveCanEdit = !readOnly && rules.canEdit;
+             const effectiveCanEdit = !modalReadOnly && rules.canEdit;
             const state = computeFieldState(v, rules.required, effectiveCanEdit, rules.showRestrictedMissing);
             const camposObj = {
               ...(campo as EtapaDadosCampo),
@@ -131,9 +143,9 @@ export function EntityRecordModal({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            {readOnly ? "Fechar" : "Cancelar"}
+            {modalReadOnly ? "Fechar" : "Cancelar"}
           </Button>
-          {!readOnly && (
+          {!modalReadOnly && (
             <Button onClick={handleSubmit} disabled={isSaving}>
               {isSaving ? "Salvando..." : "Salvar"}
             </Button>
