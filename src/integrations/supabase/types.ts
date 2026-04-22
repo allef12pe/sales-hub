@@ -260,6 +260,51 @@ export type Database = {
         }
         Relationships: []
       }
+      dynamic_ui_layout: {
+        Row: {
+          ativo: boolean
+          code: string
+          config: Json
+          created_at: string
+          data_source_type: string
+          entity_type: string
+          field_metadata_entity_type: string | null
+          field_metadata_source_type: string
+          field_metadata_status_id: number | null
+          id: string
+          label: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          code: string
+          config?: Json
+          created_at?: string
+          data_source_type: string
+          entity_type: string
+          field_metadata_entity_type?: string | null
+          field_metadata_source_type?: string
+          field_metadata_status_id?: number | null
+          id?: string
+          label: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          code?: string
+          config?: Json
+          created_at?: string
+          data_source_type?: string
+          entity_type?: string
+          field_metadata_entity_type?: string | null
+          field_metadata_source_type?: string
+          field_metadata_status_id?: number | null
+          id?: string
+          label?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -576,6 +621,10 @@ export type Database = {
           escopo: string
           permissao: string
         }[]
+      }
+      get_dynamic_ui_layout: {
+        Args: { p_code?: string; p_id?: string }
+        Returns: Json
       }
       get_entidade_atributos: {
         Args: { p_entidade_tipo: string }
