@@ -11,6 +11,7 @@ import { ENTITY_LABELS } from "./dynamicFormBuilderUtils";
 
 export interface DynamicFormLayoutConfig {
   dynamicUiLayout?: DynamicUiLayoutRecord | null;
+  dataSourceType?: "etapa_dados" | "won_pagamentos";
   submitMode?: "global" | "section" | "none";
   interaction?: "form" | "visual_only" | "modal_edit" | "modal_create_edit";
   includeSingleFields?: boolean;
