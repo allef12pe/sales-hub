@@ -201,7 +201,7 @@ export function DynamicFormBuilder({
     const missing = validateEtapaPayload(
       resolvedLayout.campos,
       singleValues,
-      groupValues,
+      effectiveGroupValues,
       pendingUploads,
       entidadeTipo,
       { isAdmin, hasPermission },
@@ -212,7 +212,7 @@ export function DynamicFormBuilder({
       return;
     }
 
-    const resolvedGroups: GroupValues = cloneGroupValues(groupValues);
+    const resolvedGroups: GroupValues = cloneGroupValues(effectiveGroupValues);
     const pendingEntries: Array<{
       groupCode: string;
       idx: number;
