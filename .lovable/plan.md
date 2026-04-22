@@ -1,114 +1,121 @@
 
-## Corrigir a persistência do comprovante sem mexer no `lock_edit`
+## Correção proposta para o `link_comprovante`
 
-### Diretriz confirmada
-Não vou alterar o `lock_edit`.
+### O que já está claro
+O problema não é mais o upload.
 
-Ele continua valendo exatamente como hoje:
-- registros/bloqueios que dependem de edição por usuário específico permanecem protegidos;
-- a correção do comprovante será feita sem liberar edição indevida de campos travados.
+Hoje o fluxo já prova isso:
+1. o arquivo sobe no bucket;
+2. a URL pública retorna;
+3. o campo passa a mostrar “Ver arquivo”.
 
-## Diagnóstico consolidado
-O problema do comprovante pode estar em um destes pontos do fluxo:
+Ou seja: a URL está sendo gerada no frontend.
+
+## Causa raiz encontrada
+O ponto em que o dado se perde é na RPC `public.save_etapa_dados`, no tratamento dos grupos `multi_group`.
+
+### Por quê isso acontece
+O frontend envia pagamentos com a chave do grupo neste formato:
 
 ```text
-seleciona arquivo
--> arquivo fica em pendingUploads
--> clica Salvar
--> upload no Storage
--> URL retorna
--> URL é injetada em resolvedGroups[group][idx].valores.link_comprovante
--> monta payload
--> chama public.save_etapa_dados
--> update em analytics.wons_pagamento.link_comprovante
+__group_pagamento__
 ```
 
-Hoje os pontos mais prováveis são:
-1. a URL não estar entrando no payload final;
-2. o payload estar saindo correto, mas a RPC não atualizar o registro esperado;
-3. a validação/frontend interromper o fluxo depois do upload e antes da persistência;
-4. o save parcial do grupo sobrescrever ou descartar `link_comprovante` em algum momento.
+Isso vem do próprio `get_etapa_dados`, que monta o código assim:
+```sql
+'__group_' || v_origem || '__'
+```
+
+Só que a função `save_etapa_dados` tenta recuperar o nome da origem com esta lógica:
+
+```sql
+v_origem := substring(v_key from 9 for length(v_key) - 12);
+```
+
+Para `__group_pagamento__`, isso não devolve `pagamento` inteiro.  
+Ela corta o nome da origem e a busca por metadata falha:
+
+```text
+entidade_tipo = 'pagamen' (ou equivalente truncado)
+```
+
+Quando isso falha:
+- `SELECT ea.sql_expression ... WHERE ea.entidade_tipo = v_origem ...` não encontra nada;
+- a função cai em `CONTINUE`;
+- o bloco inteiro de pagamento é ignorado silenciosamente;
+- a URL existe no payload, mas não chega ao `UPDATE` de `analytics.wons_pagamento.link_comprovante`.
+
+### Em resumo
+Eu consigo colocar a URL no estado local e no payload do frontend, mas hoje a função do banco está interpretando errado a chave do grupo e descartando justamente o bloco onde o `link_comprovante` deveria ser persistido.
 
 ## O que será ajustado
 
-### 1) Instrumentar a investigação do fluxo do comprovante
-Vou rastrear explicitamente o caminho do `link_comprovante` sem alterar a regra de permissão:
-- confirmar se o `upload()` retorna URL;
-- confirmar se essa URL entra em `resolvedGroups[groupCode][idx].valores[fieldCode]`;
-- confirmar se o `payload` enviado para `public.save_etapa_dados` contém `link_comprovante`;
-- confirmar se a RPC recebe e aplica esse valor no `UPDATE` de `analytics.wons_pagamento`.
+### 1) Corrigir a extração do nome do grupo na RPC
+Atualizar `public.save_etapa_dados` para extrair corretamente `pagamento` de `__group_pagamento__`.
 
-### 2) Corrigir a ordem do salvamento no frontend
-O fluxo será reorganizado para respeitar esta regra:
-- se ainda faltarem dados obrigatórios, não sobe arquivo e não tenta salvar;
-- só depois que a etapa estiver apta a salvar é que o upload acontece;
-- após o upload bem-sucedido, a URL entra no payload e a RPC é chamada na mesma tentativa.
-
-Resultado:
+Objetivo:
 ```text
-sem obrigatórios preenchidos -> não faz upload
-com obrigatórios preenchidos -> faz upload -> recebe URL -> salva banco
+__group_pagamento__ -> pagamento
 ```
 
-Isso evita arquivo órfão no bucket e elimina o cenário “subiu no Storage mas nem tentou persistir”.
+Esse é o ponto principal da falha.
 
-### 3) Preservar o `lock_edit` e tratar apenas o comprovante no fluxo principal
-Como o `lock_edit` não pode ser alterado:
-- não vou destravar edição de campos bloqueados;
-- a investigação ficará centrada no fluxo do botão principal **Salvar**;
-- o upload deferido continuará apenas anexando o arquivo em memória até esse save final.
+### 2) Garantir erro explícito quando `link_comprovante` não for persistido
+Hoje a função pode terminar “com sucesso” mesmo ignorando o grupo.
 
-Se houver campos obrigatórios bloqueados por regra da etapa, isso será tratado como regra de negócio preservada, não como algo a ser “afrouxado” no componente.
+Vou reforçar a RPC para que:
+- se vier `link_comprovante` preenchido no payload;
+- e nenhum registro de pagamento for realmente atualizado;
+- a função lance erro em vez de terminar silenciosamente.
 
-### 4) Verificar se o registro correto de pagamento está sendo atualizado
-Vou conferir se o save usa corretamente:
-- `groupCode`;
-- `idx`;
-- `reg.id`;
-- `fieldCode = link_comprovante`.
+Assim o app não vai mais mascarar o problema.
 
-O objetivo é garantir que a URL retornada do upload não fique só no estado local, e sim chegue ao registro certo de `analytics.wons_pagamento`.
+### 3) Não mostrar sucesso enquanto o comprovante não estiver salvo de verdade
+Hoje o sucesso vem do `useSaveEtapaDados.onSuccess`, que exibe:
 
-### 5) Reforçar a persistência na RPC `public.save_etapa_dados`
-Sem mudar a regra funcional de permissões, a revisão da RPC será focada em:
-- confirmar que `link_comprovante` está mapeado para a coluna física correta;
-- persistir `NULL` quando o valor vier vazio ou nulo;
-- persistir a URL quando ela vier preenchida;
-- melhorar a mensagem de erro para deixar explícito quando o campo foi recebido, mas não foi aplicado.
-
-### 6) Validar a leitura após o save
-Depois da correção:
-- salvar comprovante;
-- verificar no banco se `analytics.wons_pagamento.link_comprovante` foi atualizado;
-- recarregar a tela;
-- confirmar que o hook e a view leem o valor salvo corretamente.
-
-## Arquivos e áreas da correção
-- `src/components/shared/DynamicFormBuilder.tsx`
-  - validar antes do upload;
-  - garantir que a URL retornada entre no payload final;
-  - impedir avanço se a etapa ainda não puder ser salva.
-- `public.save_etapa_dados`
-  - revisar persistência de `link_comprovante`;
-  - garantir `NULL` quando vazio e URL quando preenchido;
-  - melhorar rastreabilidade do erro.
-- revisão pontual do consumo já alinhado de pagamentos
-  - manter `link_comprovante` como nome único de ponta a ponta.
-
-## O que não será alterado
-- `lock_edit`
-- regra de usuário específico poder editar determinados dados
-- política de bloqueio por etapa
-
-## Resultado esperado
 ```text
-usuário anexa comprovante
--> arquivo fica pendente
--> clica Salvar
--> sistema valida se pode salvar a etapa
--> faz upload no Storage
--> recebe URL
--> inclui URL em link_comprovante no payload
--> public.save_etapa_dados atualiza analytics.wons_pagamento.link_comprovante
--> ao recarregar, o comprovante aparece salvo
+Dados salvos com sucesso!
 ```
+
+Isso acontece só porque a RPC não está falhando, mesmo sem atualizar o pagamento.
+
+Vou ajustar o fluxo para:
+- só mostrar sucesso quando o save terminar sem erro;
+- e, no caso do comprovante, exigir confirmação real de persistência antes de considerar concluído.
+
+### 4) Validar explicitamente o caminho da URL
+Vou manter a checagem ponta a ponta deste caminho:
+
+```text
+upload() retorna URL
+-> resolvedGroups[groupCode][idx].valores.link_comprovante recebe a URL
+-> payload final inclui __group_pagamento__
+-> save_etapa_dados entra no bloco correto de pagamento
+-> UPDATE atinge analytics.wons_pagamento.link_comprovante
+```
+
+## Arquivos e pontos que entrarão na correção
+- `supabase/migrations/...`
+  - corrigir a lógica de parsing de `__group_pagamento__` dentro de `public.save_etapa_dados`
+  - falhar explicitamente quando `link_comprovante` vier preenchido e não for persistido
+- `src/hooks/useStatusFormulario.ts`
+  - ajustar o comportamento de sucesso para não indicar salvamento válido quando a persistência do comprovante falhar
+- revisão do fluxo em:
+  - `src/components/shared/DynamicFormBuilder.tsx`
+
+## Resultado esperado após a correção
+```text
+seleciona comprovante
+-> upload retorna URL
+-> payload inclui link_comprovante dentro de __group_pagamento__
+-> save_etapa_dados reconhece corretamente o grupo pagamento
+-> UPDATE roda em analytics.wons_pagamento.link_comprovante
+-> só então a UI mostra sucesso
+```
+
+## Resposta direta à sua pergunta
+O motivo de “simplesmente não conseguir colocar o link retornado” não é que a URL não exista.
+
+Ela existe.
+
+O problema é que, quando ela chega ao banco, a função responsável por salvar grupos dinâmicos está lendo errado a chave `__group_pagamento__` e por isso não entra no bloco que atualiza `wons_pagamento`. Então o valor fica disponível no frontend, mas é descartado antes do `UPDATE`.
