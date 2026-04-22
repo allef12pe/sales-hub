@@ -150,9 +150,11 @@ export function useSaveEtapaDados(entidadeTipo: string, entityId: number | null)
       toast.success("Dados salvos com sucesso!");
       qc.invalidateQueries({ queryKey: ["etapa-dados", entidadeTipo, entityId] });
       qc.invalidateQueries({ queryKey: ["won-detail", entityId] });
+      qc.invalidateQueries({ queryKey: ["won-pagamentos", entityId] });
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao salvar: ${error.message ?? "desconhecido"}`);
+      const message = error.message?.replace(/^save_etapa_dados:\s*/i, "") ?? "desconhecido";
+      toast.error(`Erro ao salvar: ${message}`);
     },
   });
 }
