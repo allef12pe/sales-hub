@@ -17,7 +17,7 @@ export interface KanbanWon {
   status_id: number;
   status_nome: string;
   produto_nome: string | null;
-  valor: number | null;
+  valor: number;
   total_count: number;
 }
 
