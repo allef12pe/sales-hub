@@ -14,9 +14,11 @@ import type {
   ListaConfigCampoResumo,
   MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
+import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
 
 interface Props {
   grupo: EtapaDadosCampo;
+  layout?: ResolvedDynamicFormGroupLayout;
   registros: MultiGroupRegistro[];
   onUpdateField: (idx: number, fieldCode: string, val: string) => void;
   onAdd: () => void;
@@ -31,6 +33,7 @@ interface Props {
 
 export function EntityListRenderer({
   grupo,
+  layout,
   registros,
   onUpdateField,
   onAdd,
@@ -42,11 +45,11 @@ export function EntityListRenderer({
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
   const config: ListaConfig = grupo.lista_config ?? {};
-  const modo = config.modo_render ?? "form_repeater";
-  const labelSingular = config.label_singular ?? labelize(grupo.entidade_origem);
-  const labelPlural = config.label_plural ?? `${labelSingular}s`;
+  const modo = layout?.mode ?? config.modo_render ?? "form_repeater";
+  const labelSingular = layout?.labels.singular ?? config.label_singular ?? labelize(grupo.entidade_origem);
+  const labelPlural = layout?.labels.plural ?? config.label_plural ?? `${labelSingular}s`;
   const minCount = grupo.min_count ?? 0;
-  const acoes = config.acoes ?? [];
+  const acoes = layout?.card.actions ?? config.acoes ?? [];
 
   const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
   const canDeleteFallback = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
@@ -98,7 +101,7 @@ export function EntityListRenderer({
                 reg={reg}
                 idx={idx}
                 grupo={grupo}
-                config={config}
+                layout={layout}
                 labelSingular={labelSingular}
                 canDelete={recordRules.canDelete || canDeleteFallback}
                 uploadAcao={uploadAcao}
@@ -190,7 +193,7 @@ function CardCollectionItem({
   reg,
   idx,
   grupo,
-  config,
+  layout,
   labelSingular,
   canDelete,
   uploadAcao,
@@ -206,7 +209,7 @@ function CardCollectionItem({
   reg: MultiGroupRegistro;
   idx: number;
   grupo: EtapaDadosCampo;
-  config: ListaConfig;
+  layout?: ResolvedDynamicFormGroupLayout;
   labelSingular: string;
   canDelete: boolean;
   uploadAcao?: { tipo: string; campo?: string; label: string };
@@ -219,10 +222,10 @@ function CardCollectionItem({
   canUpload: boolean;
   canOpen: boolean;
 }) {
-  const camposResumo = config.campos_resumo ?? [];
+  const camposResumo = layout?.card.summary ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
   const valores = reg.valores ?? {};
-  const badges = (config.badges ?? []).filter((b) => String(valores[b.campo] ?? "") === String(b.valor));
+  const badges = (layout?.card.badges ?? []).filter((b) => String(valores[b.campo] ?? "") === String(b.valor));
 
   const uploadCampo = uploadAcao?.campo ? camposMap.get(uploadAcao.campo) : undefined;
   const uploadValue = uploadAcao?.campo ? (valores[uploadAcao.campo] ?? "") as string : "";
@@ -237,6 +240,8 @@ function CardCollectionItem({
     <div
       className={cn(
         "border rounded-md p-3 bg-muted/10 hover:bg-muted/20 transition-colors",
+        layout?.style.variant === "inline" && "py-2",
+        layout?.style.variant === "compact" && "px-2 py-2",
         onOpenRecord && canOpen && "cursor-pointer",
       )}
       onClick={onOpenRecord && canOpen ? handleCardClick : undefined}
