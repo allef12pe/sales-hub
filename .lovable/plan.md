@@ -1,134 +1,180 @@
 
-## Ajustes no módulo de vendas e no formulário dinâmico
+## Ajustes em vendas, pagamentos e permissões
 
-### 1) Remover `valor` da venda e passar a usar soma dos pagamentos
-**Objetivo:** `analytics.wons_novo.valor` deixa de ser fonte de verdade; o total da venda passa a ser derivado da soma dos registros de `analytics.wons_pagamento`.
+### 1) Alinhar o modal de pagamento ao mesmo motor de metadados/permissões
+Hoje o pagamento já nasce da estrutura `multi_group` do formulário dinâmico, mas o modal (`EntityRecordModal`) ainda resolve regras de forma parcial e diferente do renderer principal.
 
-**Banco / RPCs**
-- Revisar a RPC de criação de venda (`insert_won_novo` encontrada nas migrations) para:
-  - parar de exigir `p_valor` como input obrigatório;
-  - criar o won sem depender da coluna `valor`;
-  - calcular o total a partir de `p_pagamentos` quando necessário para regras internas.
-- Revisar as RPCs/consultas que ainda leem `wons_novo.valor`, especialmente:
-  - `get_won_detail`
-  - listagens/kanban de vendas
-  - métricas/relatórios que usem `wons.valor` ou `wons_novo.valor`
-- Ajustar metadados em `analytics.entidade_atributo`, `status_formulario_campo` e demais referências para que o campo `valor` de `won` não apareça mais como atributo configurável, obrigatório, visível ou editável.
-- Se a coluna física `analytics.wons_novo.valor` realmente tiver sido removida do schema, alinhar todas as RPCs ao novo schema. Se ainda existir mas ficou obsoleta, parar de usá-la nas queries e gravações.
+**Vou ajustar para:**
+- fazer o modal usar exatamente a mesma base de decisão de renderização já usada no `FieldRenderer` + `resolveFieldRules`;
+- passar o contexto real de permissões do usuário para o modal de registro (`isAdmin`, `hasPermission`);
+- respeitar no modal:
+  - `permissao_ver`
+  - `permissao_editar`
+  - `visivel`
+  - `editavel`
+  - `render_config.display_mode`
+- garantir o comportamento correto:
+  - pode ver e não pode editar → read-only
+  - pode editar → edição inline ou modo de formulário conforme o metadata
+  - campo obrigatório sem permissão de ver/editar → aparece como exceção read-only com aviso de pendência
 
-**Frontend**
-- Remover o campo “Valor total” de `src/components/vendas/CriarVendaModal.tsx`.
-- Remover o estado `valorTotal`, validações ligadas a ele e o envio de `p_valor`.
-- Exibir o valor da venda na UI sempre como:
-  - soma dos pagamentos carregados por `useWonPagamentos`, ou
-  - valor agregado retornado pela RPC já recalculado.
-- Ajustar `VendaProfileView.tsx` para:
-  - não permitir mais edição manual de `valor`;
-  - trocar o card/header de “Valor” por “Total recebido”/“Valor da venda” derivado da soma dos pagamentos;
-  - manter cashback e demais badges sem depender do campo antigo.
-- Revisar `useWonDetail.ts` e consumidores para não assumir `won.valor` como campo editável.
+**Problema identificado**
+No estado atual:
+- `FieldRenderer` consulta `usePermissoes`, mas
+- `EntityRecordModal` e partes da validação montam regras sem passar esse mesmo contexto;
+- além disso, o modal força `display_mode: "form"`, o que pode divergir do metadata configurado.
 
-### 2) Unificar a base de regras entre UI e salvamento do formulário dinâmico
-**Problema atual identificado:** a UI usa `visivel`, `editavel`, `permissao_ver`, `permissao_editar`, mas a validação de obrigatórios (`validateEtapaPayload`, `getMissingRequiredFields`, `EntityRecordModal`) ainda usa regras parciais e pode divergir do backend.
+**Resultado esperado**
+O mesmo campo de pagamento terá o mesmo comportamento:
+- no card/lista,
+- na tela da venda,
+- no modal de pagamento,
+- e na validação de obrigatórios.
 
-**Ajuste proposto**
-- Criar uma camada compartilhada de resolução de estado do campo, reaproveitada em:
-  - `FieldRenderer.tsx`
-  - `DynamicFormBuilder.tsx`
-  - `EntityListRenderer.tsx`
-  - `EntityRecordModal.tsx`
-  - `dynamicFormBuilderUtils.ts`
-  - `statusValidation.ts`
-- Essa camada deve responder, por campo:
-  - pode ver?
-  - pode editar?
-  - é obrigatório efetivo?
-  - está faltando?
-  - precisa aparecer como exceção por ser obrigatório pendente?
-- Regra central:
-  - a UI deve refletir exatamente a mesma base conceitual da validação/salvamento;
-  - se não pode editar, o campo aparece como read-only;
-  - se tentar salvar por fora, o backend continua sendo a camada final de bloqueio.
+### 2) Sincronizar renderização com permissões em todos os pontos de vendas
+Vou consolidar a regra para que a renderização não dependa do componente onde o campo aparece.
 
-### 3) Exceção para campos obrigatórios sem permissão
-**Nova regra pedida**
-- Se um campo é obrigatório, mas o usuário não tem permissão de ver e nem de editar, ele deve mesmo assim aparecer no formulário como exceção.
-- Esse campo deve ser exibido:
-  - com a label original;
-  - em modo somente leitura;
-  - com indicação clara de que falta preenchimento;
-  - com mensagem de que o usuário não tem permissão para editar.
-
-**Implementação**
-- Ajustar o renderer para não retornar `null` automaticamente quando `!canSee`, desde que:
-  - o campo seja obrigatório;
-  - esteja faltando;
-  - e seja relevante para a etapa/status atual.
-- Exibir um estado especial visual, por exemplo:
-  - label em vermelho;
-  - container com borda destrutiva suave;
-  - valor “Pendente — sem permissão para editar”.
-- Aplicar isso também no modal de campos pendentes (`MissingFieldsModal`) e nas validações de troca de status.
-
-### 4) Dar mais destaque visual aos campos faltantes
-**Objetivo:** pendências obrigatórias devem saltar mais aos olhos durante edição inline e em formulários normais.
-
-**Direção visual**
-- Manter o tema dark minimalista já usado no projeto.
-- Destacar campos faltantes com uma combinação consistente:
-  - label em vermelho/destructive;
-  - asterisco mais evidente;
-  - borda destrutiva;
-  - fundo muito sutil em destructive/5 ou destructive/10;
-  - texto auxiliar curto quando necessário.
-- No modo `inline_edit`, além do lápis amarelo:
-  - quando faltante, mostrar o valor-placeholder em vermelho;
-  - trocar o ícone/estado visual para prioridade alta;
-  - manter consistência com `computeFieldState`.
-
-**Arquivos principais**
-- `src/components/shared/FieldRenderer.tsx`
-- `src/components/shared/EntityListRenderer.tsx`
+**Arquivos centrais**
 - `src/components/shared/EntityRecordModal.tsx`
+- `src/components/shared/EntityListRenderer.tsx`
 - `src/components/shared/DynamicFormBuilder.tsx`
-- `src/components/shared/dynamicFormBuilderUtils.ts`
+- `src/components/shared/FieldRenderer.tsx`
+- `src/components/shared/fieldRuleUtils.ts`
 - `src/lib/statusValidation.ts`
-- `src/components/shared/MissingFieldsModal.tsx`
 
-### 5) Ajustar a detecção de campos faltantes para respeitar as novas regras
-**Hoje**
-- `getMissingRequiredFields` e `validateEtapaPayload` olham basicamente para `obrigatorio` + valor vazio.
-- Isso não está totalmente sincronizado com permissão/visibilidade.
+**Ajustes**
+- eliminar diferenças entre modal, lista e builder principal;
+- usar a mesma resolução para:
+  - renderizar ou não renderizar;
+  - read-only;
+  - inline edit;
+  - destaque de faltante;
+  - exceção para obrigatório sem permissão;
+- revisar a validação para `multi_group` de pagamento, para que “faltante” siga a mesma lógica da UI.
 
-**Passará a fazer**
-- considerar campos obrigatórios faltantes com base na mesma regra compartilhada;
-- não esconder da checagem campos obrigatórios sem permissão;
-- continuar respeitando exceções já existentes como `hide_on_create`;
-- aplicar a mesma lógica em singles e `multi_group`.
+### 3) Trocar a seção manual de pagamentos da venda por renderização baseada no form builder
+Hoje `VendaProfileView` tem uma listagem manual dos pagamentos, com badges/links/botão de excluir fora do motor de metadata.
 
-### 6) Ajustes técnicos no banco que provavelmente serão necessários
-Como o pedido mexe em fonte de verdade e metadados, a implementação deve incluir migration para:
-- revisar/remover referências do atributo `valor` em `analytics.entidade_atributo` para `won`;
-- revisar/remover referências correlatas em `analytics.status_formulario_campo`;
-- ajustar RPCs que ainda inserem, atualizam ou selecionam `wons_novo.valor`;
-- garantir que relatórios/listas passem a usar agregação de `wons_pagamento.valor`.
+**Vou substituir ou encapsular essa parte para que pagamentos sejam exibidos pelo fluxo metadata-driven**, aproveitando:
+- `EntityListRenderer`
+- `EntityRecordModal`
+- metadados do grupo `pagamento`
+- ações e campos definidos em `lista_config` / `render_config`
 
-### 7) Validação e teste
-Após implementar:
-- testar criação de venda sem campo de valor total;
-- confirmar que o total exibido bate com a soma dos pagamentos;
-- testar troca de status com:
-  - campo obrigatório editável;
-  - campo obrigatório read-only;
-  - campo obrigatório sem permissão de ver/editar;
-- confirmar que o modal de pendências mostra esses casos corretamente;
-- rodar lint e testes existentes;
-- revisar visualmente o comportamento no preview.
+**Objetivo**
+Evitar o cenário atual em que:
+- na tela principal o usuário consegue anexar comprovante de um jeito,
+- mas no modal o campo fica read-only por outra regra.
 
-### Resultado esperado
-- Nova venda não pede mais “valor total”.
-- O valor da venda passa a ser sempre a soma dos pagamentos.
-- O campo `valor` deixa de existir como campo configurável/editável de `won`.
-- UI e validação usam a mesma base de regra para visibilidade, edição e obrigatoriedade.
-- Campos obrigatórios pendentes ficam mais visíveis.
-- Campos obrigatórios sem permissão aparecem como exceção, em read-only, com aviso claro.
+**Resultado**
+Pagamento passa a ter uma única fonte de verdade de renderização.
+
+### 4) Criar permissões operacionais de vendas e pagamentos
+Vou adicionar suporte completo às novas permissões pedidas:
+
+**Vendas**
+- `venda.criar`
+- `venda.editar`
+- `venda.deletar`
+
+**Pagamentos**
+- `pagamento.validar`
+- `pagamento.deletar`
+
+**Significado**
+- `venda.criar`: criar nova venda
+- `venda.editar`: editar dados editáveis da venda
+- `venda.deletar`: cancelar/excluir venda
+- `pagamento.validar`: marcar `pago`, `validado` e preencher `validado_motivo`
+- `pagamento.deletar`: excluir/cancelar pagamento
+- edição de pagamento existente continua proibida como regra de negócio, exceto campos de validação se essa for a ação autorizada
+
+### 5) Expor essas permissões na tela de configurações
+Hoje existem páginas separadas para Leads, Reuniões e Administração, mas não para Vendas.
+
+**Vou adicionar uma nova subview de permissões de vendas**
+com itens para editar:
+- criar venda
+- editar venda
+- deletar venda
+- validar pagamento
+- deletar pagamento
+
+**Arquivos envolvidos**
+- `src/App.tsx`
+- `src/components/AppSidebar.tsx`
+- `src/pages/ConfiguracoesPermissoes.tsx`
+- novo `src/pages/ConfiguracoesPermissoesVendas.tsx`
+- componentes já existentes:
+  - `PermissaoSection`
+  - `PermissaoEditorView`
+
+### 6) Aplicar as permissões na UI de vendas
+Depois de criar os códigos de permissão, vou conectá-los ao frontend.
+
+**Na prática**
+- botão/fluxo de nova venda condicionado por `venda.criar`
+- ações de edição da venda condicionadas por `venda.editar`
+- cancelar venda condicionado por `venda.deletar`
+- exclusão de pagamento condicionada por `pagamento.deletar`
+- ações de validação de pagamento condicionadas por `pagamento.validar`
+
+**Também vou expandir o hook `usePermissoes()`**
+com atalhos como:
+- `canCreateVendas`
+- `canEditVendas`
+- `canDeleteVendas`
+- `canValidatePagamentos`
+- `canDeletePagamentos`
+
+### 7) Garantir bloqueio também no backend
+Como essas ações são operacionais e sensíveis, não basta esconder botão no frontend.
+
+**Será necessário ajustar RPCs/funções do banco** para validar permissões nas operações:
+- criação de venda
+- atualização de campos de venda
+- cancelamento de venda
+- exclusão de pagamento
+- validação de pagamento
+
+**Importante**
+Essa parte exige mudança no banco:
+- revisar catálogo de permissões existente
+- inserir novos códigos em `analytics.permissoes` se necessário
+- reforçar verificação dentro das RPCs relevantes
+
+Como estou em modo somente leitura, isso entra no plano de implementação após aprovação.
+
+### 8) Remover a edição inline do valor da venda na view
+Mesmo com a soma dos pagamentos já sendo a fonte de verdade, vou revisar a `VendaProfileView` para garantir que:
+- o valor total nunca abra modal de edição;
+- não exista lápis, ação de editar ou fallback de edição para esse campo;
+- qualquer campo/metadata residual relacionado a valor dentro da view seja removido.
+
+### 9) Testes e validação
+Vou validar estes cenários:
+- usuário com permissão de editar comprovante vê o campo editável no modal e na tela;
+- usuário com apenas visualização vê read-only nos dois lugares;
+- usuário sem permissão vê a exceção correta quando o campo é obrigatório e está faltando;
+- usuário sem `pagamento.deletar` não consegue excluir;
+- usuário sem `pagamento.validar` não consegue marcar pago/validado nem preencher motivo;
+- usuário sem `venda.editar` não vê ações de edição da venda;
+- valor da venda não é editável na view;
+- renderização de pagamento fica consistente entre lista, modal e salvamento.
+
+## Detalhes técnicos
+- O desalinhamento principal hoje está em `EntityRecordModal`, que calcula regras sem o mesmo `permissionContext` usado pelo `FieldRenderer`.
+- A seção “Pagamentos” em `VendaProfileView` está manual e paralela ao sistema metadata-driven, o que cria incoerência com o modal.
+- A rota de permissões hoje só cobre Leads, Reuniões e Administração; Vendas precisa entrar nesse mesmo padrão.
+- As permissões novas precisam existir em toda a cadeia:
+  - catálogo/configuração
+  - editor de permissões
+  - hook frontend
+  - bloqueio visual
+  - bloqueio no backend
+
+## Resultado esperado
+- O modal de pagamento passa a refletir fielmente o metadata e as permissões do usuário.
+- A tela da venda e o modal deixam de divergir.
+- Vendas e pagamentos ganham permissões granulares editáveis em Configurações.
+- O valor da venda fica somente derivado dos pagamentos, sem edição inline na view.
