@@ -155,7 +155,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   } | null>(null);
 
   const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
-  const totalPagamentos = getWonTotalPagamentos(pagamentos);
 
   if (isLoading) {
     return (
@@ -177,6 +176,8 @@ export function VendaProfileView({ wonId, onBack }: Props) {
       </div>
     );
   }
+
+  const totalPagamentos = getWonTotalPagamentos(pagamentos);
 
   const sortedStatuses = [...(statuses ?? [])].sort((a, b) => a.ordem - b.ordem);
   const currentStatusIndex = sortedStatuses.findIndex((s) => s.id === won.status_id);
