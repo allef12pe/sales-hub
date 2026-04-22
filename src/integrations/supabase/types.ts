@@ -1294,6 +1294,7 @@ export type Database = {
           parcelas: number
           sinal: boolean
           validado: boolean
+          validado_motivo: string
           valor: number
           won_id: number
         }[]
