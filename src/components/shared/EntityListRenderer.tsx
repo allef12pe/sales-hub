@@ -49,6 +49,7 @@ export function EntityListRenderer({
   const acoes = config.acoes ?? [];
 
   const canAdd = acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
+  const canDeleteFallback = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
   const uploadAcao = acoes.find((a) => a.tipo === "upload") as
     | { tipo: string; campo?: string; label: string }
     | undefined;
@@ -99,7 +100,7 @@ export function EntityListRenderer({
                 grupo={grupo}
                 config={config}
                 labelSingular={labelSingular}
-                canDelete={recordRules.canDelete}
+                canDelete={recordRules.canDelete || canDeleteFallback}
                 uploadAcao={uploadAcao}
                 entityId={entityId}
                 onUpdateField={onUpdateField}
@@ -136,11 +137,11 @@ export function EntityListRenderer({
                 <p className="text-xs font-medium">
                   {labelSingular} {idx + 1}
                 </p>
-                {resolveMultiGroupRecordRules(grupo, {
+                {(resolveMultiGroupRecordRules(grupo, {
                   valores: reg.valores ?? {},
                   isNewRecord: reg.id == null,
                   permissionContext: { isAdmin, hasPermission },
-                }).canDelete && (
+                }).canDelete || canDeleteFallback) && (
                   <Button
                     type="button"
                     variant="ghost"
