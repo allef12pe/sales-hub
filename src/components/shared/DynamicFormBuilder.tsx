@@ -5,7 +5,6 @@ import {
   useEtapaDados,
   useSaveEtapaDados,
   type EtapaDadosCampo,
-  type MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
 import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
@@ -13,6 +12,15 @@ import { EntityListRenderer } from "./EntityListRenderer";
 import { EntityRecordModal } from "./EntityRecordModal";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import type { FileUploadRenderConfig } from "./FileUploadField";
+import {
+  buildEtapaPayload,
+  cloneGroupValues,
+  ENTITY_LABELS,
+  type GroupValues,
+  type PendingUploads,
+  type SingleValues,
+  validateEtapaPayload,
+} from "./dynamicFormBuilderUtils";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
@@ -21,19 +29,6 @@ interface Props {
   onSaved?: () => void;
   renderMode?: "inline" | "card";
 }
-
-const ENTITY_LABELS: Record<string, string> = {
-  won: "Venda",
-  lead: "Lead",
-  reuniao: "Reunião",
-  lead_perfil: "Perfil do Lead",
-  cliente: "Cliente",
-  pagamento: "Pagamento",
-  contrato: "Contrato",
-};
-
-type SingleValues = Record<string, string>;
-type GroupValues = Record<string, MultiGroupRegistro[]>;
 
 export function DynamicFormBuilder({
   entidadeTipo,
@@ -51,9 +46,7 @@ export function DynamicFormBuilder({
   const [modalGroupCode, setModalGroupCode] = useState<string | null>(null);
   const [modalRecordIdx, setModalRecordIdx] = useState<number | null>(null);
   // Pending file uploads keyed by groupCode → recordIdx → fieldCode → File
-  const [pendingUploads, setPendingUploads] = useState<
-    Record<string, Record<number, Record<string, File>>>
-  >({});
+  const [pendingUploads, setPendingUploads] = useState<PendingUploads>({});
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
 
   useEffect(() => {
@@ -190,9 +183,20 @@ export function DynamicFormBuilder({
   const handleSave = async () => {
     if (!campos) return;
 
-    // 1) Resolve pending uploads first — produce a working copy of group values
-    //    with URLs filled in for every pending file.
-    const resolvedGroups: GroupValues = { ...groupValues };
+    const missing = validateEtapaPayload(
+      campos,
+      singleValues,
+      groupValues,
+      pendingUploads,
+      entidadeTipo,
+    );
+
+    if (missing.length > 0) {
+      toast.error(`Preencha os campos obrigatórios: ${missing.join(", ")}`);
+      return;
+    }
+
+    const resolvedGroups: GroupValues = cloneGroupValues(groupValues);
     const pendingEntries: Array<{
       groupCode: string;
       idx: number;
@@ -241,56 +245,8 @@ export function DynamicFormBuilder({
       }
     }
 
-    // 2) Validate using resolved values
-    const missing: string[] = [];
-    const payload: Record<string, unknown> = {};
+    const payload = buildEtapaPayload(campos, singleValues, resolvedGroups);
 
-    campos.forEach((c) => {
-      if (c.cardinalidade === "multi_group") {
-        const registros = resolvedGroups[c.code] ?? [];
-        const minCount = c.min_count ?? 0;
-        const requiredFields = (c.campos ?? []).filter((f) => f.obrigatorio);
-
-        if (minCount > 0 && registros.length < minCount) {
-          missing.push(
-            `${ENTITY_LABELS[c.entidade_origem ?? ""] ?? c.entidade_origem}: pelo menos ${minCount} registro(s)`,
-          );
-        }
-        registros.forEach((r, idx) => {
-          const isNewRecord = r.id == null;
-          requiredFields.forEach((f) => {
-            const cfg = (f.render_config ?? {}) as Record<string, unknown>;
-            if (isNewRecord && cfg.hide_on_create === true) return;
-            const v = (r.valores?.[f.code] ?? "").toString().trim();
-            if (!v) {
-              missing.push(
-                `${ENTITY_LABELS[c.entidade_origem ?? ""] ?? c.entidade_origem} ${idx + 1}: ${f.label}`,
-              );
-            }
-          });
-        });
-
-        payload[c.code] = registros.map((r) => ({
-          id: r.id ?? null,
-          valores: r.valores ?? {},
-        }));
-      } else {
-        const v = singleValues[c.code] ?? "";
-        if (c.obrigatorio && !v.toString().trim()) {
-          missing.push(
-            `${ENTITY_LABELS[c.entidade_origem ?? entidadeTipo] ?? c.entidade_origem}: ${c.label}`,
-          );
-        }
-        payload[c.code] = v;
-      }
-    });
-
-    if (missing.length > 0) {
-      toast.error(`Preencha os campos obrigatórios: ${missing.join(", ")}`);
-      return;
-    }
-
-    // 3) Commit resolved values to local state and persist
     setGroupValues(resolvedGroups);
     setPendingUploads({});
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
