@@ -1,4 +1,5 @@
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
+import type { PermissionContext } from "./fieldRuleUtils";
 import { resolveFieldRules } from "./fieldRuleUtils";
 
 export const ENTITY_LABELS: Record<string, string> = {
@@ -33,6 +34,7 @@ export function validateEtapaPayload(
   groupValues: GroupValues,
   pendingUploads: PendingUploads,
   entidadeTipo: "won" | "lead" | "reuniao",
+  permissionContext?: PermissionContext,
 ) {
   const missing: string[] = [];
 
@@ -57,6 +59,7 @@ export function validateEtapaPayload(
             value,
             pendingFile: hasPendingFile,
             isNewRecord,
+            permissionContext,
           });
           if (rules.missing) {
             missing.push(
@@ -70,7 +73,7 @@ export function validateEtapaPayload(
     }
 
     const value = singleValues[c.code] ?? "";
-    const rules = resolveFieldRules(c, { value });
+    const rules = resolveFieldRules(c, { value, permissionContext });
     if (rules.missing) {
       missing.push(
         `${ENTITY_LABELS[c.entidade_origem ?? entidadeTipo] ?? c.entidade_origem}: ${c.label}`,
@@ -101,4 +104,25 @@ export function buildEtapaPayload(
   });
 
   return payload;
+}
+
+export function createSingleValues(campos: EtapaDadosCampo[]) {
+  return campos.reduce<SingleValues>((acc, campo) => {
+    if (campo.cardinalidade !== "multi_group") {
+      acc[campo.code] = campo.valor ?? "";
+    }
+    return acc;
+  }, {});
+}
+
+export function createGroupValues(campos: EtapaDadosCampo[]) {
+  return campos.reduce<GroupValues>((acc, campo) => {
+    if (campo.cardinalidade === "multi_group") {
+      acc[campo.code] = (campo.registros ?? []).map((registro) => ({
+        id: registro.id,
+        valores: { ...(registro.valores ?? {}) },
+      }));
+    }
+    return acc;
+  }, {});
 }
