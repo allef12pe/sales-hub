@@ -31,6 +31,11 @@ export interface MultiGroupRecordRules {
   lockEdit: boolean;
 }
 
+export interface ResolvedMultiGroupActionRules {
+  canRender: boolean;
+  canEdit: boolean;
+}
+
 interface MultiGroupRuleTarget {
   lista_config?: ListaConfig | null;
   campos?: FormularioCampo[];
@@ -126,6 +131,50 @@ export function resolveMultiGroupRecordRules(
     readOnly: !anyEditable,
     canDelete: acoes.some((acao) => acao.tipo === "delete"),
     lockEdit,
+  };
+}
+
+export function resolveMultiGroupActionRules(
+  grupo: MultiGroupRuleTarget,
+  {
+    fieldCode,
+    valores = {},
+    isNewRecord = false,
+    permissionContext,
+  }: {
+    fieldCode?: string;
+    valores?: Record<string, string | null>;
+    isNewRecord?: boolean;
+    permissionContext?: PermissionContext;
+  },
+): ResolvedMultiGroupActionRules {
+  const recordRules = resolveMultiGroupRecordRules(grupo, {
+    valores,
+    isNewRecord,
+    permissionContext,
+  });
+
+  if (!fieldCode) {
+    return {
+      canRender: recordRules.canOpen,
+      canEdit: !recordRules.readOnly,
+    };
+  }
+
+  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
+  if (!campo) {
+    return { canRender: false, canEdit: false };
+  }
+
+  const fieldRules = resolveFieldRules(campo, {
+    value: (valores[fieldCode] ?? "") as string,
+    isNewRecord,
+    permissionContext,
+  });
+
+  return {
+    canRender: recordRules.canOpen && fieldRules.shouldRender,
+    canEdit: !recordRules.lockEdit && fieldRules.canEdit,
   };
 }
 

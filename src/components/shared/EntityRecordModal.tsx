@@ -37,12 +37,15 @@ export function EntityRecordModal({
   const labelSingular = layout?.labels.singular ?? grupo.lista_config?.label_singular ?? "Registro";
   const recordRules = useMemo(
     () =>
-      resolveMultiGroupRecordRules(grupo, {
+      resolveMultiGroupRecordRules({
+        campos: grupo.campos,
+        actions: layout?.card.actions ?? grupo.lista_config?.acoes,
+      }, {
         valores: registro?.valores ?? {},
         isNewRecord: isNew,
         permissionContext: { isAdmin, hasPermission },
       }),
-    [grupo, hasPermission, isAdmin, isNew, registro?.valores],
+    [grupo.campos, grupo.lista_config?.acoes, hasPermission, isAdmin, isNew, layout?.card.actions, registro?.valores],
   );
 
   const [valores, setValores] = useState<Record<string, string>>({});
