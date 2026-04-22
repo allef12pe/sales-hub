@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
+import { resolveFieldRules } from "./fieldRuleUtils";
 
 interface Props {
   open: boolean;
@@ -60,10 +61,11 @@ export function EntityRecordModal({
   const handleSubmit = () => {
     const missing: string[] = [];
     (grupo.campos ?? []).forEach((c) => {
-      const cfg = (c.render_config ?? {}) as Record<string, unknown>;
-      // Skip required-validation for fields hidden on create when creating
-      if (isNew && cfg.hide_on_create === true) return;
-      if (c.obrigatorio && !(valores[c.code] ?? "").trim() && (c.editavel ?? true)) {
+      const rules = resolveFieldRules(c, {
+        value: valores[c.code] ?? "",
+        isNewRecord: isNew,
+      });
+      if (rules.missing) {
         missing.push(c.label);
       }
     });
@@ -96,7 +98,8 @@ export function EntityRecordModal({
             const v = valores[campo.code] ?? "";
             // In readOnly mode, force editavel=false so FieldRenderer takes the readonly branch.
             const editavel = readOnly ? false : campo.editavel ?? true;
-            const state = computeFieldState(v, !!campo.obrigatorio, editavel);
+            const rules = resolveFieldRules({ ...campo, editavel }, { value: v, isNewRecord: isNew });
+            const state = computeFieldState(v, rules.required, editavel && rules.canEdit, rules.showRestrictedMissing);
             // Force "form" mode (not inline_edit) inside the modal
             const camposObj = {
               ...(campo as EtapaDadosCampo),
