@@ -42,11 +42,6 @@ interface MultiGroupRuleTarget {
   actions?: ListaConfigAcao[];
 }
 
-export interface ResolvedMultiGroupActionRules {
-  canRender: boolean;
-  canEdit: boolean;
-}
-
 function hasValue(value?: string | null, pendingFile?: boolean) {
   return Boolean((value ?? "").toString().trim()) || pendingFile === true;
 }
@@ -134,49 +129,6 @@ export function resolveMultiGroupRecordRules(
   };
 }
 
-export function resolveMultiGroupActionRules(
-  grupo: MultiGroupRuleTarget,
-  {
-    fieldCode,
-    valores = {},
-    isNewRecord = false,
-    permissionContext,
-  }: {
-    fieldCode?: string;
-    valores?: Record<string, string | null>;
-    isNewRecord?: boolean;
-    permissionContext?: PermissionContext;
-  },
-): ResolvedMultiGroupActionRules {
-  const recordRules = resolveMultiGroupRecordRules(grupo, {
-    valores,
-    isNewRecord,
-    permissionContext,
-  });
-
-  if (!fieldCode) {
-    return {
-      canRender: recordRules.canOpen,
-      canEdit: !recordRules.readOnly,
-    };
-  }
-
-  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
-  if (!campo) {
-    return { canRender: false, canEdit: false };
-  }
-
-  const fieldRules = resolveFieldRules(campo, {
-    value: (valores[fieldCode] ?? "") as string,
-    isNewRecord,
-    permissionContext,
-  });
-
-  return {
-    canRender: recordRules.canOpen && fieldRules.shouldRender,
-    canEdit: !recordRules.lockEdit && fieldRules.canEdit,
-  };
-}
 
 export function resolveMultiGroupActionRules(
   grupo: MultiGroupRuleTarget,
