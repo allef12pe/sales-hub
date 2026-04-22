@@ -1,51 +1,123 @@
 
+## Diagnóstico do fluxo atual
 
-## Mudar fluxo de upload: defer até o Salvar
+### Como o salvamento acontece hoje
+1. O usuário seleciona o comprovante no card de pagamento.
+2. O arquivo fica em memória (`pendingUploads`) no frontend.
+3. Ao clicar em **Salvar**, o `DynamicFormBuilder.handleSave()`:
+   - percorre os arquivos pendentes;
+   - envia cada arquivo para o bucket `comprovantes` via `useFileUpload.upload()`;
+   - recebe a URL pública;
+   - injeta essa URL em `resolvedGroups[groupCode][idx].valores[fieldCode]`.
+4. Depois disso, o frontend monta o payload e chama a RPC:
+   - `supabase.rpc("save_etapa_dados", { p_entidade_tipo, p_entity_id, p_dados })`
+5. A RPC `public.save_etapa_dados` percorre o JSON e, para grupos multi (`__group_pagamento__`), tenta fazer:
+   - `UPDATE analytics.wons_pagamento SET <coluna> = <valor> WHERE id = <id>`
 
-### Comportamento atual (errado)
-Ao selecionar arquivo no `FileUploadField`, ele já sobe pro Storage e persiste imediatamente via `onPersistField`. Isso está causando complicações (validação obrigatória disparando, persistência parcial, etc).
+### Onde está quebrando
+O fluxo do Storage está funcionando. O problema acontece **depois** do upload, na persistência em banco.
 
-### Comportamento desejado
-1. Usuário clica "Anexar comprovante" → seleciona arquivo
-2. Arquivo fica **pendente em memória** (igual `<input type="file">` nativo): mostra nome do arquivo + botão remover, sem upload
-3. Usuário clica **"Salvar"** no formulário
-4. `handleSave` detecta arquivos pendentes → faz upload para o Storage → pega URL → coloca a URL no payload do campo (`link_comprovante`) → chama `save_etapa_dados` normalmente
+Hoje existe uma inconsistência estrutural entre:
+- **metadata dinâmica**: campo configurado como `link_comprovante`
+- **tabela/RPC legada de leitura**: ainda usando `comprovante_url`
 
-### Mudanças
+### Evidências encontradas
+- O metadata do atributo de pagamento aponta para:
+  - `pg.link_comprovante`
+- A ação de upload do card também aponta para:
+  - `campo = "link_comprovante"`
+- Mas a RPC legada `public.get_won_pagamentos` ainda retorna:
+  - `wp.comprovante_url`
+- Não encontrei migration criando/renomeando a coluna física `analytics.wons_pagamento.link_comprovante`.
+- Logo, quando `public.save_etapa_dados` tenta atualizar `link_comprovante`, ela tenta gravar numa coluna que aparenta **não existir fisicamente** em `analytics.wons_pagamento`.
 
-**`src/components/shared/FileUploadField.tsx`**
-- Adicionar prop `mode?: "immediate" | "deferred"` (default `"deferred"`)
-- Em modo `deferred`:
-  - Não chama `useFileUpload.upload()` ao selecionar
-  - Guarda o `File` em estado local e expõe via callback `onFileSelected(file: File | null)`
-  - `value` continua sendo a URL já salva (quando existe); se houver `File` pendente, mostra nome do arquivo + remover, sem link
-- Em modo `immediate`: comportamento atual preservado (não usar por padrão)
+## Motivo provável do bug
 
-**`src/components/shared/EntityListRenderer.tsx` (`CardCollectionItem`)**
-- Remover chamada `onPersistField` do upload
-- Manter `File` pendente por registro num map controlado pelo pai (`pendingFiles[regIdx][fieldCode] = File`)
-- Passar callback `onPendingFileChange(idx, fieldCode, file)` que sobe o estado pro `DynamicFormBuilder`
-- Botão de remover limpa o pendente OU limpa a URL existente conforme o caso
+### Causa raiz
+O sistema ficou em um estado híbrido:
+- frontend + metadata nova usam `link_comprovante`
+- parte legada da estrutura ainda usa `comprovante_url`
 
-**`src/components/shared/DynamicFormBuilder.tsx`**
-- Estado novo: `pendingUploads: Record<string, Record<number, Record<string, File>>>` (groupCode → idx → fieldCode → File)
-- Novo handler `handlePendingFile(groupCode, idx, fieldCode, file | null)`
-- Em `handleSave`, **antes** da validação de obrigatórios:
-  1. Para cada arquivo pendente, fazer upload via `useFileUpload`
-  2. Substituir o valor do campo no payload pela URL retornada
-  3. Se algum upload falhar, abortar com toast de erro
-- Validação de obrigatórios passa a considerar URL recém-resolvida + arquivo pendente como "preenchido"
-- Remover qualquer chamada de `onPersistField` que dispare por upload — `onPersistField` segue existindo só para casos não-arquivo (se houver) ou pode ser removido
+Resultado:
+- o upload para o Storage devolve URL corretamente;
+- o frontend coloca essa URL no payload corretamente;
+- a RPC tenta persistir em `analytics.wons_pagamento.link_comprovante`;
+- como a coluna física parece não existir, a gravação falha;
+- por isso o comprovante sobe para o bucket, mas não persiste no banco.
 
-**Sem mudanças no banco** — a RPC `save_etapa_dados` já recebe URL no payload e grava em `link_comprovante` corretamente.
+## O que corrigir
 
-### Validação dos campos boolean (`pago`, `validado`)
-Fora do escopo dessa mudança — fica para depois. O foco aqui é só corrigir o fluxo do upload.
+### 1. Unificar o nome da coluna no banco
+Padronizar definitivamente `analytics.wons_pagamento` para usar:
+- `link_comprovante`
 
-### Arquivos alterados
-| Arquivo | Mudança |
-|---|---|
-| `src/components/shared/FileUploadField.tsx` | Novo modo `deferred` com `File` em memória e callback `onFileSelected` |
-| `src/components/shared/EntityListRenderer.tsx` | Propagar pendentes para o pai, remover `onPersistField` do upload |
-| `src/components/shared/DynamicFormBuilder.tsx` | Estado de pendentes; upload em `handleSave` antes de chamar a RPC |
+Se hoje a tabela ainda tiver `comprovante_url`, a migration deve:
+- renomear `comprovante_url` para `link_comprovante`, ou
+- criar `link_comprovante`, migrar dados e remover/deprecar `comprovante_url`
 
+### 2. Atualizar as RPCs legadas de leitura
+Ajustar `public.get_won_pagamentos` para retornar `link_comprovante` em vez de `comprovante_url`.
+
+Também alinhar:
+- `src/hooks/useWonPagamentos.ts`
+- `src/components/vendas/VendaProfileView.tsx`
+
+para consumir o mesmo nome de campo.
+
+### 3. Garantir regra “null não salva”
+No `save_etapa_dados`, manter a regra:
+- se `link_comprovante` vier vazio (`''`) ou `null`, persistir `NULL`
+- se vier URL válida, persistir a URL
+
+Ou seja:
+- nunca salvar string vazia;
+- só salvar quando houver URL real retornada do Storage.
+
+### 4. Melhorar rastreabilidade do erro
+Hoje a RPC acumula erros em `v_errors`. A correção deve garantir que, se `link_comprovante` falhar:
+- a mensagem deixe explícito que a coluna/target está inconsistente;
+- fique fácil identificar se o problema é schema ou cast.
+
+## Implementação proposta
+
+### Banco
+Criar uma migration para:
+1. inspecionar/normalizar a coluna de `analytics.wons_pagamento`;
+2. padronizar `link_comprovante`;
+3. atualizar `public.get_won_pagamentos`;
+4. validar que `public.save_etapa_dados` grava no nome correto.
+
+### Frontend
+Ajustar o consumo do retorno dos pagamentos:
+- trocar `comprovante_url` por `link_comprovante` no hook e nas telas;
+- manter o fluxo deferido do upload até o botão Salvar.
+
+## Resultado esperado após a correção
+1. Usuário seleciona comprovante
+2. Clica em **Salvar**
+3. Arquivo sobe para o Storage
+4. URL retorna
+5. URL entra no payload do grupo `pagamento`
+6. `public.save_etapa_dados` persiste em `analytics.wons_pagamento.link_comprovante`
+7. Ao recarregar, o comprovante aparece salvo no pagamento
+
+## Arquivos e áreas que serão alterados
+- `supabase/migrations/*` — normalização da coluna e RPC de leitura
+- `src/hooks/useWonPagamentos.ts` — alinhar tipo retornado
+- `src/components/vendas/VendaProfileView.tsx` — ler `link_comprovante`
+- possivelmente revisão leve em `public.save_etapa_dados` para reforçar a regra de `NULL`
+
+## Detalhe técnico
+O ponto mais importante é este:
+
+```text
+metadata dinâmica -> pg.link_comprovante
+RPC legada/read model -> wp.comprovante_url
+tabela física -> provavelmente ainda comprovante_url
+```
+
+Esse desalinhamento explica exatamente o sintoma:
+- Storage salva
+- URL existe
+- payload existe
+- banco não persiste
