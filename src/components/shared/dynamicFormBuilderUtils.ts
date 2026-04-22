@@ -1,4 +1,5 @@
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
+import type { WonPagamento } from "@/hooks/useWonPagamentos";
 import type { PermissionContext } from "./fieldRuleUtils";
 import { resolveFieldRules } from "./fieldRuleUtils";
 
@@ -125,4 +126,23 @@ export function createGroupValues(campos: EtapaDadosCampo[]) {
     }
     return acc;
   }, {});
+}
+
+export function createPagamentoGroupValues(pagamentos: WonPagamento[]): MultiGroupRegistro[] {
+  return pagamentos
+    .filter((pagamento) => pagamento.deletado !== true)
+    .map((pagamento) => ({
+      id: pagamento.id,
+      valores: {
+        forma_pagamento: pagamento.forma_pagamento,
+        valor: String(pagamento.valor ?? ""),
+        parcelas: pagamento.parcelas == null ? "" : String(pagamento.parcelas),
+        sinal: pagamento.sinal ? "true" : "false",
+        link_gerado: pagamento.link_gerado ?? "",
+        pago: pagamento.pago ? "true" : "false",
+        validado: pagamento.validado ? "true" : "false",
+        validado_motivo: pagamento.validado_motivo ?? "",
+        link_comprovante: pagamento.link_comprovante ?? "",
+      },
+    }));
 }
