@@ -1284,11 +1284,11 @@ export type Database = {
       get_won_pagamentos: {
         Args: { p_won_id: number }
         Returns: {
-          comprovante_url: string
           created_at: string
           deletado: boolean
           forma_pagamento: string
           id: number
+          link_comprovante: string
           link_gerado: string
           pago: boolean
           parcelas: number

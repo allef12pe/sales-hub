@@ -11,7 +11,7 @@ export interface WonPagamento {
   link_gerado: string | null;
   pago: boolean;
   validado: boolean;
-  comprovante_url: string | null;
+  link_comprovante: string | null;
   deletado: boolean;
   created_at: string;
 }
@@ -24,7 +24,20 @@ export function useWonPagamentos(wonId: number | null) {
         p_won_id: wonId,
       });
       if (error) throw error;
-      return (data as unknown as WonPagamento[]) ?? [];
+      return ((data ?? []) as Array<Record<string, unknown>>).map((item) => ({
+        id: Number(item.id),
+        won_id: Number(item.won_id),
+        forma_pagamento: String(item.forma_pagamento ?? ""),
+        valor: Number(item.valor ?? 0),
+        parcelas: item.parcelas == null ? null : Number(item.parcelas),
+        sinal: Boolean(item.sinal),
+        link_gerado: item.link_gerado == null ? null : String(item.link_gerado),
+        pago: Boolean(item.pago),
+        validado: Boolean(item.validado),
+        link_comprovante: item.link_comprovante == null ? null : String(item.link_comprovante),
+        deletado: Boolean(item.deletado),
+        created_at: String(item.created_at ?? ""),
+      } satisfies WonPagamento));
     },
     enabled: !!wonId,
   });
