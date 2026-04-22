@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
 import { resolveFieldRules } from "./fieldRuleUtils";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 interface Props {
   open: boolean;
@@ -28,6 +29,7 @@ export function EntityRecordModal({
   readOnly = false,
   onSubmit,
 }: Props) {
+  const { hasPermission, isAdmin } = usePermissoes();
   const isNew = registro === null || registro?.id == null;
   const labelSingular = grupo.lista_config?.label_singular ?? "Registro";
 
@@ -46,13 +48,15 @@ export function EntityRecordModal({
   const camposEditaveis = useMemo(
     () =>
       (grupo.campos ?? []).filter((c) => {
-        if (!(c.visivel ?? true)) return false;
-        // Metadata-driven: hide field while creating a new record
-        const cfg = (c.render_config ?? {}) as Record<string, unknown>;
-        if (isNew && cfg.hide_on_create === true) return false;
-        return true;
+        const value = (registro?.valores?.[c.code] ?? "") as string;
+        const rules = resolveFieldRules(c, {
+          value,
+          isNewRecord: isNew,
+          permissionContext: { isAdmin, hasPermission },
+        });
+        return rules.shouldRender;
       }),
-    [grupo.campos, isNew],
+    [grupo.campos, hasPermission, isAdmin, isNew, registro?.valores],
   );
 
   const handleChange = (code: string, val: string) =>
@@ -96,20 +100,18 @@ export function EntityRecordModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
           {camposEditaveis.map((campo) => {
             const v = valores[campo.code] ?? "";
-            // In readOnly mode, force editavel=false so FieldRenderer takes the readonly branch.
-            const editavel = readOnly ? false : campo.editavel ?? true;
-            const rules = resolveFieldRules({ ...campo, editavel }, { value: v, isNewRecord: isNew });
+            const rules = resolveFieldRules(campo, {
+              value: v,
+              isNewRecord: isNew,
+              permissionContext: { isAdmin, hasPermission },
+            });
+            const effectiveCanEdit = !readOnly && rules.canEdit;
             const state = computeFieldState(v, rules.required, editavel && rules.canEdit, rules.showRestrictedMissing);
-            // Force "form" mode (not inline_edit) inside the modal
             const camposObj = {
               ...(campo as EtapaDadosCampo),
               valor: v,
               cardinalidade: "single" as const,
-              editavel,
-              render_config: {
-                ...(campo.render_config ?? {}),
-                display_mode: "form",
-              },
+               editavel: effectiveCanEdit,
             };
             return (
               <FieldRenderer
