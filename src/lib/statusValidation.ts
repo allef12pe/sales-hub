@@ -28,7 +28,7 @@ export async function getRequiredStatusFields(
   if (error) throw error;
 
   // For multi_group keep if min_count>0 OR any inner field is required
-  return ((data as EtapaDadosCampo[] | null) ?? []).filter((campo) => {
+  return (((data as unknown as EtapaDadosCampo[] | null) ?? [])).filter((campo) => {
     if (campo.cardinalidade === "multi_group") {
       if ((campo.min_count ?? 0) > 0) return true;
       return (campo.campos ?? []).some((c) => c.obrigatorio);
