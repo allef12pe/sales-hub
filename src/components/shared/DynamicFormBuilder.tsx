@@ -59,7 +59,13 @@ export function DynamicFormBuilder({
   const { hasPermission, isAdmin } = usePermissoes();
   const { data: dynamicUiLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
   const effectiveLayout = useMemo(
-    () => ({ ...(layout ?? {}), dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout }),
+    () => ({
+      ...(layout ?? {}),
+      dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout,
+      dataSourceType:
+        (dynamicUiLayout?.data_source_type as DynamicFormLayoutConfig["dataSourceType"] | undefined) ??
+        layout?.dataSourceType,
+    }),
     [dynamicUiLayout, layout],
   );
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
@@ -249,7 +255,7 @@ export function DynamicFormBuilder({
 
 
   const handleSave = async () => {
-    if (!campos) return;
+    if (!resolvedCampos) return;
 
     const missing = validateEtapaPayload(
       resolvedLayout.campos,
