@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProdutos } from "@/hooks/useAdminCrud";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -11,7 +11,7 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Search, Loader2, Plus, Trash2, ChevronsUpDown } from "lucide-react";
+import { Search, Loader2, Plus, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 interface Props {
@@ -64,9 +64,13 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
   const [selectedLead, setSelectedLead] = useState<{ id: number; nome: string; empresa: string | null; lead_number: number } | null>(null);
 
   const [produtoId, setProdutoId] = useState<string>("");
-  const [valorTotal, setValorTotal] = useState("");
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([emptyPagamento()]);
   const [saving, setSaving] = useState(false);
+
+  const totalPagamentos = useMemo(
+    () => pagamentos.reduce((sum, pagamento) => sum + (Number(pagamento.valor) || 0), 0),
+    [pagamentos],
+  );
 
   const { data: leads, isLoading: leadsLoading } = useLeadSearch(leadSearch, user?.analyticsId ?? null);
 
@@ -75,7 +79,6 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
       setSelectedLead(null);
       setLeadSearch("");
       setProdutoId("");
-      setValorTotal("");
       setPagamentos([emptyPagamento()]);
     }
   }, [open]);
@@ -88,7 +91,7 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
   const removePagamento = (index: number) => setPagamentos(prev => prev.filter((_, i) => i !== index));
 
   const handleSubmit = async () => {
-    if (!selectedLead || !produtoId || !valorTotal) {
+    if (!selectedLead || !produtoId) {
       toast.error("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -113,7 +116,6 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
         p_lead_id: selectedLead.id,
         p_lead_number: selectedLead.lead_number,
         p_produto_id: Number(produtoId),
-        p_valor: Number(valorTotal),
         p_pagamentos: pagPayload,
       });
       if (error) throw error;
@@ -192,20 +194,6 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-
-          {/* Valor total */}
-          <div className="space-y-1.5">
-            <Label>Valor total (R$)</Label>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              value={valorTotal}
-              onChange={(e) => setValorTotal(e.target.value)}
-              placeholder="0,00"
-              className="h-9"
-            />
           </div>
 
           {/* Pagamentos */}
@@ -295,6 +283,13 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
                 </div>
               </div>
             ))}
+
+            <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 px-3 py-2">
+              <span className="text-xs text-muted-foreground">Total da venda</span>
+              <span className="text-sm font-semibold text-foreground">
+                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(totalPagamentos)}
+              </span>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
