@@ -84,33 +84,46 @@ export function EntityListRenderer({
         </p>
       ) : modo === "card_collection" ? (
         <div className="space-y-2">
-          {registros.map((reg, idx) => (
-            <CardCollectionItem
-              key={reg.id ?? `new-${idx}`}
-              reg={reg}
-              idx={idx}
-              grupo={grupo}
-              config={config}
-              labelSingular={labelSingular}
-              canDelete={recordRules.canDelete}
-              uploadAcao={uploadAcao}
-              entityId={entityId}
-              onUpdateField={onUpdateField}
-              onRemove={onRemove}
-              onOpenRecord={onOpenRecord}
-              pendingFile={
-                uploadAcao?.campo
-                  ? pendingFiles?.[idx]?.[uploadAcao.campo] ?? null
-                  : null
-              }
-              onPendingFileChange={onPendingFileChange}
-              canUpload={recordRules.canOpen && Boolean(uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
-                isAdmin,
-                hasPermission,
-              }))}
-              canOpen={recordRules.canOpen}
-            />
-          ))}
+          {registros.map((reg, idx) => {
+            const recordRules = resolveMultiGroupRecordRules(grupo, {
+              valores: reg.valores ?? {},
+              isNewRecord: reg.id == null,
+              permissionContext: { isAdmin, hasPermission },
+            });
+
+            return (
+              <CardCollectionItem
+                key={reg.id ?? `new-${idx}`}
+                reg={reg}
+                idx={idx}
+                grupo={grupo}
+                config={config}
+                labelSingular={labelSingular}
+                canDelete={recordRules.canDelete}
+                uploadAcao={uploadAcao}
+                entityId={entityId}
+                onUpdateField={onUpdateField}
+                onRemove={onRemove}
+                onOpenRecord={onOpenRecord}
+                pendingFile={
+                  uploadAcao?.campo
+                    ? pendingFiles?.[idx]?.[uploadAcao.campo] ?? null
+                    : null
+                }
+                onPendingFileChange={onPendingFileChange}
+                canUpload={
+                  recordRules.canOpen &&
+                  Boolean(
+                    uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
+                      isAdmin,
+                      hasPermission,
+                    }),
+                  )
+                }
+                canOpen={recordRules.canOpen}
+              />
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-3">
