@@ -1,493 +1,279 @@
-## Evoluir o DynamicForm para um criador dinâmico de componentes UI com duas camadas declarativas
 
-### Resposta direta
+## Ajuste do plano: usar a engine dinâmica já criada, sem criar fluxos paralelos
 
-Sim, é possível fazer isso e faz sentido arquiteturalmente.
-
-Mas a melhor prática não é criar um “JSON totalmente livre” que monta qualquer coisa sem restrição.  
-A melhor prática é criar uma **DSL declarativa controlada** com blocos permitidos, tipagem forte e um runtime previsível.
-
-Em outras palavras:
-
-1. **Camada de comportamento de campo**
-  - sabe qual atributo está sendo renderizado;
-  - qual tipo de controle usar;
-  - se pode ver;
-  - se pode editar;
-  - se é obrigatório;
-  - se é readonly;
-  - se pode upload/select/link/inline edit.
-2. **Camada de composição de UI**
-  - sabe como montar a interface;
-  - em que ordem os blocos aparecem;
-  - se um bloco é linha, card, formulário, label, botão, lista, seção;
-  - se a interação é inline, modal, visual-only, create/edit;
-  - quais campos entram em cada bloco.
-
-Isso é exatamente a concatenação do plano antigo com seu ajuste novo.
+Você está certo. O ajuste correto não é inventar uma segunda arquitetura nem adicionar regras específicas para pagamentos.  
+O caminho certo é **usar a engine de UI dinâmica que já foi criada** e corrigir apenas os pontos em que ela ainda está sendo contornada por fallback hardcoded.
 
 ---
 
-## Arquitetura final proposta
+## Diagnóstico do erro atual
 
-### 1) Separar o sistema em 4 camadas
+Hoje a seção de pagamentos ainda falha por 3 motivos objetivos:
 
-Para não misturar responsabilidade, o Dynamic UI deve ser dividido assim:
+1. **`VendaProfileView` ainda resolve `paymentStatusId` com fallback de etapa**
+   - isso reintroduz acoplamento com `statusId`;
+   - contradiz a engine declarativa recém criada.
 
-#### A. Fonte de dados
+2. **`DynamicFormBuilder` ainda depende de `useEtapaDados(...)` como fonte obrigatória de campos**
+   - então, mesmo com `dynamicLayoutCode="won_pagamentos_geral"` e `dataSourceType="won_pagamentos"`, a engine ainda trava se `campos` vier vazio;
+   - por isso a div pode ficar sem renderizar nada.
 
-Define de onde vêm os registros:
-
-- `etapa_dados` por entidade/status quando for formulário de etapa;
-- `won_pagamentos` por `won_id` quando for lista de pagamentos;
-- outras fontes futuras por chave declarativa.
-
-Importante:
-
-- a div de pagamentos da aba “Informações gerais” **não busca por statusId**;
-- ela busca **todos os pagamentos não deletados do won**;
-- o status só pode entrar, se necessário, para resolver metadados de campos, nunca para descobrir quais pagamentos existem.
-
-#### B. Registro de campos
-
-É o motor dos atributos:
-
-- `code`
-- `label`
-- `dado_tipo`
-- `ui_control`
-- `render_config`
-- `permissao_ver`
-- `permissao_editar`
-- `visivel`
-- `editavel`
-- `obrigatorio`
-
-Essa camada continua sendo a fonte única de comportamento do campo.
-
-#### C. Layout declarativo
-
-É o “criador dinâmico de componente UI”.
-Ele define blocos como:
-
-- `field`
-- `label`
-- `button`
-- `row`
-- `stack`
-- `grid`
-- `card`
-- `list`
-- `form`
-- `section`
-- `modal_trigger`
-
-#### D. Runtime/interação
-
-Executa o layout:
-
-- renderiza blocos;
-- conecta ações;
-- abre modal;
-- salva inline;
-- salva no modal;
-- ou só exibe visualmente.
+3. **Há fallback hardcoded para pagamentos em `dynamicFormLayout.ts`**
+   - `DEFAULT_PAYMENT_BLOCKS`;
+   - isso também foge do que você definiu: a UI deve ser montada pelo `id/code` da div dinâmica no banco.
 
 ---
 
-## 2) Modelo conceitual do criador dinâmico de UI
+## Direção correta
 
-Em vez de o front receber só `groupCodes` e `summary`, ele deve poder receber algo conceitualmente assim:
+### Regra principal
+A div dinâmica deve ser resolvida assim:
+
+1. receber o `dynamicLayoutCode`/id;
+2. buscar esse layout no banco;
+3. ler no layout:
+   - fonte de dados;
+   - entidade dos campos;
+   - blocos a renderizar;
+   - comportamento;
+4. montar a UI usando o runtime já criado.
+
+Sem heurística de etapa.  
+Sem fallback especial de pagamento.  
+Sem “se for pagamento faz X”.
+
+---
+
+## O que será ajustado
+
+### 1) Remover o acoplamento com `paymentStatusId` em `VendaProfileView`
+Na aba “Informações gerais”, a seção de pagamentos deve parar de calcular:
+- `currentPaymentStatusId`
+- `fallbackPaymentStatusId`
+- `paymentStatusId`
+
+A chamada deve ficar orientada somente por:
+- `dynamicLayoutCode="won_pagamentos_geral"`
+- `entityId={won.id}`
+
+O comportamento da seção deve vir do layout salvo no banco, não do componente pai.
+
+### Resultado esperado
+`VendaProfileView` só instancia a div dinâmica.  
+Quem decide como buscar, quais campos renderizar e como abrir modal é a engine.
+
+---
+
+## 2) Fazer `DynamicFormBuilder` usar o layout como fonte primária
+Hoje ele faz isso na prática:
+- busca layout;
+- mas ainda usa `useEtapaDados(...)` como base obrigatória.
+
+O ajuste é inverter a ordem de prioridade:
+
+### Novo fluxo do builder
+1. carrega `dynamicUiLayout`;
+2. lê:
+   - `data_source_type`
+   - `field_metadata_source_type`
+   - `field_metadata_entity_type`
+   - `field_metadata_status_id`
+   - `config`
+3. resolve os campos conforme a origem declarada;
+4. resolve os registros conforme a origem declarada;
+5. monta as `sections` via runtime.
+
+### Regra
+Se o layout disser:
+- `data_source_type = won_pagamentos`
+- `field_metadata_source_type = entity_attributes`
+- `field_metadata_entity_type = pagamento`
+
+então o builder:
+- busca os pagamentos do won;
+- busca os atributos da entidade `pagamento`;
+- monta o grupo usando esses atributos;
+- renderiza com os blocos declarados no layout.
+
+Sem depender de `useEtapaDados`.
+
+---
+
+## 3) Suportar `field_metadata_source_type = entity_attributes`
+Essa é a peça que falta para a engine funcionar de forma desacoplada.
+
+### O builder deve suportar duas origens declarativas de metadados
+- `status_formulario`
+- `entity_attributes`
+
+### Para `entity_attributes`
+Ele deve buscar os atributos da entidade indicada no layout e sintetizar um `EtapaDadosCampo` compatível com o runtime existente, algo no formato conceitual:
 
 ```text
 {
-  id: "won_pagamentos_geral",
-  entityType: "won",
-  dataSource: {
-    type: "won_pagamentos",
-    filter: { by: "won_id", softDelete: true }
-  },
-  interaction: {
-    mode: "modal_create_edit",
-    submitMode: "none"
-  },
-  body: [
-    {
-      type: "section",
-      title: "Pagamentos",
-      children: [
-        {
-          type: "list",
-          itemName: "pagamento",
-          itemLayout: {
-            type: "card",
-            style: "inline",
-            children: [
-              { type: "field", campo: "forma_pagamento" },
-              { type: "field", campo: "valor", label: "Valor" },
-              { type: "field", campo: "parcelas", label: "Parcelas" },
-              { type: "button", label: "Anexar comprovante", action: "upload:link_comprovante" }
-            ],
-            onClick: "open_modal"
-          }
-        }
-      ]
-    }
-  ],
-  modal: {
-    mode: "form",
-    fields: "all_visible"
-  }
+  code: "pagamento",
+  cardinalidade: "multi_group",
+  entidade_origem: "pagamento",
+  campos: [...atributos da entidade pagamento],
+  registros: [...dados da fonte declarada],
+  lista_config: null
 }
 ```
 
-### Observação importante
-
-O layout **não substitui** a regra do campo.
-
-Ele só diz:
-
-- “quero mostrar este campo aqui”;
-- “quero este botão aqui”;
-- “quero este card com este estilo”.
-
-Depois disso, o motor de regras decide:
-
-- o campo entra ou não;
-- o botão aparece ou não;
-- o botão é editável ou não;
-- o campo vira readonly ou não.
+Isso evita criar uma segunda engine e reaproveita:
+- `resolveDynamicFormLayout`
+- `EntityListRenderer`
+- `EntityRecordModal`
+- `fieldRuleUtils`
 
 ---
 
-## 3) Por que isso é melhor prática
+## 4) Parar de usar fallback hardcoded de pagamentos em `dynamicFormLayout.ts`
+Hoje existe `DEFAULT_PAYMENT_BLOCKS` e `getDefaultBlocks("pagamento")`.
 
-Sim, essa abordagem é boa prática quando você precisa de múltiplas montagens da mesma entidade.
-
-### Benefícios
-
-- a mesma entidade pode ter várias views;
-- o front escolhe por ID qual montagem usar;
-- cards, formulários, linhas e modais deixam de ser hardcoded;
-- o comportamento continua centralizado no motor de campo;
-- a UI fica extensível sem duplicar componente por caso de uso.
-
-### Cuidado importante
-
-Não vou tratar isso como “page builder genérico infinito”.
-Vou tratar como um **schema controlado de blocos permitidos**.
-
-Ou seja:
-
-- tipagem forte;
-- blocos limitados;
-- ações limitadas;
-- sem expressão arbitrária no frontend;
-- sem lógica solta dentro do JSON.
-
-Isso mantém previsibilidade, segurança e manutenção.
-
----
-
-## 4) Evolução do plano antigo para esse modelo novo
-
-O plano anterior falava em layout declarativo para cards e grupos.  
-Agora ele evolui para um nível acima: **layout declarativo de blocos de UI**.
-
-### Antes
-
-- layout escolhia `form_repeater` ou `card_collection`;
-- summary, badges, actions.
-
-### Agora
-
-- layout escolhe blocos de composição completos;
-- card, linha, label, botão, form, lista, seção, modal;
-- inclusive o modo de interação da seção.
-
-Isso incorpora o que você pediu:
-
-- uma linha pode ser inline edit;
-- uma linha pode abrir modal;
-- um card pode ter campos, labels e botões;
-- um form pode ter filhos com ações próprias;
-- uma seção pode ser só visual;
-- outra pode ser formulário;
-- outra pode ser lista de cards clicáveis.
-
----
-
-## 5) Regra específica para pagamentos na aba “Informações gerais”
-
-Essa parte precisa ficar explícita no plano consolidado.
+Isso deve ser removido ou rebaixado a fallback neutro, porque a montagem correta deve vir da configuração persistida no banco.
 
 ### Regra final
-
-A div de pagamentos da aba geral deve ser uma instância declarativa com:
-
-- `dataSource = won_pagamentos`
-- filtro por `won_id`
-- `deletado IS NOT TRUE`
-- `interaction.mode = modal_create_edit`
-- `submitMode = none`
-
-### Resultado esperado
-
-- renderiza todos os pagamentos ativos do won;
-- não mostra botão global “Salvar” na div;
-- a div funciona como coleção visual de cards;
-- clicar no card abre o modal com o formulário;
-- criar novo pagamento abre modal de criação;
-- salvar acontece apenas dentro do modal.
+Para pagamentos na aba geral:
+- os blocos devem vir de `dynamic_ui_layout.config`;
+- não de constante fixa no frontend.
 
 ---
 
-## 6) Permissões continuam fora da montagem
+## 5) Usar a engine para renderizar exatamente os campos pedidos pela div dinâmica
+A ideia correta que você descreveu é:
 
-O problema de `pago`, `validado` e `validado_motivo` entra aqui.
+- olhar o id/código da div dinâmica;
+- buscar no banco a configuração daquela div;
+- ver quais campos ela pede;
+- ver como montar;
+- ver qual o comportamento;
+- renderizar.
 
-### Regra obrigatória
+### Portanto a implementação deve respeitar:
+- `layout.config.groups[grupo].blocks`
+- `layout.config.groups[grupo].modal`
+- `layout.config.interaction`
+- `layout.config.submitMode`
+- `layout.data_source_type`
+- `layout.field_metadata_source_type`
 
-Mesmo que o layout diga para mostrar um campo dentro do card ou modal, ele só entra se o motor do campo permitir.
-
-### Isso vale para:
-
-- campo em card;
-- campo em modal;
-- badge;
-- ação de upload;
-- botão associado a campo;
-- edição inline;
-- formulário de criação.
-
-### Resultado esperado
-
-Se o usuário não pode ver/editar:
-
-- `pago` não aparece;
-- `validado` não aparece;
-- `validado_motivo` não aparece;
-- também não surgem como badge editável, toggle, resumo ou campo no modal.
+Sem regras extras por entidade.
 
 ---
 
-## 7) Como modelar as ações do layout
+## 6) Corrigir a origem dos registros de pagamento dentro da engine
+A fonte declarada `won_pagamentos` deve:
+- buscar por `won_id = entityId`;
+- filtrar `deletado IS NOT TRUE`;
+- transformar os registros no shape esperado pelo runtime.
 
-As ações não devem ser strings soltas espalhadas.
-
-### Estrutura proposta
-
-Cada bloco pode declarar ações controladas, como:
-
-- `open_modal`
-- `save_form`
-- `delete_record`
-- `upload:<campo>`
-- `edit_inline:<campo>`
-- `navigate`
-- `copy`
-- `noop`
-
-### Regra
-
-A ação declarada passa por um resolvedor central:
-
-1. a ação existe no schema;
-2. o bloco permite essa ação;
-3. se a ação depende de um campo, o campo existe;
-4. o usuário pode ver;
-5. o usuário pode editar, quando necessário;
-6. o registro não está travado.
-
-Assim, card e modal deixam de divergir.
+### Importante
+O mapeamento dos campos precisa seguir os `code` reais da entidade de metadados.  
+Se os atributos da entidade usam um code diferente do shape atual (`valor` vs `valor_pagamento`, por exemplo), o ajuste deve ser na normalização da engine, e não em regra local do componente.
 
 ---
 
-## 8) Mudanças estruturais no banco
+## 7) Fazer o modal e os cards obedecerem apenas o motor de permissão já existente
+Você também está certo aqui: não precisa inventar regra nova.
 
-Como você escolheu configuração no banco, o plano consolidado precisa incluir isso.
+O que precisa é garantir que a engine use o que já existe:
+- `resolveFieldRules`
+- `resolveMultiGroupActionRules`
+- `resolveMultiGroupRecordRules`
 
-### Nova estrutura
+### Ajuste necessário
+Hoje os campos `pago` e `validado` continuam aparecendo porque a montagem ainda está deixando esses campos entrarem no fluxo ou porque o metadata do banco não está chegando corretamente para a entidade usada pela div.
 
-Criar uma tabela para “instâncias declarativas de UI”, algo como:
+A correção deve seguir esta ordem:
 
-- `dynamic_ui_layout`
-  - `id`
-  - `code`
-  - `label`
-  - `entity_type`
-  - `data_source_type`
-  - `config jsonb`
-  - `ativo`
-  - `created_at`
-  - `updated_at`
+1. garantir que o grupo sintético usa os atributos reais da entidade `pagamento`;
+2. garantir que `EntityListRenderer` e `EntityRecordModal` só renderizam campos com `rules.shouldRender`;
+3. garantir que badges/resumos/blocos também passem pelo mesmo filtro de permissão, quando o campo referenciado for restrito.
 
-### O `config` deve guardar
-
-- estrutura dos blocos;
-- regras de interação;
-- modal config;
-- submitMode;
-- source config;
-- order;
-- subset de fields;
-- estilos visuais.
-
-### RPCs necessárias
-
-- buscar layout por `id` ou `code`;
-- opcionalmente resolver `layout + fields + source metadata` num payload único.
+Sem adicionar permissão nova no frontend.  
+A engine só precisa obedecer corretamente a permissão declarada.
 
 ---
 
-## 9) Runtime novo no frontend
+## 8) Simplificar `VendaProfileView`
+Depois do ajuste, essa parte deve ficar minimalista.
 
-O `DynamicFormBuilder` deixa de ser só “um formulário por status”.
+### A tela deve só montar a seção
+Algo conceitualmente assim:
 
-Ele passa a ser um **runtime de layout declarativo**.
+```text
+<DynamicFormBuilder
+  entidadeTipo="won"
+  entityId={won.id}
+  dynamicLayoutCode="won_pagamentos_geral"
+/>
+```
 
-### Responsabilidades novas
+No máximo mantendo props genéricas de container visual, mas sem:
+- resolver status de pagamento;
+- definir manualmente `groupCodes`;
+- definir manualmente `submitMode`;
+- embutir layout inline da seção.
 
-- carregar layout por ID/código;
-- resolver a fonte de dados;
-- resolver os metadados de campo;
-- montar a árvore de blocos;
-- renderizar field/label/button/card/form/list/section;
-- respeitar interaction mode;
-- mostrar botão salvar somente quando o layout mandar.
-
-### Ele não faz
-
-- regra de permissão do campo;
-- regra hardcoded de pagamento;
-- regra local diferente para card e modal.
-
----
-
-## 10) Estrutura de componentes no frontend
-
-### A. `fieldRuleUtils.ts`
-
-Continua como motor único de comportamento:
-
-- visibilidade;
-- edição;
-- obrigatoriedade;
-- readonly;
-- ações dependentes de campo.
-
-### B. `FieldRenderer.tsx`
-
-Continua como renderer atômico de campo.
-
-### C. Novo resolvedor de layout
-
-Uma camada para transformar JSON declarativo em “nós renderizáveis”:
-
-- `resolveDynamicUiLayout`
-- `resolveBlockTree`
-- `resolveActionAvailability`
-
-### D. `DynamicFormBuilder.tsx`
-
-Passa a orquestrar:
-
-- dados;
-- layout;
-- runtime;
-- modal;
-- submit.
-
-### E. `EntityListRenderer.tsx`
-
-Deixa de inventar card.
-Vira renderer passivo de lista/card baseado na árvore de blocos.
-
-### F. `EntityRecordModal.tsx`
-
-Passa a renderizar o bloco/modal definido no layout.
+Se a configuração é do banco, a página não deve reescrever essa config em JSX.
 
 ---
 
-## 11) Estratégia de implementação em etapas
-
-### Etapa 1
-
-Introduzir schema declarativo de blocos e tipagem forte no frontend.
-
-### Etapa 2
-
-Criar tabela/RPC de layouts no banco.
-
-### Etapa 3
-
-Fazer `DynamicFormBuilder` carregar layout por ID.
-
-### Etapa 4
-
-Separar `dataSource` de `fieldMetadataSource`.
-
-### Etapa 5
-
-Migrar a div “Pagamentos” dentro da aba "Informações Gerais" para esse novo runtime:
-
-- sem save global;
-- cards only;
-- modal create/edit;
-- dados vindos de `won_pagamentos`.
-
-### Etapa 6
-
-Endurecer permissão de `pago`, `validado`, `validado_motivo` no create/edit.
-
-### Etapa 7
-
-Migrar gradualmente outros usos do DynamicForm para o novo modelo.
-
----
-
-## 12) Arquivos principais a ajustar
-
+## 9) Arquivos a ajustar
 ### Frontend
-
+- `src/components/vendas/VendaProfileView.tsx`
 - `src/components/shared/DynamicFormBuilder.tsx`
+- `src/hooks/useStatusFormulario.ts`
 - `src/components/shared/dynamicFormLayout.ts`
-- novo resolvedor de blocos de UI compartilhado
 - `src/components/shared/EntityListRenderer.tsx`
 - `src/components/shared/EntityRecordModal.tsx`
-- `src/components/shared/fieldRuleUtils.ts`
-- `src/components/shared/FieldRenderer.tsx`
-- `src/hooks/useStatusFormulario.ts`
-- novo hook para buscar layout declarativo por ID
-- `src/components/vendas/VendaProfileView.tsx`
+- `src/components/shared/dynamicFormBuilderUtils.ts`
 
-### Supabase
+### Banco
+- garantir que o registro `dynamic_ui_layout.code = 'won_pagamentos_geral'` esteja preenchido com:
+  - `data_source_type = 'won_pagamentos'`
+  - `field_metadata_source_type = 'entity_attributes'`
+  - `field_metadata_entity_type = 'pagamento'`
+  - `config` com os blocos e comportamento da div
 
-- migration para tabela de layouts declarativos
-- RPC de leitura por `id/code`
-- possível RPC de resolução combinada
+---
 
-### Testes
+## 10) Implementação em etapas, sem overengineering
 
-- testes do resolvedor de layout;
-- testes de actions;
-- testes de permission gating;
-- testes de pagamentos na aba geral sem submit global.
+### Etapa 1
+Remover da `VendaProfileView` toda a lógica de `paymentStatusId` e o layout inline hardcoded.
+
+### Etapa 2
+Adicionar no hook/runtime suporte real a `field_metadata_source_type = entity_attributes`.
+
+### Etapa 3
+No `DynamicFormBuilder`, montar o grupo dinamicamente a partir:
+- do layout do banco;
+- dos atributos da entidade;
+- da fonte de dados declarada.
+
+### Etapa 4
+Fazer `resolveDynamicFormLayout` usar apenas os blocos do layout vindo do banco para essa div.
+
+### Etapa 5
+Garantir que cards, modal e ações passem sempre pelo motor de permissão já existente.
+
+### Etapa 6
+Validar que:
+- os pagamentos aparecem;
+- o botão global salvar não aparece;
+- editar/criar continua no modal;
+- `pago` e `validado` somem para quem não tem permissão.
 
 ---
 
 ## Resultado esperado
-
-- Você terá um criador dinâmico de componentes UI orientado por banco.
-- O sistema ficará separado entre:
-  - comportamento de campo;
-  - composição visual;
-  - origem de dados;
-  - interação.
-- A mesma entidade poderá ter várias montagens diferentes escolhidas por ID.
-- Cards, linhas, formulários, labels e botões poderão ser montados declarativamente.
-- A aba “Informações gerais” de pagamentos passará a buscar pagamentos por `won_id`, sem depender de status.
-- Essa div será somente visual com cards clicáveis e modal de edição/criação.
-- Não haverá botão global “Salvar” nessa div.
-- Campos sem permissão como `pago`, `validado` e `validado_motivo` deixarão de aparecer e de ser editáveis.
-- A arquitetura continuará desacoplada: o layout monta, o motor de campo governa o comportamento.
+- A seção de pagamentos passa a ser renderizada pela engine dinâmica já criada.
+- A página deixa de decidir comportamento de pagamento manualmente.
+- O `statusId` sai completamente dessa div.
+- O layout da seção vem do banco, via id/código da div dinâmica.
+- Os registros vêm da fonte declarada (`won_pagamentos`).
+- Os campos vêm da origem declarada (`entity_attributes`).
+- Os cards e o modal obedecem o mesmo motor de permissão já existente.
+- O sistema fica mais desacoplado e mais simples, sem fallback específico e sem overengineering.
