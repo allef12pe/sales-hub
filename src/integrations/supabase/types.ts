@@ -630,6 +630,10 @@ export type Database = {
         Args: { p_entidade_tipo: string }
         Returns: Json
       }
+      get_entity_form_fields: {
+        Args: { p_entidade_tipo: string }
+        Returns: Json
+      }
       get_etapa_dados: {
         Args: {
           p_entidade_tipo: string
