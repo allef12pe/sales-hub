@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  useDynamicUiLayout,
   useEtapaDados,
   useSaveEtapaDados,
   type EtapaDadosCampo,
@@ -23,6 +24,7 @@ import { usePermissoes } from "@/hooks/usePermissoes";
 import {
   buildEtapaPayload,
   cloneGroupValues,
+  createPagamentoGroupValues,
   createGroupValues,
   createSingleValues,
   type GroupValues,
@@ -30,6 +32,7 @@ import {
   type SingleValues,
   validateEtapaPayload,
 } from "./dynamicFormBuilderUtils";
+import { useWonPagamentos } from "@/hooks/useWonPagamentos";
 
 interface Props {
   entidadeTipo: "won" | "lead" | "reuniao";
@@ -38,6 +41,8 @@ interface Props {
   onSaved?: () => void;
   renderMode?: "inline" | "card";
   layout?: DynamicFormLayoutConfig;
+  dynamicLayoutCode?: string;
+  hideGlobalSave?: boolean;
 }
 
 export function DynamicFormBuilder({
@@ -47,9 +52,19 @@ export function DynamicFormBuilder({
   onSaved,
   renderMode = "inline",
   layout,
+  dynamicLayoutCode,
+  hideGlobalSave = false,
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
+  const { data: dynamicUiLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
+  const effectiveLayout = useMemo(
+    () => ({ ...(layout ?? {}), dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout }),
+    [dynamicUiLayout, layout],
+  );
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
+  const { data: pagamentos = [], isLoading: isLoadingPagamentos } = useWonPagamentos(
+    effectiveLayout.dataSourceType === "won_pagamentos" && entidadeTipo === "won" ? entityId : null,
+  );
   const saveMutation = useSaveEtapaDados(entidadeTipo, entityId);
   const { upload } = useFileUpload();
   const [singleValues, setSingleValues] = useState<SingleValues>({});
@@ -74,11 +89,18 @@ export function DynamicFormBuilder({
   }, [statusId, entityId]);
 
   const resolvedLayout = useMemo(
-    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, layout),
-    [campos, entidadeTipo, layout],
+    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, effectiveLayout),
+    [campos, effectiveLayout, entidadeTipo],
   );
 
   const { sections, singleSections, multiGroups } = resolvedLayout;
+  const effectiveGroupValues = useMemo(() => {
+    if (effectiveLayout.dataSourceType !== "won_pagamentos") return groupValues;
+    return {
+      ...groupValues,
+      pagamento: createPagamentoGroupValues(pagamentos),
+    };
+  }, [effectiveLayout.dataSourceType, groupValues, pagamentos]);
   const modalGroupSection = useMemo(
     () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
     [modalGroupCode, sections],
