@@ -28,19 +28,32 @@ interface Pagamento {
   link_gerado: string;
 }
 
+interface LeadSearchItem {
+  id: number;
+  nome: string | null;
+  empresa: string | null;
+  lead_number: number;
+}
+
+interface ProdutoItem {
+  id: number;
+  nome: string;
+  valor_base: number | null;
+}
+
 function useLeadSearch(search: string, analyticsId: number | null) {
   return useQuery({
     queryKey: ["lead-search-venda", search, analyticsId],
     queryFn: async () => {
       if (!search || search.length < 2 || !analyticsId) return [];
-      const { data, error } = await supabase.rpc("get_leads_paginated" as any, {
+      const { data, error } = await supabase.rpc("get_leads_paginated", {
         p_usuario_id: analyticsId,
         p_limit: 10,
         p_offset: 0,
         p_search: search,
-      });
+      } as never);
       if (error) throw error;
-      return (data as any[]) ?? [];
+      return ((data ?? []) as unknown as LeadSearchItem[]) ?? [];
     },
     enabled: search.length >= 2 && !!analyticsId,
     staleTime: 30_000,
@@ -83,7 +96,7 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
     }
   }, [open]);
 
-  const updatePagamento = (index: number, field: keyof Pagamento, value: any) => {
+  const updatePagamento = (index: number, field: keyof Pagamento, value: string | number | boolean) => {
     setPagamentos(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p));
   };
 
@@ -112,17 +125,17 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
         link_gerado: p.link_gerado,
       }));
 
-      const { error } = await supabase.rpc("insert_won_novo" as any, {
+      const { error } = await supabase.rpc("insert_won_novo", {
         p_lead_id: selectedLead.id,
         p_lead_number: selectedLead.lead_number,
         p_produto_id: Number(produtoId),
         p_pagamentos: pagPayload,
-      });
+      } as never);
       if (error) throw error;
       toast.success("Venda registrada com sucesso!");
       onCreated();
-    } catch (e: any) {
-      toast.error(e.message ?? "Erro ao registrar venda.");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erro ao registrar venda.");
     } finally {
       setSaving(false);
     }
@@ -158,7 +171,7 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
                       </div>
                     )}
                     <CommandEmpty>{leadSearch.length < 2 ? "Digite pelo menos 2 caracteres" : "Nenhum lead encontrado"}</CommandEmpty>
-                    {(leads ?? []).map((l: any) => (
+                    {(leads ?? []).map((l) => (
                       <CommandItem
                         key={l.id}
                         value={`${l.nome}-${l.id}`}
@@ -187,7 +200,7 @@ export default function CriarVendaModal({ open, onClose, onCreated }: Props) {
                 <SelectValue placeholder="Selecionar produto..." />
               </SelectTrigger>
               <SelectContent>
-                {(produtos ?? []).map((p: any) => (
+                {((produtos ?? []) as ProdutoItem[]).map((p) => (
                   <SelectItem key={p.id} value={String(p.id)}>
                     {p.nome} {p.valor_base ? `(R$ ${Number(p.valor_base).toLocaleString("pt-BR")})` : ""}
                   </SelectItem>
