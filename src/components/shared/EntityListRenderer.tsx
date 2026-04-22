@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
-import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
+import { resolveFieldRules, resolveMultiGroupActionRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import type {
   EtapaDadosCampo,
@@ -116,13 +116,15 @@ export function EntityListRenderer({
                 }
                 onPendingFileChange={onPendingFileChange}
                 canUpload={
-                  recordRules.canOpen &&
-                  Boolean(
-                    uploadCampoCanEdit(grupo, reg.valores ?? {}, uploadAcao?.campo, reg.id == null, {
-                      isAdmin,
-                      hasPermission,
-                    }),
-                  )
+                  resolveMultiGroupActionRules(
+                    { campos: grupo.campos, actions: acoes },
+                    {
+                      fieldCode: uploadAcao?.campo,
+                      valores: reg.valores ?? {},
+                      isNewRecord: reg.id == null,
+                      permissionContext: { isAdmin, hasPermission },
+                    },
+                  ).canEdit
                 }
                 canOpen={recordRules.canOpen}
               />
@@ -318,23 +320,6 @@ function CardCollectionItem({
       </div>
     </div>
   );
-}
-
-function uploadCampoCanEdit(
-  grupo: EtapaDadosCampo,
-  valores: Record<string, string | null>,
-  fieldCode: string | undefined,
-  isNewRecord: boolean,
-  permissionContext: { isAdmin: boolean; hasPermission: (permission: string, segmentoId?: number) => boolean },
-) {
-  if (!fieldCode) return false;
-  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
-  if (!campo) return false;
-  return resolveFieldRules(campo, {
-    value: (valores[fieldCode] ?? "") as string,
-    isNewRecord,
-    permissionContext,
-  }).canEdit;
 }
 
 function BadgeChip({ badge }: { badge: ListaConfigBadge }) {
