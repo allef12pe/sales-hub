@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useWonDetail, useUpdateWonField, useUpdateWonStatus, useCancelWon, getWonTotalPagamentos } from "@/hooks/useWonDetail";
-import { useWonPagamentos, useSoftDeletePagamento, type WonPagamento } from "@/hooks/useWonPagamentos";
+import { useSoftDeletePagamento } from "@/hooks/useWonPagamentos";
 import { useWonCliente } from "@/hooks/useWonCliente";
 import { useWonLeadPerfil } from "@/hooks/useWonLeadPerfil";
 import { useWonStatuses } from "@/hooks/useAdminCrud";
@@ -135,7 +135,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   const navigate = useNavigate();
   const { canEditVendas, canDeleteVendas, canDeletePagamentos, hasPermission, isAdmin } = usePermissoes();
   const { data: won, isLoading } = useWonDetail(wonId);
-  const { data: pagamentos, isLoading: loadingPag } = useWonPagamentos(wonId);
   const { data: cliente } = useWonCliente(wonId);
   const { data: perfil } = useWonLeadPerfil(wonId);
   const { data: statuses } = useWonStatuses();
@@ -181,7 +180,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     );
   }
 
-  const totalPagamentos = getWonTotalPagamentos(pagamentos);
+  const totalPagamentos = Number(won.valor ?? 0);
 
   const sortedStatuses = [...(statuses ?? [])].sort((a, b) => a.ordem - b.ordem);
   const currentStatusIndex = sortedStatuses.findIndex((s) => s.id === won.status_id);
@@ -393,20 +392,16 @@ export function VendaProfileView({ wonId, onBack }: Props) {
               title="Pagamentos"
               badge={
                 <Badge variant="secondary" className="ml-2 text-[10px]">
-                  {(pagamentos ?? []).filter((p) => !p.deletado).length}
+                  Total sincronizado
                 </Badge>
               }
             >
-              {loadingPag ? (
-                <Skeleton className="h-20 w-full" />
-              ) : (
-                <DynamicFormBuilder
-                  entidadeTipo="won"
-                  statusId={paymentStatusId}
-                  entityId={won.id}
-                  renderMode="card"
-                />
-              )}
+              <DynamicFormBuilder
+                entidadeTipo="won"
+                statusId={paymentStatusId}
+                entityId={won.id}
+                renderMode="card"
+              />
             </CollapsibleSection>
 
             {/* Dados da Venda */}
