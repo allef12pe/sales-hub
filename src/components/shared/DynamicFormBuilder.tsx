@@ -336,12 +336,6 @@ export function DynamicFormBuilder({
           modalRecordIdx !== null
             ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
             : null;
-        // Existing records become read-only when metadata declares "lock_edit".
-        const isExisting = modalRecordIdx !== null && (registro?.id ?? null) !== null;
-        const lockEdit = (grupo.lista_config?.acoes ?? []).some(
-          (a) => a.tipo === "lock_edit",
-        );
-               const readOnly = isExisting && lockEdit;
         return (
           <EntityRecordModal
             open
@@ -352,7 +346,6 @@ export function DynamicFormBuilder({
             registro={registro}
             entityId={entityId}
             isSaving={saveMutation.isPending}
-            readOnly={readOnly}
             onSubmit={(valores) =>
               persistGroupRecord(modalGroupCode, modalRecordIdx, valores)
             }
