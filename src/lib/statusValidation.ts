@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
+import { resolveFieldRules } from "@/components/shared/fieldRuleUtils";
 
 const ENTITY_NAMES: Record<string, string> = {
   won: "Venda",
@@ -47,12 +48,17 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
       const minCount = campo.min_count ?? 0;
-      const requiredCodes = (campo.campos ?? []).filter((c) => c.obrigatorio).map((c) => c.code);
+      const requiredFields = (campo.campos ?? []).filter((c) => c.obrigatorio);
 
       if (minCount > 0 && registros.length < minCount) return true;
       if (registros.length === 0) return minCount > 0;
       return registros.some((r) =>
-        requiredCodes.some((code) => !((r.valores?.[code] ?? "") as string).toString().trim()),
+        requiredFields.some((field) =>
+          resolveFieldRules(field, {
+            value: (r.valores?.[field.code] ?? "") as string,
+            isNewRecord: r.id == null,
+          }).missing,
+        ),
       );
     }
 
@@ -64,7 +70,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
       return rows.some((r) => !(r.valor ?? "").toString().trim());
     }
 
-    return !(campo.valor ?? "").toString().trim();
+    return resolveFieldRules(campo, { value: campo.valor ?? "" }).missing;
   });
 }
 
