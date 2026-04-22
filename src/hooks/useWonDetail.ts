@@ -41,6 +41,15 @@ export function useWonDetail(wonId: number | null) {
   });
 }
 
+export function getWonTotalPagamentos(
+  pagamentos: Array<{ valor: number; deletado?: boolean }> | null | undefined,
+) {
+  return (pagamentos ?? []).reduce(
+    (sum, pagamento) => (pagamento.deletado ? sum : sum + (Number(pagamento.valor) || 0)),
+    0,
+  );
+}
+
 export function useUpdateWonField(wonId: number) {
   const qc = useQueryClient();
   return useMutation({
