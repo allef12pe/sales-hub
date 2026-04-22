@@ -1,4 +1,4 @@
-import type { EtapaDadosCampo, FormularioCampo } from "@/hooks/useStatusFormulario";
+import type { EtapaDadosCampo, FormularioCampo, ListaConfig } from "@/hooks/useStatusFormulario";
 
 type DynamicField = EtapaDadosCampo | FormularioCampo;
 
@@ -29,6 +29,11 @@ export interface MultiGroupRecordRules {
   readOnly: boolean;
   canDelete: boolean;
   lockEdit: boolean;
+}
+
+interface MultiGroupRuleTarget {
+  lista_config?: ListaConfig | null;
+  campos?: FormularioCampo[];
 }
 
 function hasValue(value?: string | null, pendingFile?: boolean) {
@@ -86,7 +91,7 @@ export function resolveFieldRules(
 }
 
 export function resolveMultiGroupRecordRules(
-  grupo: Pick<DynamicField, "lista_config" | "campos">,
+  grupo: MultiGroupRuleTarget,
   {
     valores = {},
     isNewRecord = false,
