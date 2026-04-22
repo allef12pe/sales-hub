@@ -185,6 +185,8 @@ export interface DynamicUiLayoutRecord {
   updated_at: string;
 }
 
+export interface EntityFormFieldRecord extends FormularioCampo {}
+
 export function useDynamicUiLayout(params: { layoutId?: string | null; layoutCode?: string | null }) {
   return useQuery({
     queryKey: ["dynamic-ui-layout", params.layoutId ?? null, params.layoutCode ?? null],
@@ -236,6 +238,22 @@ export function useEtapaDados(entidadeTipo: string, entityId: number | null, sta
     },
     enabled: !!entityId && !!statusId,
     staleTime: 0,
+  });
+}
+
+export function useEntityFormFields(entidadeTipo: string | null | undefined) {
+  return useQuery({
+    queryKey: ["entity-form-fields", entidadeTipo],
+    queryFn: async () => {
+      if (!entidadeTipo) return [];
+      const { data, error } = await supabase.rpc("get_entity_form_fields" as any, {
+        p_entidade_tipo: entidadeTipo,
+      });
+      if (error) throw error;
+      return (data as unknown as EntityFormFieldRecord[]) ?? [];
+    },
+    enabled: Boolean(entidadeTipo),
+    staleTime: 2 * 60 * 1000,
   });
 }
 
