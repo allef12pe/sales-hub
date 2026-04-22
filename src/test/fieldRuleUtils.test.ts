@@ -91,7 +91,7 @@ describe("dynamicUiRuntime", () => {
       },
     );
 
-    expect(resolved?.canRender).toBe(true);
+    expect(resolved?.canRender).toBe(false);
     expect(resolved?.canExecute).toBe(false);
   });
 
