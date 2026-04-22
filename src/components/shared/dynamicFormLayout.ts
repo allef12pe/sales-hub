@@ -1,4 +1,7 @@
 import type {
+  DynamicUiActionConfig,
+  DynamicUiBlock,
+  DynamicUiLayoutRecord,
   EtapaDadosCampo,
   ListaConfigAcao,
   ListaConfigBadge,
@@ -7,6 +10,9 @@ import type {
 import { ENTITY_LABELS } from "./dynamicFormBuilderUtils";
 
 export interface DynamicFormLayoutConfig {
+  dynamicUiLayout?: DynamicUiLayoutRecord | null;
+  submitMode?: "global" | "section" | "none";
+  interaction?: "form" | "visual_only" | "modal_edit" | "modal_create_edit";
   includeSingleFields?: boolean;
   includeMultiGroups?: boolean;
   singleFieldCodes?: string[];
@@ -24,6 +30,8 @@ export interface DynamicFormGroupCardLayoutConfig {
 
 export interface DynamicFormGroupLayoutConfig {
   mode?: "form_repeater" | "card_collection";
+  interaction?: "form" | "visual_only" | "modal_edit" | "modal_create_edit";
+  submitMode?: "global" | "section" | "none";
   style?: {
     variant?: "default" | "inline" | "compact";
   };
@@ -31,11 +39,19 @@ export interface DynamicFormGroupLayoutConfig {
     singular?: string;
     plural?: string;
   };
+  blocks?: DynamicUiBlock[];
+  modal?: {
+    mode?: "form" | "visual_only";
+    fields?: "all_visible";
+    fieldCodes?: string[];
+  };
   card?: DynamicFormGroupCardLayoutConfig;
 }
 
 export interface ResolvedDynamicFormGroupLayout {
   mode: "form_repeater" | "card_collection";
+  interaction: "form" | "visual_only" | "modal_edit" | "modal_create_edit";
+  submitMode: "global" | "section" | "none";
   style: {
     variant: "default" | "inline" | "compact";
   };
@@ -47,6 +63,12 @@ export interface ResolvedDynamicFormGroupLayout {
     summary: ListaConfigCampoResumo[];
     badges: ListaConfigBadge[];
     actions: ListaConfigAcao[];
+  };
+  blocks: DynamicUiBlock[];
+  modal: {
+    mode: "form" | "visual_only";
+    fields: "all_visible";
+    fieldCodes?: string[];
   };
 }
 
@@ -82,14 +104,45 @@ const DEFAULT_LAYOUT: Required<Pick<DynamicFormLayoutConfig, "includeSingleField
   groupByEntity: true,
 };
 
+const DEFAULT_PAYMENT_BLOCKS: DynamicUiBlock[] = [
+  {
+    type: "list",
+    itemName: "pagamento",
+    style: "inline",
+    itemLayout: {
+      type: "card",
+      style: "inline",
+      children: [
+        { type: "field", campo: "forma_pagamento" },
+        { type: "field", campo: "valor", label: "Valor" },
+        { type: "field", campo: "parcelas", label: "Parcelas", suffix: "x" },
+        {
+          type: "button",
+          label: "Anexar comprovante",
+          action: { type: "upload:link_comprovante", variant: "outline" },
+        },
+      ],
+    },
+    emptyLabel: "Nenhum pagamento cadastrado.",
+  },
+];
+
 export function resolveDynamicFormLayout(
   campos: EtapaDadosCampo[],
   entidadeTipo: "won" | "lead" | "reuniao",
   layout?: DynamicFormLayoutConfig,
 ): ResolvedDynamicFormLayout {
   const config = { ...DEFAULT_LAYOUT, ...(layout ?? {}) };
+  const dynamicUiConfig = (config.dynamicUiLayout?.config ?? {}) as Record<string, unknown>;
+  const dynamicGroups = (dynamicUiConfig.groups ?? {}) as Record<string, DynamicFormGroupLayoutConfig>;
+  const configGroups = { ...(config.groups ?? {}), ...dynamicGroups };
+  const submitMode = (dynamicUiConfig.submitMode as DynamicFormLayoutConfig["submitMode"]) ?? config.submitMode;
+  const interaction = (dynamicUiConfig.interaction as DynamicFormLayoutConfig["interaction"]) ?? config.interaction;
+  const groupCodes = Array.isArray(dynamicUiConfig.groupCodes)
+    ? dynamicUiConfig.groupCodes.filter((code): code is string => typeof code === "string")
+    : config.groupCodes;
   const allowedSingles = config.singleFieldCodes ? new Set(config.singleFieldCodes) : null;
-  const allowedGroups = config.groupCodes ? new Set(config.groupCodes) : null;
+  const allowedGroups = groupCodes ? new Set(groupCodes) : null;
 
   const singleCampos = config.includeSingleFields
     ? campos.filter(
@@ -106,7 +159,10 @@ export function resolveDynamicFormLayout(
 
   const singleSections = buildSingleSections(singleCampos, entidadeTipo, config.groupByEntity);
   const sections = sortSections([...singleSections, ...multiGroups.map((grupo) => {
-    const groupLayout = resolveGroupLayout(grupo, config.groups?.[grupo.code]);
+    const groupLayout = resolveGroupLayout(grupo, configGroups?.[grupo.code], {
+      interaction,
+      submitMode,
+    });
     return {
       key: `group:${grupo.code}`,
       type: "group" as const,
@@ -186,6 +242,7 @@ function getOrderIndex(section: DynamicFormSection, orderMap: Map<string, number
 function resolveGroupLayout(
   grupo: EtapaDadosCampo,
   layout?: DynamicFormGroupLayoutConfig,
+  fallback?: Pick<ResolvedDynamicFormGroupLayout, "interaction" | "submitMode">,
 ): ResolvedDynamicFormGroupLayout {
   const listaConfig = grupo.lista_config ?? {};
   const mergedActions = mergeActions(listaConfig.acoes ?? [], layout?.card?.actions ?? []);
@@ -197,6 +254,8 @@ function resolveGroupLayout(
 
   return {
     mode: layout?.mode ?? listaConfig.modo_render ?? "form_repeater",
+    interaction: layout?.interaction ?? fallback?.interaction ?? "form",
+    submitMode: layout?.submitMode ?? fallback?.submitMode ?? "global",
     style: {
       variant: layout?.style?.variant ?? listaConfig.layout?.variant ?? "default",
     },
@@ -209,7 +268,21 @@ function resolveGroupLayout(
       badges: layout?.card?.badges ?? listaConfig.badges ?? [],
       actions: mergedActions,
     },
+    blocks: layout?.blocks ?? getDefaultBlocks(grupo.code),
+    modal: {
+      mode: layout?.modal?.mode ?? "form",
+      fields: layout?.modal?.fields ?? "all_visible",
+      fieldCodes: layout?.modal?.fieldCodes,
+    },
   };
+}
+
+function getDefaultBlocks(groupCode: string): DynamicUiBlock[] {
+  if (groupCode === "pagamento") {
+    return DEFAULT_PAYMENT_BLOCKS;
+  }
+
+  return [];
 }
 
 function mergeActions(baseActions: ListaConfigAcao[], overrideActions: ListaConfigAcao[]) {
