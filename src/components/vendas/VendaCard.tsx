@@ -53,14 +53,12 @@ export function VendaCard({ venda, onDetail }: Props) {
               <span>{format(new Date(venda.data_won), "dd/MM/yyyy", { locale: ptBR })}</span>
             </div>
           )}
-          {venda.valor != null && (
-            <div className="flex items-center gap-1">
-              <DollarSign className="h-3.5 w-3.5" />
-              <span className="font-medium text-foreground">
-                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(venda.valor)}
-              </span>
-            </div>
-          )}
+          <div className="flex items-center gap-1">
+            <DollarSign className="h-3.5 w-3.5" />
+            <span className="font-medium text-foreground">
+              {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(venda.valor)}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
