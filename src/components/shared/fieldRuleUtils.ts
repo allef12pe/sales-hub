@@ -1,4 +1,4 @@
-import type { EtapaDadosCampo, FormularioCampo, ListaConfig } from "@/hooks/useStatusFormulario";
+import type { EtapaDadosCampo, FormularioCampo, ListaConfig, ListaConfigAcao } from "@/hooks/useStatusFormulario";
 
 type DynamicField = EtapaDadosCampo | FormularioCampo;
 
@@ -34,6 +34,12 @@ export interface MultiGroupRecordRules {
 interface MultiGroupRuleTarget {
   lista_config?: ListaConfig | null;
   campos?: FormularioCampo[];
+  actions?: ListaConfigAcao[];
+}
+
+export interface ResolvedMultiGroupActionRules {
+  canRender: boolean;
+  canEdit: boolean;
 }
 
 function hasValue(value?: string | null, pendingFile?: boolean) {
@@ -102,7 +108,7 @@ export function resolveMultiGroupRecordRules(
     permissionContext?: PermissionContext;
   } = {},
 ): MultiGroupRecordRules {
-  const acoes = grupo.lista_config?.acoes ?? [];
+  const acoes = grupo.actions ?? grupo.lista_config?.acoes ?? [];
   const lockEdit = !isNewRecord && acoes.some((acao) => acao.tipo === "lock_edit");
   const visibleFields = (grupo.campos ?? []).map((campo) =>
     resolveFieldRules(campo, {
@@ -120,5 +126,49 @@ export function resolveMultiGroupRecordRules(
     readOnly: !anyEditable,
     canDelete: acoes.some((acao) => acao.tipo === "delete"),
     lockEdit,
+  };
+}
+
+export function resolveMultiGroupActionRules(
+  grupo: MultiGroupRuleTarget,
+  {
+    fieldCode,
+    valores = {},
+    isNewRecord = false,
+    permissionContext,
+  }: {
+    fieldCode?: string;
+    valores?: Record<string, string | null>;
+    isNewRecord?: boolean;
+    permissionContext?: PermissionContext;
+  },
+): ResolvedMultiGroupActionRules {
+  const recordRules = resolveMultiGroupRecordRules(grupo, {
+    valores,
+    isNewRecord,
+    permissionContext,
+  });
+
+  if (!fieldCode) {
+    return {
+      canRender: recordRules.canOpen,
+      canEdit: !recordRules.readOnly,
+    };
+  }
+
+  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
+  if (!campo) {
+    return { canRender: false, canEdit: false };
+  }
+
+  const fieldRules = resolveFieldRules(campo, {
+    value: (valores[fieldCode] ?? "") as string,
+    isNewRecord,
+    permissionContext,
+  });
+
+  return {
+    canRender: recordRules.canOpen && fieldRules.shouldRender,
+    canEdit: !recordRules.lockEdit && fieldRules.canEdit,
   };
 }
