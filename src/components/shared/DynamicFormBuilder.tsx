@@ -145,7 +145,7 @@ export function DynamicFormBuilder({
     idx: number | null,
     valores: Record<string, string | null>,
   ) => {
-    const current = groupValues[groupCode] ?? [];
+    const current = effectiveGroupValues[groupCode] ?? [];
     let nextArr: MultiGroupRegistro[];
     if (idx === null) {
       nextArr = [...current, { id: null, valores }];
@@ -268,7 +268,7 @@ export function DynamicFormBuilder({
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
   };
 
-  if (isLoading) {
+  if (isLoading || isLoadingPagamentos) {
     return (
       <div className="space-y-4 py-4">
         <Skeleton className="h-10 w-full" />
@@ -331,7 +331,7 @@ export function DynamicFormBuilder({
               key={section.key}
               grupo={grupo}
               layout={section.layout}
-              registros={groupValues[grupo.code] ?? []}
+               registros={effectiveGroupValues[grupo.code] ?? []}
               onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
               onAdd={() => openNewRecord(grupo.code)}
               onRemove={(idx) => removeGroupRecord(grupo.code, idx)}
@@ -346,26 +346,28 @@ export function DynamicFormBuilder({
         })}
       </div>
 
-      <div className="flex justify-end pt-2">
-        <Button
-          onClick={handleSave}
-          disabled={saveMutation.isPending || isUploadingFiles}
-          size="sm"
-        >
-          {isUploadingFiles
-            ? "Enviando arquivos..."
-            : saveMutation.isPending
-              ? "Salvando..."
-              : "Salvar"}
-        </Button>
-      </div>
+      {!hideGlobalSave && sections.some((section) => section.type === "single" || section.layout.submitMode !== "none") && (
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSave}
+            disabled={saveMutation.isPending || isUploadingFiles}
+            size="sm"
+          >
+            {isUploadingFiles
+              ? "Enviando arquivos..."
+              : saveMutation.isPending
+                ? "Salvando..."
+                : "Salvar"}
+          </Button>
+        </div>
+      )}
 
       {modalGroupCode && (() => {
         const grupo = multiGroups.find((g) => g.code === modalGroupCode);
         if (!grupo) return null;
         const registro =
           modalRecordIdx !== null
-            ? (groupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
+             ? (effectiveGroupValues[modalGroupCode] ?? [])[modalRecordIdx] ?? null
             : null;
         return (
           <EntityRecordModal
