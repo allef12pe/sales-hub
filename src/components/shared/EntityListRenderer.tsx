@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import { FileUploadField, type FileUploadRenderConfig } from "./FileUploadField";
+import { resolveFieldRules } from "./fieldRuleUtils";
 import type {
   EtapaDadosCampo,
   FormularioCampo,
@@ -132,8 +133,8 @@ export function EntityListRenderer({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(grupo.campos ?? []).map((campo) => {
                   const v = (reg.valores?.[campo.code] ?? "") as string;
-                  const editavel = campo.editavel ?? true;
-                  const state = computeFieldState(v, !!campo.obrigatorio, editavel);
+                  const rules = resolveFieldRules(campo, { value: v, isNewRecord: reg.id == null });
+                  const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
                   return (
                     <FieldRenderer
                       key={`${reg.id ?? "new"}-${idx}-${campo.code}`}
