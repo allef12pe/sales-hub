@@ -50,6 +50,9 @@ export interface ListaConfig {
   badges?: ListaConfigBadge[];
   label_singular?: string;
   label_plural?: string;
+  layout?: {
+    variant?: "default" | "inline" | "compact";
+  };
 }
 
 export interface FormularioCampo {

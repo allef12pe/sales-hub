@@ -14,7 +14,11 @@ import { EntityRecordModal } from "./EntityRecordModal";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import type { FileUploadRenderConfig } from "./FileUploadField";
 import { resolveFieldRules } from "./fieldRuleUtils";
-import { resolveDynamicFormLayout, type DynamicFormLayoutConfig } from "./dynamicFormLayout";
+import {
+  resolveDynamicFormLayout,
+  type DynamicFormLayoutConfig,
+  type ResolvedDynamicFormGroupLayout,
+} from "./dynamicFormLayout";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import {
   buildEtapaPayload,
@@ -75,6 +79,10 @@ export function DynamicFormBuilder({
   );
 
   const { sections, singleSections, multiGroups } = resolvedLayout;
+  const modalGroupSection = useMemo(
+    () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
+    [modalGroupCode, sections],
+  );
 
   const setSingle = (code: string, val: string) =>
     setSingleValues((prev) => ({ ...prev, [code]: val }));
@@ -300,6 +308,7 @@ export function DynamicFormBuilder({
             <EntityListRenderer
               key={section.key}
               grupo={grupo}
+              layout={section.layout}
               registros={groupValues[grupo.code] ?? []}
               onUpdateField={(idx, fieldCode, val) => updateGroupField(grupo.code, idx, fieldCode, val)}
               onAdd={() => openNewRecord(grupo.code)}
@@ -343,6 +352,7 @@ export function DynamicFormBuilder({
               if (!o) closeModal();
             }}
             grupo={grupo}
+            layout={modalGroupSection?.layout}
             registro={registro}
             entityId={entityId}
             isSaving={saveMutation.isPending}

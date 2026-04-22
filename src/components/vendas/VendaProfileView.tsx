@@ -32,6 +32,7 @@ import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusV
 import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
 import { useProximaEtapa } from "@/hooks/useProximaEtapa";
 import { usePermissoes } from "@/hooks/usePermissoes";
+import { useEtapaDados } from "@/hooks/useStatusFormulario";
 
 interface Props {
   wonId: number;
@@ -156,8 +157,20 @@ export function VendaProfileView({ wonId, onBack }: Props) {
   } | null>(null);
 
   const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
-  const paymentStatusId = won?.status_id ?? proximaEtapaId ?? 1;
   const paymentPermissionContext = useMemo(() => ({ isAdmin, hasPermission }), [hasPermission, isAdmin]);
+  const currentPaymentStatusId = won?.status_id ?? null;
+  const fallbackPaymentStatusId = proximaEtapaId ?? null;
+  const { data: currentPaymentCampos } = useEtapaDados("won", won?.id ?? null, currentPaymentStatusId);
+  const { data: fallbackPaymentCampos } = useEtapaDados("won", won?.id ?? null, fallbackPaymentStatusId);
+  const paymentStatusId = useMemo(() => {
+    const hasCurrent = (currentPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
+    if (hasCurrent && currentPaymentStatusId) return currentPaymentStatusId;
+
+    const hasFallback = (fallbackPaymentCampos ?? []).some((campo) => campo.cardinalidade === "multi_group" && campo.code === "pagamento");
+    if (hasFallback && fallbackPaymentStatusId) return fallbackPaymentStatusId;
+
+    return currentPaymentStatusId ?? fallbackPaymentStatusId ?? 1;
+  }, [currentPaymentCampos, currentPaymentStatusId, fallbackPaymentCampos, fallbackPaymentStatusId]);
 
   if (isLoading) {
     return (
@@ -406,6 +419,12 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                   includeMultiGroups: true,
                   groupCodes: ["pagamento"],
                   sectionOrder: ["pagamento"],
+                  groups: {
+                    pagamento: {
+                      mode: "card_collection",
+                      style: { variant: "inline" },
+                    },
+                  },
                 }}
               />
             </CollapsibleSection>
