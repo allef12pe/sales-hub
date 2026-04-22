@@ -2,10 +2,12 @@ import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  useEntityFormFields,
   useDynamicUiLayout,
   useEtapaDados,
   useSaveEtapaDados,
   type EtapaDadosCampo,
+  type FormularioCampo,
   type MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
 import { toast } from "sonner";
@@ -57,10 +59,28 @@ export function DynamicFormBuilder({
   const { hasPermission, isAdmin } = usePermissoes();
   const { data: dynamicUiLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
   const effectiveLayout = useMemo(
-    () => ({ ...(layout ?? {}), dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout }),
+    () => ({
+      ...(layout ?? {}),
+      dynamicUiLayout: dynamicUiLayout ?? layout?.dynamicUiLayout,
+      dataSourceType:
+        (dynamicUiLayout?.data_source_type as DynamicFormLayoutConfig["dataSourceType"] | undefined) ??
+        layout?.dataSourceType,
+    }),
     [dynamicUiLayout, layout],
   );
   const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
+  const metadataEntityType =
+    dynamicUiLayout?.field_metadata_source_type === "entity_attributes"
+      ? dynamicUiLayout.field_metadata_entity_type
+      : null;
+  const metadataGroupCode = useMemo(() => {
+    const config = (dynamicUiLayout?.config ?? {}) as Record<string, unknown>;
+    const configuredGroupCodes = Array.isArray(config.groupCodes)
+      ? config.groupCodes.filter((code): code is string => typeof code === "string")
+      : [];
+    return configuredGroupCodes[0] ?? metadataEntityType ?? "pagamento";
+  }, [dynamicUiLayout?.config, metadataEntityType]);
+  const { data: entityFields = [], isLoading: isLoadingEntityFields } = useEntityFormFields(metadataEntityType);
   const { data: pagamentos = [], isLoading: isLoadingPagamentos } = useWonPagamentos(
     effectiveLayout.dataSourceType === "won_pagamentos" && entidadeTipo === "won" ? entityId : null,
   );
@@ -75,21 +95,63 @@ export function DynamicFormBuilder({
   const [pendingUploads, setPendingUploads] = useState<PendingUploads>({});
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
 
+  const resolvedCampos = useMemo(() => {
+    if (dynamicUiLayout?.field_metadata_source_type !== "entity_attributes") {
+      return campos ?? [];
+    }
+
+    const groupFields = entityFields.map((field, index) => ({
+      ...field,
+      cardinalidade: "single" as const,
+      obrigatorio: field.obrigatorio ?? false,
+      ordem: field.ordem ?? index,
+      entidade_origem: field.entidade_origem ?? metadataEntityType ?? metadataGroupCode,
+    })) satisfies FormularioCampo[];
+
+    if (groupFields.length === 0) return [];
+
+    const syntheticGroup: EtapaDadosCampo = {
+      entidade_atributo_id: -1,
+      code: metadataGroupCode,
+      label: metadataGroupCode,
+      dado_tipo: "group",
+      ui_control: null,
+      lookup_config: null,
+      cardinalidade: "multi_group",
+      min_count: 0,
+      ordem: 0,
+      obrigatorio: false,
+      opcoes: [],
+      entidade_origem: metadataEntityType ?? metadataGroupCode,
+      editavel: true,
+      visivel: true,
+      permissao_ver: null,
+      permissao_editar: null,
+      render_config: null,
+      valor: null,
+      campos: groupFields,
+      registros: createPagamentoGroupValues(pagamentos),
+      lista_config: null,
+    };
+
+    return [syntheticGroup];
+  }, [campos, dynamicUiLayout, entityFields, metadataEntityType, metadataGroupCode, pagamentos]);
+
   useEffect(() => {
-    if (campos && !initialized) {
-      setSingleValues(createSingleValues(campos));
-      setGroupValues(createGroupValues(campos));
+    if (resolvedCampos && !initialized) {
+      setSingleValues(createSingleValues(resolvedCampos));
+      setGroupValues(createGroupValues(resolvedCampos));
       setInitialized(true);
     }
-  }, [campos, initialized]);
+  }, [resolvedCampos, initialized]);
 
   useEffect(() => {
     setInitialized(false);
   }, [statusId, entityId]);
 
   const resolvedLayout = useMemo(
-    () => resolveDynamicFormLayout(campos ?? [], entidadeTipo, effectiveLayout),
-    [campos, effectiveLayout, entidadeTipo],
+    () => resolveDynamicFormLayout(resolvedCampos ?? [], entidadeTipo, effectiveLayout),
+    [resolvedCampos, effectiveLayout, entidadeTipo],
   );
 
   const { sections, singleSections, multiGroups } = resolvedLayout;
@@ -97,9 +159,9 @@ export function DynamicFormBuilder({
     if (effectiveLayout.dataSourceType !== "won_pagamentos") return groupValues;
     return {
       ...groupValues,
-      pagamento: createPagamentoGroupValues(pagamentos),
+      [metadataGroupCode]: createPagamentoGroupValues(pagamentos),
     } satisfies GroupValues;
-  }, [effectiveLayout.dataSourceType, groupValues, pagamentos]);
+  }, [effectiveLayout.dataSourceType, groupValues, metadataGroupCode, pagamentos]);
   const modalGroupSection = useMemo(
     () => sections.find((section): section is Extract<typeof section, { type: "group" }> => section.type === "group" && section.code === modalGroupCode),
     [modalGroupCode, sections],
@@ -195,7 +257,7 @@ export function DynamicFormBuilder({
 
 
   const handleSave = async () => {
-    if (!campos) return;
+    if (!resolvedCampos) return;
 
     const missing = validateEtapaPayload(
       resolvedLayout.campos,
@@ -267,7 +329,7 @@ export function DynamicFormBuilder({
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
   };
 
-  if (isLoading || isLoadingPagamentos) {
+  if (isLoading || isLoadingPagamentos || isLoadingEntityFields) {
     return (
       <div className="space-y-4 py-4">
         <Skeleton className="h-10 w-full" />
@@ -277,7 +339,7 @@ export function DynamicFormBuilder({
     );
   }
 
-  if (!campos || campos.length === 0) {
+  if (!resolvedCampos || resolvedCampos.length === 0) {
     return (
       <div className="text-sm text-muted-foreground italic py-8 text-center">
         Nenhum campo configurado para esta etapa.

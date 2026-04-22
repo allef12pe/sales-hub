@@ -1,5 +1,4 @@
 import type {
-  DynamicUiActionConfig,
   DynamicUiBlock,
   DynamicUiLayoutRecord,
   EtapaDadosCampo,
@@ -104,29 +103,6 @@ const DEFAULT_LAYOUT: Required<Pick<DynamicFormLayoutConfig, "includeSingleField
   includeMultiGroups: true,
   groupByEntity: true,
 };
-
-const DEFAULT_PAYMENT_BLOCKS: DynamicUiBlock[] = [
-  {
-    type: "list",
-    itemName: "pagamento",
-    style: "inline",
-    itemLayout: {
-      type: "card",
-      style: "inline",
-      children: [
-        { type: "field", campo: "forma_pagamento" },
-        { type: "field", campo: "valor", label: "Valor" },
-        { type: "field", campo: "parcelas", label: "Parcelas", suffix: "x" },
-        {
-          type: "button",
-          label: "Anexar comprovante",
-          action: { type: "upload:link_comprovante", variant: "outline" },
-        },
-      ],
-    },
-    emptyLabel: "Nenhum pagamento cadastrado.",
-  },
-];
 
 export function resolveDynamicFormLayout(
   campos: EtapaDadosCampo[],
@@ -269,21 +245,13 @@ function resolveGroupLayout(
       badges: layout?.card?.badges ?? listaConfig.badges ?? [],
       actions: mergedActions,
     },
-    blocks: layout?.blocks ?? getDefaultBlocks(grupo.code),
+    blocks: layout?.blocks ?? [],
     modal: {
       mode: layout?.modal?.mode ?? "form",
       fields: layout?.modal?.fields ?? "all_visible",
       fieldCodes: layout?.modal?.fieldCodes,
     },
   };
-}
-
-function getDefaultBlocks(groupCode: string): DynamicUiBlock[] {
-  if (groupCode === "pagamento") {
-    return DEFAULT_PAYMENT_BLOCKS;
-  }
-
-  return [];
 }
 
 function mergeActions(baseActions: ListaConfigAcao[], overrideActions: ListaConfigAcao[]) {
