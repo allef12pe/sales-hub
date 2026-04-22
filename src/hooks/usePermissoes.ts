@@ -24,7 +24,6 @@ export function usePermissoes() {
         p_usuario_id: analyticsId,
       } as any);
       if (error) {
-        console.error("get_user_permissions error:", error);
         return [];
       }
       return (data as any[]) ?? [];
