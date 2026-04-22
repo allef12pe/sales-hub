@@ -65,7 +65,7 @@ export function EntityRecordModal({
     () => {
       const visibleByLayout = layout?.modal.fieldCodes?.length
         ? new Set(layout.modal.fieldCodes)
-        : layout?.blocks?.length
+        : layout?.modal.fields !== "all_visible" && layout?.blocks?.length
           ? new Set(
               getVisibleFieldCodesFromBlocks(
                 layout.blocks,
