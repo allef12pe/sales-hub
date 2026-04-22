@@ -5,6 +5,7 @@ import {
   useEtapaDados,
   useSaveEtapaDados,
   type EtapaDadosCampo,
+  type MultiGroupRegistro,
 } from "@/hooks/useStatusFormulario";
 import { toast } from "sonner";
 import { FieldRenderer, computeFieldState } from "./FieldRenderer";
