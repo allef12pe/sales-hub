@@ -79,6 +79,10 @@ export function DynamicFormBuilder({
   );
 
   const { sections, singleSections, multiGroups } = resolvedLayout;
+  const modalGroupSection = useMemo(
+    () => sections.find((section) => section.type === "group" && section.code === modalGroupCode),
+    [modalGroupCode, sections],
+  );
 
   const setSingle = (code: string, val: string) =>
     setSingleValues((prev) => ({ ...prev, [code]: val }));
@@ -348,7 +352,7 @@ export function DynamicFormBuilder({
               if (!o) closeModal();
             }}
             grupo={grupo}
-            layout={sections.find((section): section is Extract<(typeof sections)[number], { type: "group" }> => section.type === "group" && section.code === modalGroupCode)?.layout as ResolvedDynamicFormGroupLayout | undefined}
+            layout={modalGroupSection?.layout as ResolvedDynamicFormGroupLayout | undefined}
             registro={registro}
             entityId={entityId}
             isSaving={saveMutation.isPending}

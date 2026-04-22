@@ -188,6 +188,7 @@ function resolveGroupLayout(
   layout?: DynamicFormGroupLayoutConfig,
 ): ResolvedDynamicFormGroupLayout {
   const listaConfig = grupo.lista_config ?? {};
+  const mergedActions = mergeActions(listaConfig.acoes ?? [], layout?.card?.actions ?? []);
   const singular =
     layout?.labels?.singular ??
     listaConfig.label_singular ??
@@ -206,7 +207,26 @@ function resolveGroupLayout(
     card: {
       summary: layout?.card?.summary ?? listaConfig.campos_resumo ?? [],
       badges: layout?.card?.badges ?? listaConfig.badges ?? [],
-      actions: layout?.card?.actions ?? listaConfig.acoes ?? [],
+      actions: mergedActions,
     },
   };
+}
+
+function mergeActions(baseActions: ListaConfigAcao[], overrideActions: ListaConfigAcao[]) {
+  const merged = [...baseActions];
+
+  overrideActions.forEach((action) => {
+    const index = merged.findIndex(
+      (existing) => existing.tipo === action.tipo && existing.campo === action.campo,
+    );
+
+    if (index >= 0) {
+      merged[index] = { ...merged[index], ...action };
+      return;
+    }
+
+    merged.push(action);
+  });
+
+  return merged;
 }
