@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Pencil, Upload, Trash2, ExternalLink, DollarSign } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Pencil, Trash2, ExternalLink, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
@@ -27,7 +27,6 @@ import { useWonStatuses } from "@/hooks/useAdminCrud";
 import { DynamicFormBuilder } from "@/components/shared/DynamicFormBuilder";
 import { useAllUsuarios } from "@/hooks/useAllUsuarios";
 import { EditFieldModal } from "./EditFieldModal";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { getRequiredStatusFields, getMissingRequiredFields } from "@/lib/statusValidation";
 import { MissingFieldsModal } from "@/components/shared/MissingFieldsModal";
@@ -210,25 +209,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
         onBack();
       },
     });
-  };
-
-  const handleUploadComprovante = async (pagamento: WonPagamento) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*,application/pdf";
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const path = `won-${wonId}/${pagamento.id}-${Date.now()}-${file.name}`;
-      const { error: upErr } = await supabase.storage.from("comprovantes").upload(path, file);
-      if (upErr) {
-        toast({ title: "Erro no upload", description: upErr.message, variant: "destructive" });
-        return;
-      }
-      const { data: urlData } = supabase.storage.from("comprovantes").getPublicUrl(path);
-      toast({ title: "Comprovante enviado", description: "Upload realizado com sucesso." });
-    };
-    input.click();
   };
 
   // Produtos list for select
@@ -461,15 +441,6 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7"
-                                title="Anexar comprovante"
-                                onClick={() => handleUploadComprovante(pag)}
-                              >
-                                <Upload className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
                                 className="h-7 w-7 text-destructive"
                                 title="Cancelar pagamento"
                                 onClick={() => setCancelPagId(pag.id)}
@@ -482,9 +453,9 @@ export function VendaProfileView({ wonId, onBack }: Props) {
                       </div>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         {pag.link_gerado && <span>Link: {pag.link_gerado}</span>}
-                        {pag.comprovante_url && (
+                        {pag.link_comprovante && (
                           <a
-                            href={pag.comprovante_url}
+                            href={pag.link_comprovante}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-1 text-primary hover:underline"
