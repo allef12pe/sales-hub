@@ -184,6 +184,7 @@ function CardCollectionItem({
   onOpenRecord,
   pendingFile,
   onPendingFileChange,
+  canUpload,
 }: {
   reg: MultiGroupRegistro;
   idx: number;
@@ -198,6 +199,7 @@ function CardCollectionItem({
   onOpenRecord?: (idx: number) => void;
   pendingFile?: File | null;
   onPendingFileChange?: (idx: number, fieldCode: string, file: File | null) => void;
+  canUpload: boolean;
 }) {
   const camposResumo = config.campos_resumo ?? [];
   const camposMap = new Map((grupo.campos ?? []).map((c) => [c.code, c]));
@@ -254,7 +256,7 @@ function CardCollectionItem({
               ))}
             </div>
           )}
-          {uploadAcao && uploadCampo && (
+          {uploadAcao && uploadCampo && canUpload && (
             <div onClick={stop}>
               <FileUploadField
                 value={uploadValue}
@@ -293,6 +295,23 @@ function CardCollectionItem({
       </div>
     </div>
   );
+}
+
+function uploadCampoCanEdit(
+  grupo: EtapaDadosCampo,
+  valores: Record<string, string | null>,
+  fieldCode: string | undefined,
+  isNewRecord: boolean,
+  permissionContext: { isAdmin: boolean; hasPermission: (permission: string, segmentoId?: number) => boolean },
+) {
+  if (!fieldCode) return false;
+  const campo = (grupo.campos ?? []).find((item) => item.code === fieldCode);
+  if (!campo) return false;
+  return resolveFieldRules(campo, {
+    value: (valores[fieldCode] ?? "") as string,
+    isNewRecord,
+    permissionContext,
+  }).canEdit;
 }
 
 function BadgeChip({ badge }: { badge: ListaConfigBadge }) {
