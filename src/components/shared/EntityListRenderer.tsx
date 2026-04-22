@@ -89,7 +89,7 @@ export function EntityListRenderer({
       ) : modo === "card_collection" ? (
         <div className="space-y-2">
           {registros.map((reg, idx) => {
-            const recordRules = resolveMultiGroupRecordRules(grupo, {
+            const recordRules = resolveMultiGroupRecordRules({ campos: grupo.campos, actions: acoes }, {
               valores: reg.valores ?? {},
               isNewRecord: reg.id == null,
               permissionContext: { isAdmin, hasPermission },
@@ -142,7 +142,7 @@ export function EntityListRenderer({
                 <p className="text-xs font-medium">
                   {labelSingular} {idx + 1}
                 </p>
-                {(resolveMultiGroupRecordRules(grupo, {
+                {(resolveMultiGroupRecordRules({ campos: grupo.campos, actions: acoes }, {
                   valores: reg.valores ?? {},
                   isNewRecord: reg.id == null,
                   permissionContext: { isAdmin, hasPermission },
