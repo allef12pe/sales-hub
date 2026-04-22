@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
+type PermissionRpcRow = UserPermission;
+
 export interface UserPermission {
   permissao: string;
   segmento_id: number | null;
@@ -22,11 +24,11 @@ export function usePermissoes() {
       if (!analyticsId) return [];
       const { data, error } = await supabase.rpc("get_user_permissions", {
         p_usuario_id: analyticsId,
-      } as any);
+      } as never);
       if (error) {
         return [];
       }
-      return (data as any[]) ?? [];
+      return (data ?? []) as PermissionRpcRow[];
     },
     enabled: !!analyticsId,
     staleTime: 5 * 60 * 1000,

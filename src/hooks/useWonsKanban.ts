@@ -40,7 +40,7 @@ export function useWonsKanbanColumn({ statusId, search, filters, segmentoId, ena
   return useInfiniteQuery({
     queryKey: ["wons-kanban", statusId, search, filtersPayload, segmentoId],
     queryFn: async ({ pageParam = 0 }) => {
-      const { data, error } = await supabase.rpc("get_wons_kanban" as any, {
+      const { data, error } = await supabase.rpc("get_wons_kanban", {
         p_usuario_id: user?.analyticsId ?? 0,
         p_status_id: statusId,
         p_is_null_status: statusId === null,
@@ -49,7 +49,7 @@ export function useWonsKanbanColumn({ statusId, search, filters, segmentoId, ena
         p_search: search || null,
         p_filters: filtersPayload,
         p_segmento_id: segmentoId ?? null,
-      });
+      } as never);
       if (error) throw error;
       const rows = (data as unknown as KanbanWon[]) ?? [];
       const total = rows.length > 0 ? rows[0].total_count : 0;

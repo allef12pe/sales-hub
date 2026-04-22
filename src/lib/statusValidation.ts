@@ -19,11 +19,11 @@ export async function getRequiredStatusFields(
 ) {
   if (!statusId) return [] as EtapaDadosCampo[];
 
-  const { data, error } = await supabase.rpc("get_etapa_dados" as any, {
+  const { data, error } = await supabase.rpc("get_etapa_dados", {
     p_entidade_tipo: entidadeTipo,
     p_entity_id: entityId,
     p_status_id: statusId,
-  });
+  } as never);
 
   if (error) throw error;
 
