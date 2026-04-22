@@ -562,7 +562,7 @@ function InlineEditField({
       {label}
       <div className="flex items-center gap-1">
         <div className="flex-1 min-w-0">{input}</div>
-        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-emerald-600" onClick={save} aria-label="Salvar">
+        <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-primary" onClick={save} aria-label="Salvar">
           <Check className="w-4 h-4" />
         </Button>
         <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground" onClick={cancel} aria-label="Cancelar">
