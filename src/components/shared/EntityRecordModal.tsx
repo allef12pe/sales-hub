@@ -6,11 +6,13 @@ import { FieldRenderer, computeFieldState } from "./FieldRenderer";
 import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
 import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtils";
 import { usePermissoes } from "@/hooks/usePermissoes";
+import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   grupo: EtapaDadosCampo;
+  layout?: ResolvedDynamicFormGroupLayout;
   registro: MultiGroupRegistro | null; // null = novo
   entityId?: number | null;
   isSaving?: boolean;
@@ -23,6 +25,7 @@ export function EntityRecordModal({
   open,
   onOpenChange,
   grupo,
+  layout,
   registro,
   entityId,
   isSaving,
@@ -31,7 +34,7 @@ export function EntityRecordModal({
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
   const isNew = registro === null || registro?.id == null;
-  const labelSingular = grupo.lista_config?.label_singular ?? "Registro";
+  const labelSingular = layout?.labels.singular ?? grupo.lista_config?.label_singular ?? "Registro";
   const recordRules = useMemo(
     () =>
       resolveMultiGroupRecordRules(grupo, {
