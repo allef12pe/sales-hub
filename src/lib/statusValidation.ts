@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { EtapaDadosCampo } from "@/hooks/useStatusFormulario";
 import { resolveFieldRules } from "@/components/shared/fieldRuleUtils";
+import { usePermissoes } from "@/hooks/usePermissoes";
 
 const ENTITY_NAMES: Record<string, string> = {
   won: "Venda",
@@ -44,6 +45,7 @@ export async function getRequiredStatusFields(
  * - multi_group: registros < min_count OU algum registro tem campo obrigatório vazio.
  */
 export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
+  const permissionContext = getPermissionContext();
   return fields.filter((campo) => {
     if (campo.cardinalidade === "multi_group") {
       const registros = campo.registros ?? [];
@@ -57,6 +59,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
           resolveFieldRules(field, {
             value: (r.valores?.[field.code] ?? "") as string,
             isNewRecord: r.id == null,
+              permissionContext,
           }).missing,
         ),
       );
@@ -70,7 +73,7 @@ export function getMissingRequiredFields(fields: EtapaDadosCampo[]) {
       return rows.some((r) => !(r.valor ?? "").toString().trim());
     }
 
-    return resolveFieldRules(campo, { value: campo.valor ?? "" }).missing;
+    return resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext }).missing;
   });
 }
 
@@ -78,9 +81,18 @@ export function buildMissingFieldsMessage(fields: EtapaDadosCampo[]) {
   return fields
     .map((campo) => {
       const origem = campo.entidade_origem ? `${ENTITY_NAMES[campo.entidade_origem] ?? campo.entidade_origem}: ` : "";
-      const rules = resolveFieldRules(campo, { value: campo.valor ?? "" });
+      const rules = resolveFieldRules(campo, { value: campo.valor ?? "", permissionContext: getPermissionContext() });
       const suffix = rules.showRestrictedMissing ? " (sem permissão para editar)" : "";
       return `${origem}${campo.label}${suffix}`;
     })
     .join(", ");
+}
+
+function getPermissionContext() {
+  try {
+    const { hasPermission, isAdmin } = usePermissoes();
+    return { hasPermission, isAdmin };
+  } catch {
+    return undefined;
+  }
 }
