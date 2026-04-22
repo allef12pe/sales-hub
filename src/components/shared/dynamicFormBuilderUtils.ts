@@ -135,10 +135,11 @@ export function createPagamentoGroupValues(pagamentos: WonPagamento[]): MultiGro
       id: pagamento.id,
       valores: {
         forma_pagamento: pagamento.forma_pagamento,
-        valor: String(pagamento.valor ?? ""),
+        valor_pagamento: String(pagamento.valor ?? ""),
         parcelas: pagamento.parcelas == null ? "" : String(pagamento.parcelas),
         sinal: pagamento.sinal ? "true" : "false",
-        link_gerado: pagamento.link_gerado ?? "",
+        link_pagamento: pagamento.link_gerado ?? "",
+        link_gerado: pagamento.link_gerado ? "sucesso" : "nao solicitado",
         pago: pagamento.pago ? "true" : "false",
         validado: pagamento.validado ? "true" : "false",
         validado_motivo: pagamento.validado_motivo ?? "",
