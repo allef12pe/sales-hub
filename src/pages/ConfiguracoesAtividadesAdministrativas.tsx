@@ -25,12 +25,13 @@ export default function ConfiguracoesAtividadesAdministrativas() {
     () => (selectedDate ? format(selectedDate, "dd-MM-yyyy", { locale: ptBR }) : ""),
     [selectedDate],
   );
+  const requestDate = useMemo(() => (selectedDate ? format(selectedDate, "yyyy-MM-dd") : ""), [selectedDate]);
 
   if (!isAdmin) {
     return <Navigate to="/configuracoes/perfil" replace />;
   }
 
-  const handleExecute = (activityKey: ActivityKey) => {
+  const handleExecute = async (activityKey: ActivityKey) => {
     if (!selectedDate) {
       toast({
         title: "Selecione uma data",
@@ -42,13 +43,34 @@ export default function ConfiguracoesAtividadesAdministrativas() {
 
     setRunningKey(activityKey);
 
-    window.setTimeout(() => {
-      setRunningKey((current) => (current === activityKey ? null : current));
-      toast({
-        title: "Execução preparada",
-        description: `A atividade Corrige Bant foi preparada para ${formattedDate}.`,
+    try {
+      const response = await fetch("https://n8n.metodo12p.com.br/webhook-test/corrige-bant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          date: requestDate,
+        }),
       });
-    }, 700);
+
+      if (!response.ok) {
+        throw new Error("Não foi possível executar a atividade no momento.");
+      }
+
+      toast({
+        title: "Execução iniciada",
+        description: `A atividade Corrige Bant foi enviada com a data ${formattedDate}.`,
+      });
+    } catch (_error) {
+      toast({
+        title: "Erro ao executar",
+        description: "Não foi possível enviar a atividade para a automação. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setRunningKey((current) => (current === activityKey ? null : current));
+    }
   };
 
   return (
@@ -144,8 +166,8 @@ export default function ConfiguracoesAtividadesAdministrativas() {
           <CardContent className="flex items-start gap-3 pt-6">
             <ShieldAlert className="h-5 w-5 text-muted-foreground shrink-0" />
             <p className="text-sm text-muted-foreground leading-6">
-              Nesta primeira versão, a execução acontece apenas no nível de interface para validar o fluxo antes da
-              integração real.
+              A execução envia a data selecionada para a automação configurada, mantendo o disparo operacional direto
+              pela interface administrativa.
             </p>
           </CardContent>
         </Card>
