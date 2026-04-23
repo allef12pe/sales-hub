@@ -1,279 +1,154 @@
 
-## Ajuste do plano: usar a engine dinâmica já criada, sem criar fluxos paralelos
+## Adicionar a página de atividades administrativas em Configurações
 
-Você está certo. O ajuste correto não é inventar uma segunda arquitetura nem adicionar regras específicas para pagamentos.  
-O caminho certo é **usar a engine de UI dinâmica que já foi criada** e corrigir apenas os pontos em que ela ainda está sendo contornada por fallback hardcoded.
+### O que será criado
+Vou adicionar uma nova página em:
 
----
+- URL: `/configuracoes/atividades-administrativas`
+- visível apenas para admin
+- integrada à árvore da aba Configurações
 
-## Diagnóstico do erro atual
+Essa página terá uma tabela com 4 colunas, seguindo o formato que você descreveu:
 
-Hoje a seção de pagamentos ainda falha por 3 motivos objetivos:
+1. Título
+2. Descrição
+3. Parâmetros
+4. Botão de executar
 
-1. **`VendaProfileView` ainda resolve `paymentStatusId` com fallback de etapa**
-   - isso reintroduz acoplamento com `statusId`;
-   - contradiz a engine declarativa recém criada.
+### Primeira atividade da lista
+Será cadastrada inicialmente uma atividade:
 
-2. **`DynamicFormBuilder` ainda depende de `useEtapaDados(...)` como fonte obrigatória de campos**
-   - então, mesmo com `dynamicLayoutCode="won_pagamentos_geral"` e `dataSourceType="won_pagamentos"`, a engine ainda trava se `campos` vier vazio;
-   - por isso a div pode ficar sem renderizar nada.
+- Título: `Corrige Bant`
+- Descrição: texto explicando que a rotina corrige a quantidade de BANTs de um dia específico, buscando activities no Nutshell que ainda não estão refletidas nos registros e considerando leads deletadas
+- Parâmetro: seletor de data com calendário
+- Ação: botão `Executar`
 
-3. **Há fallback hardcoded para pagamentos em `dynamicFormLayout.ts`**
-   - `DEFAULT_PAYMENT_BLOCKS`;
-   - isso também foge do que você definiu: a UI deve ser montada pelo `id/code` da div dinâmica no banco.
-
----
-
-## Direção correta
-
-### Regra principal
-A div dinâmica deve ser resolvida assim:
-
-1. receber o `dynamicLayoutCode`/id;
-2. buscar esse layout no banco;
-3. ler no layout:
-   - fonte de dados;
-   - entidade dos campos;
-   - blocos a renderizar;
-   - comportamento;
-4. montar a UI usando o runtime já criado.
-
-Sem heurística de etapa.  
-Sem fallback especial de pagamento.  
-Sem “se for pagamento faz X”.
+Como você definiu “só interface” nesta primeira versão, o botão não chamará integração real ainda. Ele ficará preparado com estado visual coerente, mas sem disparar processamento de backend.
 
 ---
 
-## O que será ajustado
+## Como vou encaixar na estrutura atual
 
-### 1) Remover o acoplamento com `paymentStatusId` em `VendaProfileView`
-Na aba “Informações gerais”, a seção de pagamentos deve parar de calcular:
-- `currentPaymentStatusId`
-- `fallbackPaymentStatusId`
-- `paymentStatusId`
+### 1) Nova rota em `App.tsx`
+Vou registrar a rota aninhada dentro de Configurações:
 
-A chamada deve ficar orientada somente por:
-- `dynamicLayoutCode="won_pagamentos_geral"`
-- `entityId={won.id}`
+- `path="atividades-administrativas"`
 
-O comportamento da seção deve vir do layout salvo no banco, não do componente pai.
+Ela ficará ao lado das rotas já existentes como perfil, permissões e administração.
 
-### Resultado esperado
-`VendaProfileView` só instancia a div dinâmica.  
-Quem decide como buscar, quais campos renderizar e como abrir modal é a engine.
+### 2) Nova entrada no menu lateral de Configurações
+Vou adicionar um item novo no painel secundário de Configurações em `AppSidebar.tsx`:
 
----
+- label: `Atividades administrativas`
+- destino: `/configuracoes/atividades-administrativas`
 
-## 2) Fazer `DynamicFormBuilder` usar o layout como fonte primária
-Hoje ele faz isso na prática:
-- busca layout;
-- mas ainda usa `useEtapaDados(...)` como base obrigatória.
+Como você definiu acesso “Apenas admin”, esse item aparecerá somente para admin.
 
-O ajuste é inverter a ordem de prioridade:
+### 3) Nova página dedicada
+Vou criar uma nova página, seguindo o padrão visual das telas administrativas atuais:
 
-### Novo fluxo do builder
-1. carrega `dynamicUiLayout`;
-2. lê:
-   - `data_source_type`
-   - `field_metadata_source_type`
-   - `field_metadata_entity_type`
-   - `field_metadata_status_id`
-   - `config`
-3. resolve os campos conforme a origem declarada;
-4. resolve os registros conforme a origem declarada;
-5. monta as `sections` via runtime.
-
-### Regra
-Se o layout disser:
-- `data_source_type = won_pagamentos`
-- `field_metadata_source_type = entity_attributes`
-- `field_metadata_entity_type = pagamento`
-
-então o builder:
-- busca os pagamentos do won;
-- busca os atributos da entidade `pagamento`;
-- monta o grupo usando esses atributos;
-- renderiza com os blocos declarados no layout.
-
-Sem depender de `useEtapaDados`.
+- header com `SubviewHeader`
+- breadcrumb:
+  - `Configurações`
+  - `Atividades administrativas`
+- container com scroll e espaçamento já usados nas demais páginas da área
 
 ---
 
-## 3) Suportar `field_metadata_source_type = entity_attributes`
-Essa é a peça que falta para a engine funcionar de forma desacoplada.
+## Estrutura visual da página
 
-### O builder deve suportar duas origens declarativas de metadados
-- `status_formulario`
-- `entity_attributes`
+### Cabeçalho
+A página terá:
+- título via breadcrumb
+- navegação de volta para `/configuracoes`
 
-### Para `entity_attributes`
-Ele deve buscar os atributos da entidade indicada no layout e sintetizar um `EtapaDadosCampo` compatível com o runtime existente, algo no formato conceitual:
+### Conteúdo
+A área principal terá uma tabela com 4 colunas:
 
-```text
-{
-  code: "pagamento",
-  cardinalidade: "multi_group",
-  entidade_origem: "pagamento",
-  campos: [...atributos da entidade pagamento],
-  registros: [...dados da fonte declarada],
-  lista_config: null
-}
-```
+- `Título`
+- `Descrição`
+- `Parâmetros`
+- `Executar`
 
-Isso evita criar uma segunda engine e reaproveita:
-- `resolveDynamicFormLayout`
-- `EntityListRenderer`
-- `EntityRecordModal`
-- `fieldRuleUtils`
+### Linha da atividade “Corrige Bant”
+Na linha dessa atividade:
+
+- coluna 1: `Corrige Bant`
+- coluna 2: descrição funcional em PT-BR
+- coluna 3: datepicker com calendário Shadcn
+- coluna 4: botão `Executar`
 
 ---
 
-## 4) Parar de usar fallback hardcoded de pagamentos em `dynamicFormLayout.ts`
-Hoje existe `DEFAULT_PAYMENT_BLOCKS` e `getDefaultBlocks("pagamento")`.
+## Comportamento do parâmetro de data
 
-Isso deve ser removido ou rebaixado a fallback neutro, porque a montagem correta deve vir da configuração persistida no banco.
+### Datepicker
+Vou usar o padrão Shadcn já compatível com o projeto, com `Calendar` dentro de `Popover`.
 
-### Regra final
-Para pagamentos na aba geral:
-- os blocos devem vir de `dynamic_ui_layout.config`;
-- não de constante fixa no frontend.
+### Formato
+A data selecionada será exibida e normalizada no formato:
 
----
+- `dd-MM-yyyy`
 
-## 5) Usar a engine para renderizar exatamente os campos pedidos pela div dinâmica
-A ideia correta que você descreveu é:
+Isso cobre o formato que você pediu (`dd-mm-aaaa`) em notação de interface/saída.
 
-- olhar o id/código da div dinâmica;
-- buscar no banco a configuração daquela div;
-- ver quais campos ela pede;
-- ver como montar;
-- ver qual o comportamento;
-- renderizar.
-
-### Portanto a implementação deve respeitar:
-- `layout.config.groups[grupo].blocks`
-- `layout.config.groups[grupo].modal`
-- `layout.config.interaction`
-- `layout.config.submitMode`
-- `layout.data_source_type`
-- `layout.field_metadata_source_type`
-
-Sem regras extras por entidade.
+### Detalhe técnico importante
+Vou garantir o wrapper do calendário com `pointer-events-auto`, para o calendário funcionar corretamente dentro do popover/dialog, conforme a recomendação de uso já fornecida para este projeto.
 
 ---
 
-## 6) Corrigir a origem dos registros de pagamento dentro da engine
-A fonte declarada `won_pagamentos` deve:
-- buscar por `won_id = entityId`;
-- filtrar `deletado IS NOT TRUE`;
-- transformar os registros no shape esperado pelo runtime.
+## Comportamento do botão “Executar”
 
-### Importante
-O mapeamento dos campos precisa seguir os `code` reais da entidade de metadados.  
-Se os atributos da entidade usam um code diferente do shape atual (`valor` vs `valor_pagamento`, por exemplo), o ajuste deve ser na normalização da engine, e não em regra local do componente.
+Nesta primeira versão:
+- o botão ficará funcional apenas no nível de interface
+- ele validará se uma data foi escolhida
+- se não houver data, exibirá feedback amigável
+- se houver data, exibirá feedback visual de ação simulada/preparada
 
----
+Sem integração real com Edge Function ou RPC por enquanto.
 
-## 7) Fazer o modal e os cards obedecerem apenas o motor de permissão já existente
-Você também está certo aqui: não precisa inventar regra nova.
-
-O que precisa é garantir que a engine use o que já existe:
-- `resolveFieldRules`
-- `resolveMultiGroupActionRules`
-- `resolveMultiGroupRecordRules`
-
-### Ajuste necessário
-Hoje os campos `pago` e `validado` continuam aparecendo porque a montagem ainda está deixando esses campos entrarem no fluxo ou porque o metadata do banco não está chegando corretamente para a entidade usada pela div.
-
-A correção deve seguir esta ordem:
-
-1. garantir que o grupo sintético usa os atributos reais da entidade `pagamento`;
-2. garantir que `EntityListRenderer` e `EntityRecordModal` só renderizam campos com `rules.shouldRender`;
-3. garantir que badges/resumos/blocos também passem pelo mesmo filtro de permissão, quando o campo referenciado for restrito.
-
-Sem adicionar permissão nova no frontend.  
-A engine só precisa obedecer corretamente a permissão declarada.
+Isso deixa a tela pronta para a próxima etapa, quando você quiser conectar a rotina real de correção de BANT.
 
 ---
 
-## 8) Simplificar `VendaProfileView`
-Depois do ajuste, essa parte deve ficar minimalista.
+## Arquivos que serão ajustados
 
-### A tela deve só montar a seção
-Algo conceitualmente assim:
+### Rotas
+- `src/App.tsx`
 
-```text
-<DynamicFormBuilder
-  entidadeTipo="won"
-  entityId={won.id}
-  dynamicLayoutCode="won_pagamentos_geral"
-/>
-```
+### Navegação
+- `src/components/AppSidebar.tsx`
 
-No máximo mantendo props genéricas de container visual, mas sem:
-- resolver status de pagamento;
-- definir manualmente `groupCodes`;
-- definir manualmente `submitMode`;
-- embutir layout inline da seção.
+### Nova página
+- `src/pages/ConfiguracoesAtividadesAdministrativas.tsx`
 
-Se a configuração é do banco, a página não deve reescrever essa config em JSX.
+### Possível apoio de UI
+Se necessário, apenas reaproveitando componentes existentes:
+- `src/components/ui/table.tsx`
+- `src/components/ui/button.tsx`
+- `src/components/ui/calendar.tsx`
+- `src/components/ui/popover.tsx`
+
+Sem criar arquitetura paralela.
 
 ---
 
-## 9) Arquivos a ajustar
-### Frontend
-- `src/components/vendas/VendaProfileView.tsx`
-- `src/components/shared/DynamicFormBuilder.tsx`
-- `src/hooks/useStatusFormulario.ts`
-- `src/components/shared/dynamicFormLayout.ts`
-- `src/components/shared/EntityListRenderer.tsx`
-- `src/components/shared/EntityRecordModal.tsx`
-- `src/components/shared/dynamicFormBuilderUtils.ts`
-
-### Banco
-- garantir que o registro `dynamic_ui_layout.code = 'won_pagamentos_geral'` esteja preenchido com:
-  - `data_source_type = 'won_pagamentos'`
-  - `field_metadata_source_type = 'entity_attributes'`
-  - `field_metadata_entity_type = 'pagamento'`
-  - `config` com os blocos e comportamento da div
-
----
-
-## 10) Implementação em etapas, sem overengineering
-
-### Etapa 1
-Remover da `VendaProfileView` toda a lógica de `paymentStatusId` e o layout inline hardcoded.
-
-### Etapa 2
-Adicionar no hook/runtime suporte real a `field_metadata_source_type = entity_attributes`.
-
-### Etapa 3
-No `DynamicFormBuilder`, montar o grupo dinamicamente a partir:
-- do layout do banco;
-- dos atributos da entidade;
-- da fonte de dados declarada.
-
-### Etapa 4
-Fazer `resolveDynamicFormLayout` usar apenas os blocos do layout vindo do banco para essa div.
-
-### Etapa 5
-Garantir que cards, modal e ações passem sempre pelo motor de permissão já existente.
-
-### Etapa 6
-Validar que:
-- os pagamentos aparecem;
-- o botão global salvar não aparece;
-- editar/criar continua no modal;
-- `pago` e `validado` somem para quem não tem permissão.
+## Padrões que vou seguir
+- Tudo em Português (PT-BR)
+- Visual consistente com a área de Configurações
+- Sem overengineering
+- Sem backend novo nesta etapa
+- Sem inventar fluxo específico fora dos componentes existentes
+- Somente admin vê e acessa a página
 
 ---
 
 ## Resultado esperado
-- A seção de pagamentos passa a ser renderizada pela engine dinâmica já criada.
-- A página deixa de decidir comportamento de pagamento manualmente.
-- O `statusId` sai completamente dessa div.
-- O layout da seção vem do banco, via id/código da div dinâmica.
-- Os registros vêm da fonte declarada (`won_pagamentos`).
-- Os campos vêm da origem declarada (`entity_attributes`).
-- Os cards e o modal obedecem o mesmo motor de permissão já existente.
-- O sistema fica mais desacoplado e mais simples, sem fallback específico e sem overengineering.
+Ao finalizar:
+
+- existirá a rota `/configuracoes/atividades-administrativas`
+- ela aparecerá no menu de Configurações apenas para admin
+- a página abrirá com uma tabela de atividades administrativas
+- a atividade `Corrige Bant` já estará listada
+- haverá um calendário para selecionar a data
+- o botão `Executar` funcionará apenas como interface, preparado para integração futura
