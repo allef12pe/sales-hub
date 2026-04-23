@@ -228,6 +228,7 @@ function ConfiguracoesPanel({
   currentPath,
   onNavigate,
   canAdminister,
+  isAdmin,
   panelMode,
   onSetMode,
   hovered,
@@ -235,12 +236,14 @@ function ConfiguracoesPanel({
   currentPath: string;
   onNavigate: (path: string) => void;
   canAdminister: boolean;
+  isAdmin: boolean;
   panelMode: PanelMode;
   onSetMode: (mode: PanelMode) => void;
   hovered: boolean;
 }) {
   const isAdminActive = currentPath.startsWith("/configuracoes/admin");
   const isPermissoesActive = currentPath.startsWith("/configuracoes/permissoes");
+  const isAtividadesAdministrativasActive = currentPath.startsWith("/configuracoes/atividades-administrativas");
   const isExpanded = panelMode === "expanded" || (panelMode === "hover" && hovered);
 
   const modeOptions: { value: PanelMode; label: string }[] = [
@@ -291,7 +294,7 @@ function ConfiguracoesPanel({
               <>
                 <ParentItem
                   label="Administração"
-                  isActive={isAdminActive || isPermissoesActive}
+                  isActive={isAdminActive || isPermissoesActive || isAtividadesAdministrativasActive}
                   navigateTo="/configuracoes/admin/funil"
                   onNavigate={onNavigate}
                 >
@@ -300,6 +303,14 @@ function ConfiguracoesPanel({
                   <LeafItem to="/configuracoes/admin/usuarios" label="Usuários" currentPath={currentPath} onNavigate={onNavigate} />
                   <LeafItem to="/configuracoes/admin/times" label="Times" currentPath={currentPath} onNavigate={onNavigate} />
                   <LeafItem to="/configuracoes/admin/funcoes" label="Funções" currentPath={currentPath} onNavigate={onNavigate} />
+                  {isAdmin && (
+                    <LeafItem
+                      to="/configuracoes/atividades-administrativas"
+                      label="Atividades administrativas"
+                      currentPath={currentPath}
+                      onNavigate={onNavigate}
+                    />
+                  )}
                   <ParentItem
                     label="Permissões"
                     isActive={isPermissoesActive}
@@ -581,7 +592,7 @@ export function AppSidebar() {
   const isReuniaoRealizadaActive = p.startsWith("/reuniao-realizada");
   const isVendasActive = p.startsWith("/vendas");
 
-  const { canAdminister } = usePermissoes();
+  const { canAdminister, isAdmin } = usePermissoes();
 
   const hasRole = (roles: string[]) =>
     user?.roles.some((r) => roles.includes(r)) ?? false;
@@ -667,6 +678,7 @@ export function AppSidebar() {
             currentPath={p}
             onNavigate={handleNavigate}
             canAdminister={canAdminister}
+            isAdmin={isAdmin}
             panelMode={panelMode}
             onSetMode={setPanelMode}
             hovered={sidebarHovered}
