@@ -44,7 +44,7 @@ export default function ConfiguracoesAtividadesAdministrativas() {
     setRunningKey(activityKey);
 
     try {
-      const response = await fetch("https://n8n.metodo12p.com.br/webhook-test/corrige-bant", {
+      const response = await fetch("https://ops.metodo12p.com.br/webhook/corrige-bant", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
