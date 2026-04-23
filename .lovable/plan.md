@@ -1,154 +1,125 @@
 
-## Adicionar a página de atividades administrativas em Configurações
+## Conectar o botão “Executar” da atividade Corrige Bant ao webhook do n8n
 
-### O que será criado
-Vou adicionar uma nova página em:
+### Objetivo
+Atualizar a página `/configuracoes/atividades-administrativas` para que o botão `Executar` deixe de ser apenas visual e passe a chamar:
 
-- URL: `/configuracoes/atividades-administrativas`
-- visível apenas para admin
-- integrada à árvore da aba Configurações
+- `https://n8n.metodo12p.com.br/webhook-test/corrige-bant`
 
-Essa página terá uma tabela com 4 colunas, seguindo o formato que você descreveu:
+Enviando no body JSON:
 
-1. Título
-2. Descrição
-3. Parâmetros
-4. Botão de executar
-
-### Primeira atividade da lista
-Será cadastrada inicialmente uma atividade:
-
-- Título: `Corrige Bant`
-- Descrição: texto explicando que a rotina corrige a quantidade de BANTs de um dia específico, buscando activities no Nutshell que ainda não estão refletidas nos registros e considerando leads deletadas
-- Parâmetro: seletor de data com calendário
-- Ação: botão `Executar`
-
-Como você definiu “só interface” nesta primeira versão, o botão não chamará integração real ainda. Ele ficará preparado com estado visual coerente, mas sem disparar processamento de backend.
+- `date`: data selecionada pelo usuário no formato `yyyy-MM-dd`
 
 ---
 
-## Como vou encaixar na estrutura atual
+## O que será alterado
 
-### 1) Nova rota em `App.tsx`
-Vou registrar a rota aninhada dentro de Configurações:
+### 1) Ajustar a lógica de execução em `ConfiguracoesAtividadesAdministrativas.tsx`
+Vou substituir o fluxo atual baseado em `setTimeout` por uma chamada real via `fetch`, mantendo o comportamento desacoplado dentro da própria tela.
 
-- `path="atividades-administrativas"`
-
-Ela ficará ao lado das rotas já existentes como perfil, permissões e administração.
-
-### 2) Nova entrada no menu lateral de Configurações
-Vou adicionar um item novo no painel secundário de Configurações em `AppSidebar.tsx`:
-
-- label: `Atividades administrativas`
-- destino: `/configuracoes/atividades-administrativas`
-
-Como você definiu acesso “Apenas admin”, esse item aparecerá somente para admin.
-
-### 3) Nova página dedicada
-Vou criar uma nova página, seguindo o padrão visual das telas administrativas atuais:
-
-- header com `SubviewHeader`
-- breadcrumb:
-  - `Configurações`
-  - `Atividades administrativas`
-- container com scroll e espaçamento já usados nas demais páginas da área
+#### Comportamento novo do botão
+- validar se o usuário escolheu uma data
+- converter a data selecionada para:
+  - exibição na UI: `dd-MM-yyyy`
+  - envio no webhook: `yyyy-MM-dd`
+- iniciar estado de loading
+- disparar `POST` para o webhook
+- enviar body JSON no formato:
+```json
+{
+  "date": "2026-04-23"
+}
+```
+- mostrar toast de sucesso quando a resposta voltar OK
+- mostrar toast de erro quando houver falha HTTP ou erro de rede
+- encerrar o estado de loading ao final
 
 ---
 
-## Estrutura visual da página
+## Detalhe técnico da formatação
 
-### Cabeçalho
-A página terá:
-- título via breadcrumb
-- navegação de volta para `/configuracoes`
-
-### Conteúdo
-A área principal terá uma tabela com 4 colunas:
-
-- `Título`
-- `Descrição`
-- `Parâmetros`
-- `Executar`
-
-### Linha da atividade “Corrige Bant”
-Na linha dessa atividade:
-
-- coluna 1: `Corrige Bant`
-- coluna 2: descrição funcional em PT-BR
-- coluna 3: datepicker com calendário Shadcn
-- coluna 4: botão `Executar`
-
----
-
-## Comportamento do parâmetro de data
-
-### Datepicker
-Vou usar o padrão Shadcn já compatível com o projeto, com `Calendar` dentro de `Popover`.
-
-### Formato
-A data selecionada será exibida e normalizada no formato:
-
+### Data exibida ao usuário
+Continua como:
 - `dd-MM-yyyy`
 
-Isso cobre o formato que você pediu (`dd-mm-aaaa`) em notação de interface/saída.
+### Data enviada ao n8n
+Será derivada da mesma `selectedDate`, usando `date-fns`, no formato:
+- `yyyy-MM-dd`
 
-### Detalhe técnico importante
-Vou garantir o wrapper do calendário com `pointer-events-auto`, para o calendário funcionar corretamente dentro do popover/dialog, conforme a recomendação de uso já fornecida para este projeto.
-
----
-
-## Comportamento do botão “Executar”
-
-Nesta primeira versão:
-- o botão ficará funcional apenas no nível de interface
-- ele validará se uma data foi escolhida
-- se não houver data, exibirá feedback amigável
-- se houver data, exibirá feedback visual de ação simulada/preparada
-
-Sem integração real com Edge Function ou RPC por enquanto.
-
-Isso deixa a tela pronta para a próxima etapa, quando você quiser conectar a rotina real de correção de BANT.
+Isso evita reaproveitar o texto visual da interface como payload e mantém a implementação limpa.
 
 ---
 
-## Arquivos que serão ajustados
+## Estrutura da chamada HTTP
 
-### Rotas
-- `src/App.tsx`
+### Requisição
+- método: `POST`
+- header:
+  - `Content-Type: application/json`
+- body:
+```json
+{
+  "date": "yyyy-MM-dd"
+}
+```
 
-### Navegação
-- `src/components/AppSidebar.tsx`
+### Tratamento da resposta
+- se `response.ok` for falso, tratar como erro
+- se `response.ok` for verdadeiro, exibir confirmação ao usuário
 
-### Nova página
+---
+
+## Ajustes de copy na tela
+Também vou atualizar o texto informativo do card inferior, porque a tela não será mais “apenas interface”.
+
+### Antes
+- informava que a execução era somente visual
+
+### Depois
+- passará a informar que a atividade envia a data selecionada para a rotina configurada
+
+---
+
+## Preservação dos padrões existentes
+A implementação seguirá o padrão já usado no projeto para webhooks externos:
+
+- uso de `fetch`
+- `Content-Type: application/json`
+- loading visual no botão
+- feedback com toast em PT-BR
+- sem criar camada paralela ou regra extra desnecessária
+
+---
+
+## Arquivo a ajustar
 - `src/pages/ConfiguracoesAtividadesAdministrativas.tsx`
-
-### Possível apoio de UI
-Se necessário, apenas reaproveitando componentes existentes:
-- `src/components/ui/table.tsx`
-- `src/components/ui/button.tsx`
-- `src/components/ui/calendar.tsx`
-- `src/components/ui/popover.tsx`
-
-Sem criar arquitetura paralela.
-
----
-
-## Padrões que vou seguir
-- Tudo em Português (PT-BR)
-- Visual consistente com a área de Configurações
-- Sem overengineering
-- Sem backend novo nesta etapa
-- Sem inventar fluxo específico fora dos componentes existentes
-- Somente admin vê e acessa a página
 
 ---
 
 ## Resultado esperado
-Ao finalizar:
+Depois da implementação:
 
-- existirá a rota `/configuracoes/atividades-administrativas`
-- ela aparecerá no menu de Configurações apenas para admin
-- a página abrirá com uma tabela de atividades administrativas
-- a atividade `Corrige Bant` já estará listada
-- haverá um calendário para selecionar a data
-- o botão `Executar` funcionará apenas como interface, preparado para integração futura
+- o admin acessa `/configuracoes/atividades-administrativas`
+- seleciona uma data no calendário
+- clica em `Executar`
+- a tela envia `POST` para o webhook do n8n
+- o body contém:
+```json
+{
+  "date": "yyyy-MM-dd"
+}
+```
+- o usuário recebe feedback de sucesso ou erro na própria interface
+- o restante da página continua simples e desacoplado
+
+---
+
+## Validação após implementar
+Na execução, vou validar:
+
+1. seleção da data funcionando normalmente no calendário
+2. payload sendo montado com `yyyy-MM-dd`
+3. botão entrando e saindo do estado de loading
+4. toast de erro quando não houver data
+5. toast de sucesso quando o webhook responder com sucesso
+6. texto da tela coerente com o novo comportamento
