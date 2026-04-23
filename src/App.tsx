@@ -31,6 +31,7 @@ import ReuniaoRealizadaHistoryIndicacao from "./pages/ReuniaoRealizadaHistoryInd
 import Configuracoes from "./pages/Configuracoes";
 import Vendas from "./pages/Vendas";
 import ConfiguracoesPerfil from "./pages/ConfiguracoesPerfil";
+import ConfiguracoesAtividadesAdministrativas from "./pages/ConfiguracoesAtividadesAdministrativas";
 import ConfiguracoesPermissoes from "./pages/ConfiguracoesPermissoes";
 import ConfiguracoesPermissoesLeads from "./pages/ConfiguracoesPermissoesLeads";
 import ConfiguracoesPermissoesReunioes from "./pages/ConfiguracoesPermissoesReunioes";
@@ -101,6 +102,7 @@ const App = () => (
               <Route path="/configuracoes" element={<Configuracoes />}>
                 <Route index element={<ConfiguracoesPerfil />} />
                 <Route path="perfil" element={<ConfiguracoesPerfil />} />
+                <Route path="atividades-administrativas" element={<ConfiguracoesAtividadesAdministrativas />} />
                 <Route path="admin/funil" element={<AdminFunil />} />
                 <Route path="admin/segmentos" element={<AdminSegmentos />} />
                 <Route path="admin/usuarios" element={<AdminUsuarios />} />
