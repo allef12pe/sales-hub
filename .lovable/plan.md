@@ -1,125 +1,121 @@
 
-## Conectar o botão “Executar” da atividade Corrige Bant ao webhook do n8n
+## Adicionar campos condicionais de Lost na página /reuniao-realizada
 
 ### Objetivo
-Atualizar a página `/configuracoes/atividades-administrativas` para que o botão `Executar` deixe de ser apenas visual e passe a chamar:
+Quando o closer selecionar um stage classificado como Lost/Retrabalho, surgem dois campos novos:
+1. **Descrição do Lost** (Opcional) — textarea livre
+2. **Motivo do Lost** (Obrigatório **somente** nesses stages) — select com opções vindas de `analytics.nutshell_outcomes`
 
-- `https://n8n.metodo12p.com.br/webhook-test/corrige-bant`
+Stages que disparam os campos:
+- Lost
+- Lost XP
+- Retrabalho
+- Retrabalho XP
 
-Enviando no body JSON:
-
-- `date`: data selecionada pelo usuário no formato `yyyy-MM-dd`
-
----
-
-## O que será alterado
-
-### 1) Ajustar a lógica de execução em `ConfiguracoesAtividadesAdministrativas.tsx`
-Vou substituir o fluxo atual baseado em `setTimeout` por uma chamada real via `fetch`, mantendo o comportamento desacoplado dentro da própria tela.
-
-#### Comportamento novo do botão
-- validar se o usuário escolheu uma data
-- converter a data selecionada para:
-  - exibição na UI: `dd-MM-yyyy`
-  - envio no webhook: `yyyy-MM-dd`
-- iniciar estado de loading
-- disparar `POST` para o webhook
-- enviar body JSON no formato:
-```json
-{
-  "date": "2026-04-23"
-}
-```
-- mostrar toast de sucesso quando a resposta voltar OK
-- mostrar toast de erro quando houver falha HTTP ou erro de rede
-- encerrar o estado de loading ao final
+Em qualquer outro stage (ex.: "Retorno de proposta"), os campos não aparecem e o motivo do lost **não é exigido** na validação.
 
 ---
 
-## Detalhe técnico da formatação
+## Observações importantes incorporadas
 
-### Data exibida ao usuário
-Continua como:
-- `dd-MM-yyyy`
+### 1) Obrigatoriedade contextual do motivo
+- O `Motivo do Lost` só é validado como obrigatório se `leadStage` estiver em uma das 4 opções acima.
+- Se o usuário trocar para um stage não-lost (ex.: Retorno de proposta), a validação ignora completamente o campo.
+- Os valores anteriormente preenchidos serão limpos automaticamente ao sair de um stage lost/retrabalho, evitando submeter dados de lost por engano.
 
-### Data enviada ao n8n
-Será derivada da mesma `selectedDate`, usando `date-fns`, no formato:
-- `yyyy-MM-dd`
-
-Isso evita reaproveitar o texto visual da interface como payload e mantém a implementação limpa.
-
----
-
-## Estrutura da chamada HTTP
-
-### Requisição
-- método: `POST`
-- header:
-  - `Content-Type: application/json`
-- body:
-```json
-{
-  "date": "yyyy-MM-dd"
-}
-```
-
-### Tratamento da resposta
-- se `response.ok` for falso, tratar como erro
-- se `response.ok` for verdadeiro, exibir confirmação ao usuário
+### 2) Labels sem prefixo "[Closer]"
+- Será removido o prefixo textual "[Closer]" das labels e mensagens de toast onde aplicável.
+- Os **emojis serão mantidos**, pois o usuário está acostumado e prefere assim.
+- Aplica-se aos novos campos e revisão pontual nos textos próximos da nova seção (sem mexer em copy de outras seções não relacionadas).
 
 ---
 
-## Ajustes de copy na tela
-Também vou atualizar o texto informativo do card inferior, porque a tela não será mais “apenas interface”.
+## Backend — acesso ao `analytics.nutshell_outcomes`
 
-### Antes
-- informava que a execução era somente visual
+A tabela está no schema `analytics`, que só pode ser acessado via RPC `SECURITY DEFINER` (constraint do projeto). Será criada uma RPC dedicada:
 
-### Depois
-- passará a informar que a atividade envia a data selecionada para a rotina configurada
+### Nova RPC: `get_lost_outcomes()`
+- `SECURITY DEFINER`, `search_path = analytics, public`
+- Retorna apenas as 5 opções fixas pedidas:
+  - id 11 — Projeto adiado
+  - id 12 — Fechou com concorrente
+  - id 13 — Parou de responder
+  - id 17 — Quer simulação
+  - id 18 — Desistiu/Não tem interesse
+- Filtro `WHERE id IN (11,12,13,17,18)` direto na RPC
+- Retorno: `id bigint`, `nome text` (e `nutshell_id` se disponível na tabela, para uso futuro no envio ao Nutshell)
+- Autorização padrão: `auth_check_autenticacao()` no início da função
 
----
-
-## Preservação dos padrões existentes
-A implementação seguirá o padrão já usado no projeto para webhooks externos:
-
-- uso de `fetch`
-- `Content-Type: application/json`
-- loading visual no botão
-- feedback com toast em PT-BR
-- sem criar camada paralela ou regra extra desnecessária
+Migração será criada via ferramenta de migration do Supabase.
 
 ---
 
-## Arquivo a ajustar
-- `src/pages/ConfiguracoesAtividadesAdministrativas.tsx`
+## Frontend
+
+### `src/hooks/useCloserForm.ts`
+Acrescentar ao state:
+- `lostDescription: string` (default `""`)
+- `lostReasonId: string` (default `""`)
+
+Ajustar `validateAll`:
+- Definir constante `LOST_STAGES = ["Lost", "Lost XP", "Retrabalho", "Retrabalho XP"]` (match case-insensitive e com trim, para resistir a variações de cadastro).
+- Adicionar erro `lostReasonId: "Obrigatório"` **apenas se** `LOST_STAGES.includes(formData.leadStage)` e `lostReasonId` vazio.
+- `lostDescription` nunca entra em `errors` (é opcional).
+
+Ajustar `updateField` / efeito derivado:
+- Quando `leadStage` mudar para um valor fora de `LOST_STAGES`, resetar `lostDescription` e `lostReasonId` para `""` para evitar payload inconsistente.
+
+Atualizar `CloserFormErrors` para incluir `"lostReasonId"`.
+
+### Novo hook: `src/hooks/useLostOutcomes.ts`
+- `useQuery` chamando `supabase.rpc("get_lost_outcomes")`
+- `staleTime` longo (5 min) — lista praticamente estática
+- Habilitado apenas quando o stage atual está em `LOST_STAGES` (lazy load)
+
+### `src/pages/ReuniaoRealizada.tsx`
+Na **Seção 2 — Avaliação Inicial**, logo após o campo `leadStage`, renderizar condicionalmente um bloco com os dois novos campos quando o stage selecionado estiver em `LOST_STAGES`:
+
+- **Descrição do Lost** (opcional)
+  - `Textarea` ligado a `formData.lostDescription`
+  - Label: `📝 Descrição do Lost (opcional)`
+  - Placeholder amigável em PT-BR
+
+- **Motivo do Lost** (obrigatório nesse contexto)
+  - `Select` (Shadcn) ligado a `formData.lostReasonId`
+  - Label: `🚫 Motivo do Lost`
+  - Asterisco/indicação de obrigatório, com mensagem de erro vinda de `errors.lostReasonId`
+  - Opções carregadas do `useLostOutcomes`
+  - Estado de loading enquanto a RPC retorna
+
+A renderização condicional usa o helper `isLostStage(leadStage)` exportado de `useCloserForm.ts` para manter consistência entre validação, reset e UI.
+
+### Limpeza de copy "[Closer]"
+- Buscar ocorrências do prefixo `[Closer]` nos labels e toasts da página `ReuniaoRealizada.tsx` (e arquivos diretamente acoplados a ela) e remover apenas o prefixo, preservando os emojis.
+- Não alterar copy de outras páginas/módulos para não causar efeitos colaterais.
 
 ---
 
-## Resultado esperado
-Depois da implementação:
-
-- o admin acessa `/configuracoes/atividades-administrativas`
-- seleciona uma data no calendário
-- clica em `Executar`
-- a tela envia `POST` para o webhook do n8n
-- o body contém:
-```json
-{
-  "date": "yyyy-MM-dd"
-}
-```
-- o usuário recebe feedback de sucesso ou erro na própria interface
-- o restante da página continua simples e desacoplado
+## Envio ao webhook / payload
+- Incluir no payload de submissão:
+  - `lostDescricao`: string (pode ser vazia)
+  - `lostMotivo`: `{ id: number, nome: string }` ou `null` quando não estiver em stage de lost
+- Quando o stage não for lost, **forçar** `lostDescricao = ""` e `lostMotivo = null`, mesmo que houvesse algum resíduo no state.
 
 ---
 
 ## Validação após implementar
-Na execução, vou validar:
+1. Selecionar stage `Retorno de proposta` → campos não aparecem, submit funciona normalmente.
+2. Selecionar `Lost` → campos aparecem; submit sem motivo bloqueia com erro PT-BR.
+3. Selecionar `Lost XP`, `Retrabalho`, `Retrabalho XP` → mesmo comportamento que `Lost`.
+4. Selecionar `Lost`, preencher motivo e descrição, depois mudar para `Retorno de proposta` → campos somem e os valores são descartados (não vão no payload).
+5. RPC `get_lost_outcomes` retorna exatamente as 5 opções (ids 11, 12, 13, 17, 18).
+6. Labels sem `[Closer]`, emojis preservados.
 
-1. seleção da data funcionando normalmente no calendário
-2. payload sendo montado com `yyyy-MM-dd`
-3. botão entrando e saindo do estado de loading
-4. toast de erro quando não houver data
-5. toast de sucesso quando o webhook responder com sucesso
-6. texto da tela coerente com o novo comportamento
+---
+
+## Arquivos impactados
+- Nova migration SQL: criar `analytics.get_lost_outcomes()`
+- `src/hooks/useCloserForm.ts` (state, validação, helper `isLostStage`, reset)
+- `src/hooks/useLostOutcomes.ts` (novo)
+- `src/pages/ReuniaoRealizada.tsx` (UI condicional + remoção do prefixo `[Closer]`)
+- Ajuste de payload no submit dessa página (mesmo arquivo)
