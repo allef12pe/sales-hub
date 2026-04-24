@@ -741,7 +741,7 @@ export default function ReuniaoRealizada() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
                 <span className="text-sm font-semibold uppercase tracking-wider text-foreground">Avaliação Inicial</span>
                 {sectionsLocked && <Lock className="h-4 w-4 text-muted-foreground" />}
-                <SectionErrorBadge hasErrors={!!(closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence)} />
+                <SectionErrorBadge hasErrors={!!(closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence || closerErrors.lostReasonId)} />
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-6 pb-6">
