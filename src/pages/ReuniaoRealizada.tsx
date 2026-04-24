@@ -441,7 +441,7 @@ export default function ReuniaoRealizada() {
     if (!closerValid) {
       const sectionsToOpen: string[] = [];
       if (closerErrors.closerName || closerErrors.meetingDate || closerErrors.sdrId) sectionsToOpen.push("section-1");
-      if (closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence) sectionsToOpen.push("section-2");
+      if (closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence || closerErrors.lostReasonId) sectionsToOpen.push("section-2");
       if (closerErrors.alignedExpectations || closerErrors.confirmedBant || closerErrors.hitDecisionMakers || closerErrors.productSolvesPain)
         sectionsToOpen.push("section-3");
       setOpenSections((prev) => Array.from(new Set([...prev, ...sectionsToOpen])));
