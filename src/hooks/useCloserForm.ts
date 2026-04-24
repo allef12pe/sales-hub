@@ -43,12 +43,12 @@ export type CloserFormErrors = Partial<Record<
 
 const STORAGE_KEY = "closer-form-draft";
 
-export const LOST_STAGES = ["lost", "lost xp", "retrabalho", "retrabalho xp"];
-
 export function isLostStage(stage: string): boolean {
   if (!stage) return false;
-  return LOST_STAGES.includes(stage.trim().toLowerCase());
+  const normalized = stage.toLowerCase();
+  return normalized.includes("lost") || normalized.includes("retrabalho");
 }
+
 
 const defaultFormData: CloserFormData = {
   closerName: "",
