@@ -186,6 +186,9 @@ export default function ReuniaoRealizada() {
     validate: validateLeads,
   } = useReferralForm();
 
+  const showLostFields = isLostStage(formData.leadStage);
+  const { data: lostOutcomes = [], isLoading: isLoadingLostOutcomes } = useLostOutcomes(showLostFields);
+
   const { user } = useAuth();
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [openSections, setOpenSections] = useState<string[]>([
