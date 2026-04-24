@@ -12,6 +12,8 @@ export interface CloserFormData {
   didClose: string; // "sim" | "nao" | ""
   confidence: number; // 1-5
   leadStage: string;
+  lostDescription: string;
+  lostReasonId: string;
 
   // Section 3 — Processo de Vendas
   alignedExpectations: string; // "sim" | "nao" | ""
@@ -34,11 +36,19 @@ export interface CloserFormData {
 
 export type CloserFormErrors = Partial<Record<
   "closerName" | "meetingDate" | "sdrId" | "didClose" | "confidence" | "leadStage" |
-  "alignedExpectations" | "confirmedBant" | "hitDecisionMakers" | "productSolvesPain",
+  "alignedExpectations" | "confirmedBant" | "hitDecisionMakers" | "productSolvesPain" |
+  "lostReasonId",
   string
 >>;
 
 const STORAGE_KEY = "closer-form-draft";
+
+export const LOST_STAGES = ["lost", "lost xp", "retrabalho", "retrabalho xp"];
+
+export function isLostStage(stage: string): boolean {
+  if (!stage) return false;
+  return LOST_STAGES.includes(stage.trim().toLowerCase());
+}
 
 const defaultFormData: CloserFormData = {
   closerName: "",
@@ -49,6 +59,8 @@ const defaultFormData: CloserFormData = {
   didClose: "",
   confidence: 0,
   leadStage: "",
+  lostDescription: "",
+  lostReasonId: "",
   alignedExpectations: "",
   confirmedBant: "",
   hitDecisionMakers: "",
@@ -94,7 +106,15 @@ export function useCloserForm() {
   }, [formData]);
 
   const updateField = useCallback(<K extends keyof CloserFormData>(field: K, value: CloserFormData[K]) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      // Se mudou o stage para algo que não é lost/retrabalho, limpa os campos relacionados
+      if (field === "leadStage" && !isLostStage(value as string)) {
+        next.lostDescription = "";
+        next.lostReasonId = "";
+      }
+      return next;
+    });
     setErrors((prev) => {
       if (field in prev) {
         const next = { ...prev };
@@ -119,6 +139,9 @@ export function useCloserForm() {
     if (!formData.didClose) newErrors.didClose = "Obrigatório";
     if (formData.confidence <= 0) newErrors.confidence = "Obrigatório";
     if (!formData.leadStage) newErrors.leadStage = "Obrigatório";
+    if (isLostStage(formData.leadStage) && !formData.lostReasonId) {
+      newErrors.lostReasonId = "Obrigatório";
+    }
     if (!formData.alignedExpectations) newErrors.alignedExpectations = "Obrigatório";
     if (!formData.confirmedBant) newErrors.confirmedBant = "Obrigatório";
     if (!formData.hitDecisionMakers) newErrors.hitDecisionMakers = "Obrigatório";

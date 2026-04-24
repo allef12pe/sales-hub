@@ -36,7 +36,8 @@ import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import LeadBlock from "@/components/reuniao-realizada/LeadBlock";
-import { useCloserForm, formatCurrency } from "@/hooks/useCloserForm";
+import { useCloserForm, formatCurrency, isLostStage } from "@/hooks/useCloserForm";
+import { useLostOutcomes } from "@/hooks/useLostOutcomes";
 import { useReferralForm } from "@/hooks/useReferralForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNutshellLookup } from "@/hooks/useNutshellLookup";
@@ -184,6 +185,9 @@ export default function ReuniaoRealizada() {
     clearAll: clearLeads,
     validate: validateLeads,
   } = useReferralForm();
+
+  const showLostFields = isLostStage(formData.leadStage);
+  const { data: lostOutcomes = [], isLoading: isLoadingLostOutcomes } = useLostOutcomes(showLostFields);
 
   const { user } = useAuth();
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -373,6 +377,12 @@ export default function ReuniaoRealizada() {
               ? { id: found.id, nutshellId: found.nutshell_id, nome: found.nome }
               : { id: null, nutshellId: null, nome: formData.leadStage };
           })(),
+          lostDescricao: isLostStage(formData.leadStage) ? formData.lostDescription : "",
+          lostMotivo: (() => {
+            if (!isLostStage(formData.leadStage) || !formData.lostReasonId) return null;
+            const o = lostOutcomes.find((x) => String(x.id) === formData.lostReasonId);
+            return o ? { id: o.id, nutshellId: o.nutshell_id, nome: o.nome } : null;
+          })(),
           alinhouExpectativas: formData.alignedExpectations,
           confirmouBant: formData.confirmedBant,
           atingiuDecisores: formData.hitDecisionMakers,
@@ -424,7 +434,7 @@ export default function ReuniaoRealizada() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, formData, leads, leadNumberInput, lookupResult, sdrList, productList, leadEtapas, clearCloserForm, clearLeads, clearLookup, updateField]);
+  }, [user, formData, leads, leadNumberInput, lookupResult, sdrList, productList, leadEtapas, lostOutcomes, clearCloserForm, clearLeads, clearLookup, updateField]);
 
   const handleSubmitRR = useCallback(() => {
     if (lookupStatus !== "found") {
@@ -437,7 +447,7 @@ export default function ReuniaoRealizada() {
     if (!closerValid) {
       const sectionsToOpen: string[] = [];
       if (closerErrors.closerName || closerErrors.meetingDate || closerErrors.sdrId) sectionsToOpen.push("section-1");
-      if (closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence) sectionsToOpen.push("section-2");
+      if (closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence || closerErrors.lostReasonId) sectionsToOpen.push("section-2");
       if (closerErrors.alignedExpectations || closerErrors.confirmedBant || closerErrors.hitDecisionMakers || closerErrors.productSolvesPain)
         sectionsToOpen.push("section-3");
       setOpenSections((prev) => Array.from(new Set([...prev, ...sectionsToOpen])));
@@ -737,7 +747,7 @@ export default function ReuniaoRealizada() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
                 <span className="text-sm font-semibold uppercase tracking-wider text-foreground">Avaliação Inicial</span>
                 {sectionsLocked && <Lock className="h-4 w-4 text-muted-foreground" />}
-                <SectionErrorBadge hasErrors={!!(closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence)} />
+                <SectionErrorBadge hasErrors={!!(closerErrors.didClose || closerErrors.leadStage || closerErrors.confidence || closerErrors.lostReasonId)} />
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-6 pb-6">
@@ -766,6 +776,39 @@ export default function ReuniaoRealizada() {
                   </Select>
                   <FieldError msg={closerErrors.leadStage} />
                 </div>
+
+                {showLostFields && (
+                  <>
+                    <div>
+                      <SectionLabel>📝 Descrição do Lost (opcional)</SectionLabel>
+                      <Textarea
+                        value={formData.lostDescription}
+                        onChange={(e) => updateField("lostDescription", e.target.value)}
+                        placeholder="Conte rapidamente o contexto do lost (opcional)"
+                        className="min-h-[88px] rounded-xl border-input bg-secondary text-foreground placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200"
+                      />
+                    </div>
+                    <div>
+                      <SectionLabel>🚫 Motivo do Lost *</SectionLabel>
+                      <Select
+                        value={formData.lostReasonId}
+                        onValueChange={(v) => updateField("lostReasonId", v)}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl border-input bg-secondary text-foreground hover:border-primary/50 transition-all duration-200">
+                          <SelectValue
+                            placeholder={isLoadingLostOutcomes ? "Carregando motivos..." : "Selecionar motivo"}
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          {lostOutcomes.map((o) => (
+                            <SelectItem key={o.id} value={String(o.id)}>{o.nome}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FieldError msg={closerErrors.lostReasonId} />
+                    </div>
+                  </>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
