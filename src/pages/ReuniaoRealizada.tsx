@@ -770,6 +770,39 @@ export default function ReuniaoRealizada() {
                   </Select>
                   <FieldError msg={closerErrors.leadStage} />
                 </div>
+
+                {showLostFields && (
+                  <>
+                    <div>
+                      <SectionLabel>📝 Descrição do Lost (opcional)</SectionLabel>
+                      <Textarea
+                        value={formData.lostDescription}
+                        onChange={(e) => updateField("lostDescription", e.target.value)}
+                        placeholder="Conte rapidamente o contexto do lost (opcional)"
+                        className="min-h-[88px] rounded-xl border-input bg-secondary text-foreground placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200"
+                      />
+                    </div>
+                    <div>
+                      <SectionLabel>🚫 Motivo do Lost *</SectionLabel>
+                      <Select
+                        value={formData.lostReasonId}
+                        onValueChange={(v) => updateField("lostReasonId", v)}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl border-input bg-secondary text-foreground hover:border-primary/50 transition-all duration-200">
+                          <SelectValue
+                            placeholder={isLoadingLostOutcomes ? "Carregando motivos..." : "Selecionar motivo"}
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          {lostOutcomes.map((o) => (
+                            <SelectItem key={o.id} value={String(o.id)}>{o.nome}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FieldError msg={closerErrors.lostReasonId} />
+                    </div>
+                  </>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
