@@ -41,7 +41,7 @@ export type CloserFormErrors = Partial<Record<
   string
 >>;
 
-const STORAGE_KEY = "closer-form-draft";
+const STORAGE_KEY = "closer-form-draft-v2";
 
 export function isLostStage(stage: string): boolean {
   if (!stage) return false;
