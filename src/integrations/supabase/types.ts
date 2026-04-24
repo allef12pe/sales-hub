@@ -978,6 +978,14 @@ export type Database = {
         Args: { p_atributo_id: number; p_selected_value?: string }
         Returns: Json
       }
+      get_lost_outcomes: {
+        Args: never
+        Returns: {
+          id: number
+          nome: string
+          nutshell_id: number
+        }[]
+      }
       get_n8n_credentials: {
         Args: never
         Returns: {
