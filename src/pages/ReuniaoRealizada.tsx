@@ -377,6 +377,12 @@ export default function ReuniaoRealizada() {
               ? { id: found.id, nutshellId: found.nutshell_id, nome: found.nome }
               : { id: null, nutshellId: null, nome: formData.leadStage };
           })(),
+          lostDescricao: isLostStage(formData.leadStage) ? formData.lostDescription : "",
+          lostMotivo: (() => {
+            if (!isLostStage(formData.leadStage) || !formData.lostReasonId) return null;
+            const o = lostOutcomes.find((x) => String(x.id) === formData.lostReasonId);
+            return o ? { id: o.id, nutshellId: o.nutshell_id, nome: o.nome } : null;
+          })(),
           alinhouExpectativas: formData.alignedExpectations,
           confirmouBant: formData.confirmedBant,
           atingiuDecisores: formData.hitDecisionMakers,
