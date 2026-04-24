@@ -77,6 +77,8 @@ const defaultFormData: CloserFormData = {
 
 function loadDraft(): CloserFormData {
   try {
+    // Migração: limpa drafts antigos com schema obsoleto
+    try { localStorage.removeItem("closer-form-draft"); } catch {}
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
