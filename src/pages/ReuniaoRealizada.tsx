@@ -754,7 +754,19 @@ export default function ReuniaoRealizada() {
               <div className="space-y-5">
                 <div>
                   <SectionLabel>Fechou? *</SectionLabel>
-                  <YesNoRadio value={formData.didClose} onChange={(v) => updateField("didClose", v)} name="didClose" />
+                  <YesNoRadio
+                    value={formData.didClose}
+                    onChange={(v) => {
+                      updateField("didClose", v);
+                      if (v === "sim") {
+                        const vaiFechar = leadEtapas.find((s) => s.nome.toLowerCase().includes("vai fechar"));
+                        if (vaiFechar) updateField("leadStage", vaiFechar.nome);
+                      } else if (v === "nao") {
+                        updateField("leadStage", "");
+                      }
+                    }}
+                    name="didClose"
+                  />
                   <FieldError msg={closerErrors.didClose} />
                 </div>
                 <div>
@@ -764,8 +776,12 @@ export default function ReuniaoRealizada() {
                 </div>
                 <div>
                   <SectionLabel>Stage da Lead *</SectionLabel>
-                  <Select value={formData.leadStage} onValueChange={(v) => updateField("leadStage", v)}>
-                    <SelectTrigger className="h-11 rounded-xl border-input bg-secondary text-foreground hover:border-primary/50 transition-all duration-200">
+                  <Select
+                    value={formData.leadStage}
+                    onValueChange={(v) => updateField("leadStage", v)}
+                    disabled={formData.didClose === "sim"}
+                  >
+                    <SelectTrigger className="h-11 rounded-xl border-input bg-secondary text-foreground hover:border-primary/50 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed">
                       <SelectValue placeholder="Selecionar stage" />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border">
@@ -774,6 +790,11 @@ export default function ReuniaoRealizada() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {formData.didClose === "sim" && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Stage travado em "Vai fechar" porque você marcou "Sim" em Fechou?.
+                    </p>
+                  )}
                   <FieldError msg={closerErrors.leadStage} />
                 </div>
 
