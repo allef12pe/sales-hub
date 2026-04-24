@@ -434,7 +434,7 @@ export default function ReuniaoRealizada() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, formData, leads, leadNumberInput, lookupResult, sdrList, productList, leadEtapas, clearCloserForm, clearLeads, clearLookup, updateField]);
+  }, [user, formData, leads, leadNumberInput, lookupResult, sdrList, productList, leadEtapas, lostOutcomes, clearCloserForm, clearLeads, clearLookup, updateField]);
 
   const handleSubmitRR = useCallback(() => {
     if (lookupStatus !== "found") {
