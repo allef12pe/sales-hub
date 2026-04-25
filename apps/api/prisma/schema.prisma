@@ -1,0 +1,21 @@
+// schema.prisma — STUB (Parte 2)
+//
+// As tabelas reais são geradas na Parte 3 via:
+//   npx prisma db pull
+//
+// NÃO editar manualmente — o Supabase é a fonte de verdade do schema
+// até a Fase 6 do plano (ver agent/plan.md).
+//
+// Conexão:
+//   DATABASE_URL      → conexão direta (porta 5432) — usado em migrations e db pull
+//   DATABASE_POOL_URL → PgBouncer (porta 6543)      — usado em runtime (queries)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_POOL_URL")
+  directUrl = env("DATABASE_URL")
+}
