@@ -1,0 +1,107 @@
+# =============================================================================
+# stack.staging.yml — Docker Swarm Stack para Staging
+#
+# Deploy via Portainer:
+#   1. Portainer → Stacks → + Add stack → nome: api-staging
+#   2. Cole este arquivo (ou aponte para o Git)
+#   3. Configure as variáveis de ambiente no painel "Environment variables"
+#      (veja a lista em .env.example)
+#   4. Habilite "Auto-update" + copie o Webhook URL
+#   5. Salve o URL como secret PORTAINER_WEBHOOK_API_STAGING no GitHub
+#
+# Pré-requisito: stack Traefik já rodando no Swarm com network "traefik-public"
+# =============================================================================
+
+version: "3.9"
+
+services:
+  api:
+    image: ghcr.io/dozepesalesops/unified-sales-hub/api:develop
+
+    # Portainer auto-update verifica nova imagem e faz rolling restart
+    # quando o webhook é acionado pelo CD workflow.
+
+    networks:
+      - traefik-public
+
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      # Variáveis sensíveis: configure no painel Portainer → Environment variables
+      # Não coloque valores reais aqui — este arquivo vai para o repositório.
+      DATABASE_URL: "${DATABASE_URL}"
+      DIRECT_URL: "${DIRECT_URL}"
+      JWT_SECRET: "${JWT_SECRET}"
+      JWT_ACCESS_TTL: "${JWT_ACCESS_TTL:-15m}"
+      JWT_REFRESH_TTL: "${JWT_REFRESH_TTL:-7d}"
+      COOKIE_DOMAIN: "${COOKIE_DOMAIN:-.dash.metodo12p.com.br}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-https://dash.metodo12p.com.br}"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+
+    deploy:
+      replicas: 1
+
+      # Atualização rolling: sobe nova réplica → espera healthcheck → remove antiga.
+      # Sem downtime mesmo com 1 réplica (Swarm aguarda a nova ficar healthy).
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first          # nova réplica sobe ANTES da antiga cair
+        failure_action: rollback
+        monitor: 30s
+
+      # Rollback automático se a nova versão falhar no healthcheck
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+
+      # Labels do Traefik devem ficar em deploy.labels no Swarm
+      labels:
+        - "traefik.enable=true"
+
+        # ── Router HTTPS ─────────────────────────────────────────────────
+        - "traefik.http.routers.api-staging.rule=Host(`api.dash.metodo12p.com.br`)"
+        - "traefik.http.routers.api-staging.entrypoints=websecure"
+        - "traefik.http.routers.api-staging.tls=true"
+        - "traefik.http.routers.api-staging.tls.certresolver=letsencrypt"
+
+        # ── Service (porta interna do container) ─────────────────────────
+        - "traefik.http.services.api-staging.loadbalancer.server.port=4000"
+
+        # ── Redirect HTTP → HTTPS ─────────────────────────────────────────
+        - "traefik.http.routers.api-staging-http.rule=Host(`api.dash.metodo12p.com.br`)"
+        - "traefik.http.routers.api-staging-http.entrypoints=web"
+        - "traefik.http.routers.api-staging-http.middlewares=redirect-to-https"
+        - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
+
+        # ── Healthcheck (Traefik verifica antes de rotear) ────────────────
+        - "traefik.http.services.api-staging.loadbalancer.healthcheck.path=/api/health"
+        - "traefik.http.services.api-staging.loadbalancer.healthcheck.interval=15s"
+        - "traefik.http.services.api-staging.loadbalancer.healthcheck.timeout=5s"
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  traefik-public:
+    external: true   # criada pela stack do Traefik, não por este arquivo
