@@ -1,6 +1,5 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   // Saída standalone — necessário para o Dockerfile copiar apenas o mínimo
   // sem precisar de node_modules completo em produção.
   output: "standalone",
