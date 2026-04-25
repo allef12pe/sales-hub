@@ -1,21 +1,299 @@
-// schema.prisma — STUB (Parte 2)
+// schema.prisma — gerado via MCP + information_schema (Parte 3, Dia 2)
 //
-// As tabelas reais são geradas na Parte 3 via:
-//   npx prisma db pull
+// ATENÇÃO: NÃO editar manualmente.
+// Fonte de verdade: Supabase (schema analytics + public).
+// Novos modelos devem vir de migrations SQL em supabase/migrations/.
 //
-// NÃO editar manualmente — o Supabase é a fonte de verdade do schema
-// até a Fase 6 do plano (ver agent/plan.md).
+// Para adicionar/alterar: crie migration SQL → rode prisma db pull novamente.
 //
-// Conexão:
-//   DATABASE_URL      → conexão direta (porta 5432) — usado em migrations e db pull
-//   DATABASE_POOL_URL → PgBouncer (porta 6543)      — usado em runtime (queries)
+// Referência: agent/plan.md §Prisma · ADR 0005
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // multiSchema saiu de preview no Prisma 6 — não precisa mais declarar
 }
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_POOL_URL")
-  directUrl = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+  schemas   = ["public", "analytics"]
+}
+
+// ─────────────────────────────────────────────
+// Schema: analytics
+// ─────────────────────────────────────────────
+
+/// Usuários internos do sistema (SDR, Closer, Gestor, Admin)
+/// Vinculado ao auth.users do Supabase via campo auth_id (uuid)
+model Usuario {
+  id                   BigInt    @id
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime? @updatedAt @map("updated_at") @db.Timestamptz
+  nome                 String?
+  email                String?
+  fotoUrl              String?   @map("foto_url")
+  imagemSupabaseBucket String?   @map("image_supabase_bucket")
+  imagemSupabaseUrl    String?   @map("image_supabase_url")
+  authId               String?   @map("auth_id") @db.Uuid
+  ativo                Boolean   @default(true)
+  deletado             Boolean   @default(false)
+  roleId               BigInt?   @map("role_id")
+  nutshellId           BigInt?   @map("nutshell_id")
+
+  role              Role?        @relation(fields: [roleId], references: [id])
+  leadsComoSdr      Lead[]       @relation("LeadSdr")
+  leadsComoCloser   Lead[]       @relation("LeadCloser")
+  leadsComoAssignee Lead[]       @relation("LeadAssignee")
+  leadsComoCreator  Lead[]       @relation("LeadCreator")
+  reunioesSdr       Reuniao[]    @relation("ReuniaoSdr")
+  reunioesCloser    Reuniao[]    @relation("ReuniaoCloser")
+  timeMembros       TimeMembro[]
+
+  @@map("usuarios")
+  @@schema("analytics")
+}
+
+/// Papéis/cargos dos usuários (admin, gestor, sdr, closer, etc.)
+model Role {
+  id        BigInt   @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  nome      String
+
+  usuarios Usuario[]
+
+  @@map("roles")
+  @@schema("analytics")
+}
+
+/// Times comerciais
+model Time {
+  id         BigInt    @id
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime? @map("updated_at") @db.Timestamptz
+  nome       String?
+  nutshellId BigInt?   @map("nutshell_id")
+
+  membros TimeMembro[]
+
+  @@map("time")
+  @@schema("analytics")
+}
+
+/// Membros de cada time
+model TimeMembro {
+  id        BigInt @id
+  timeId    BigInt? @map("time_id")
+  usuarioId BigInt? @map("usuario_id")
+
+  time    Time?    @relation(fields: [timeId], references: [id])
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@map("time_membros")
+  @@schema("analytics")
+}
+
+/// Etapas do funil de vendas (ex: Qualificado, Proposta, Negociação)
+model LeadEtapa {
+  id          BigInt  @id
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  nome        String
+  descricao   String?
+  ordem       Int      @db.SmallInt
+  nutshellId  BigInt?  @map("nutshell_id")
+  proximaEtapa BigInt? @map("proxima_etapa")
+
+  leads Lead[]
+
+  @@map("lead_etapas")
+  @@schema("analytics")
+}
+
+/// Status dos leads (ex: Novo, Contatado, Sem Contato)
+model LeadStatus {
+  id        BigInt   @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  status    String
+  ordem     Int      @db.SmallInt
+  descricao String?
+
+  leads Lead[]
+
+  @@map("lead_status")
+  @@schema("analytics")
+}
+
+/// Tabela principal de leads (vindos de formulário)
+model Lead {
+  id             BigInt    @id
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime? @map("updated_at") @db.Timestamptz
+  nome           String?
+  email          String?
+  telefone       String?
+  empresa        String?
+  faturamento    String?
+  source         String?
+  sourceTag      String?   @map("source_tag")
+  campaign       String?
+  leadNumber     BigInt?   @unique @map("leadNumber")
+  possui100k     Boolean?
+  pagina         String?
+  nutshellLeadId BigInt?   @map("nutshell_lead_id")
+  deletado       Boolean   @default(false)
+  duplicado      Boolean?
+  sdrName        String?   @map("sdr_name")
+
+  // Relacionamentos com usuários
+  sdrId       BigInt? @map("sdr_id")
+  closerId    BigInt? @map("closer_id")
+  assigneeId  BigInt? @map("assignee_id")
+  creatorId   BigInt? @map("creator_id")
+
+  // Relacionamentos com domínio
+  statusId  BigInt? @map("status_id")
+  etapaId   BigInt? @map("etapa_id")
+
+  sdr       Usuario?   @relation("LeadSdr", fields: [sdrId], references: [id])
+  closer    Usuario?   @relation("LeadCloser", fields: [closerId], references: [id])
+  assignee  Usuario?   @relation("LeadAssignee", fields: [assigneeId], references: [id])
+  creator   Usuario?   @relation("LeadCreator", fields: [creatorId], references: [id])
+  status    LeadStatus? @relation(fields: [statusId], references: [id])
+  etapa     LeadEtapa?  @relation(fields: [etapaId], references: [id])
+  reunioes  Reuniao[]
+  wons      Won[]
+  perfil    LeadPerfil?
+  tags      LeadTag[]
+
+  @@map("leads_formulario")
+  @@schema("analytics")
+}
+
+/// Tags associadas a leads
+model LeadTag {
+  id        BigInt   @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  leadId    BigInt?  @map("lead_id")
+  tag       String
+
+  lead Lead? @relation(fields: [leadId], references: [id])
+
+  @@map("lead_tags")
+  @@schema("analytics")
+}
+
+/// Perfil detalhado do lead (BANT + dados adicionais)
+model LeadPerfil {
+  id               BigInt    @id
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime? @map("updated_at") @db.Timestamptz
+  leadId           BigInt    @unique @map("lead_id")
+  creatorId        BigInt    @map("creator_id")
+  deletado         Boolean   @default(false)
+
+  // BANT
+  budget    Boolean?
+  authority Boolean?
+  need      Boolean?
+  timing    Boolean?
+
+  // Perfil comportamental
+  personalidade  String?
+  comunicacao    String?
+  motivacao      String?
+  gatilhos       String?
+  duvidas        String?
+  objecoes       String?
+  pontosConexao  String? @map("pontos_conexao")
+  concorrentes   String?
+  expectativas   String?
+  observacao     String?
+
+  // Dados de negócio
+  jaImportou      Boolean? @map("ja_importou")
+  pesquisouServicos Boolean? @map("pesquisou_servicos")
+  cargoEmpresa    String?  @map("cargo_empresa")
+  valorInvestimento Decimal? @map("valor_investimento")
+  ramoAtuacao     String?  @map("ramo_atuacao")
+  perfilNegocio   String?  @map("perfil_negocio")
+
+  lead Lead @relation(fields: [leadId], references: [id])
+
+  @@map("lead_perfil")
+  @@schema("analytics")
+}
+
+/// Reuniões agendadas entre SDR/Closer e Lead
+model Reuniao {
+  id               BigInt    @id
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime? @map("updated_at") @db.Timestamptz
+  leadId           BigInt    @map("lead_id")
+  closerId         BigInt?   @map("closer_id")
+  sdrId            BigInt?   @map("sdr_id")
+  creatorId        BigInt?   @map("creator_id")
+  agendaId         BigInt?   @map("agenda_id")
+  dataAgendada     DateTime  @map("data_agendada") @db.Timestamptz
+  dataFinalAgendada DateTime? @map("data_final_agendada") @db.Timestamptz
+  dataRealizada    DateTime? @map("data_realizada") @db.Timestamptz
+  resultado        String?
+  observacoes      String?
+  nutshellId       BigInt?   @map("nutshell_id")
+  leadNumber       BigInt?   @map("lead_number")
+  duracao          Decimal?
+  linkReuniao      String?   @map("link_reuniao")
+  linkGravacao     String?   @map("link_gravacao")
+  linkTranscricao  String?   @map("link_transcricao")
+  statusId         BigInt?   @map("status_id")
+  deletado         Boolean   @default(false)
+
+  lead   Lead     @relation(fields: [leadId], references: [id])
+  sdr    Usuario? @relation("ReuniaoSdr", fields: [sdrId], references: [id])
+  closer Usuario? @relation("ReuniaoCloser", fields: [closerId], references: [id])
+
+  @@map("reuniao")
+  @@schema("analytics")
+}
+
+/// Vendas fechadas (Wons)
+model Won {
+  id               BigInt    @id
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime? @map("updated_at") @db.Timestamptz
+  sdrId            BigInt?   @map("sdr_id")
+  closerId         BigInt?   @map("closer_id")
+  creatorId        BigInt?   @map("creator_id")
+  ownerId          BigInt?   @map("owner_id")
+  leadId           String?   @map("lead_id")
+  leadNumber       BigInt?   @map("lead_number")
+  valor            Decimal?
+  produto          String?
+  sinal            Boolean?
+  dataWon          DateTime? @map("data_won") @db.Timestamptz
+  activityNutshellId String? @map("activity_nutshell_id")
+  deletado         Boolean   @default(false)
+
+  lead Lead? @relation(fields: [leadNumber], references: [leadNumber])
+
+  @@map("wons")
+  @@schema("analytics")
+}
+
+// ─────────────────────────────────────────────
+// Schema: public
+// ─────────────────────────────────────────────
+
+/// Perfis de usuários autenticados (espelha auth.users do Supabase)
+model Profile {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @unique @map("user_id") @db.Uuid
+  name      String?
+  email     String?
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("profiles")
+  @@schema("public")
 }
