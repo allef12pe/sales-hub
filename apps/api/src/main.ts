@@ -4,6 +4,7 @@ import "./instrument";
 import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
@@ -15,6 +16,9 @@ async function bootstrap() {
 
   // Substitui o logger padrão do Nest pelo Pino
   app.useLogger(app.get(Logger));
+
+  // cookie-parser: necessário para ler cookies httpOnly (JWT de auth)
+  app.use(cookieParser());
 
   // Filtro global: todos os erros retornam JSON padronizado
   // { statusCode, message, path, timestamp }
