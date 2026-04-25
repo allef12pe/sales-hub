@@ -1,0 +1,32 @@
+# .dockerignore — apps/api
+# Build context = raiz do monorepo. Exclui o que não deve entrar na imagem.
+
+# Dependências locais (reinstaladas dentro do container)
+**/node_modules
+
+# Artefatos de build anteriores
+apps/api/dist
+apps/api/coverage
+
+# Arquivos de ambiente — NUNCA entrar na imagem
+**/.env
+**/.env.*
+!**/.env.example
+
+# Metadados de ferramentas
+**/.git
+**/.gitignore
+**/.claude
+**/.github
+
+# Documentação e planejamento
+agent/
+**/README.md
+
+# Outros apps do monorepo (não precisamos deles para a API)
+apps/web-legacy
+apps/web
+
+# Configs do sistema operacional
+**/.DS_Store
+**/Thumbs.db
