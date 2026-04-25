@@ -1,0 +1,11 @@
+{
+  "extends": "../../packages/config-typescript/nextjs.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*", "next.config.ts", "tailwind.config.ts"],
+  "exclude": ["node_modules", ".next", "out"]
+}
