@@ -7,12 +7,24 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Deps / builds
 node_modules
 dist
 dist-ssr
+build
+.next
+.turbo
+*.tsbuildinfo
+
+# Env (NEVER commit — use .env.example)
+.env
+.env.*
+!.env.example
+
+# Local overrides
 *.local
 
-# Editor directories and files
+# Editor
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -22,3 +34,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Coverage / tests
+coverage
+playwright-report
+test-results
+
+# Misc
+.prewarm

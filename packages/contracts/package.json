@@ -1,0 +1,25 @@
+{
+  "name": "@sales-hub/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth.ts",
+    "./leads": "./src/leads.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@sales-hub/config-eslint": "workspace:*",
+    "@sales-hub/config-typescript": "workspace:*",
+    "typescript": "^5.8.3"
+  }
+}
