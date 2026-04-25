@@ -1,13 +1,17 @@
 # =============================================================================
 # stack.staging.yml — Docker Swarm Stack para Staging
 #
+# Serviços: api (NestJS :4000) + web (Next.js :3000)
+#
 # Deploy via Portainer:
-#   1. Portainer → Stacks → + Add stack → nome: api-staging
+#   1. Portainer → Stacks → + Add stack → nome: sales-hub-staging
 #   2. Cole este arquivo (ou aponte para o Git)
 #   3. Configure as variáveis de ambiente no painel "Environment variables"
 #      (veja a lista em .env.example)
-#   4. Habilite "Auto-update" + copie o Webhook URL
-#   5. Salve o URL como secret PORTAINER_WEBHOOK_API_STAGING no GitHub
+#   4. Habilite "Auto-update" para cada serviço e copie os Webhook URLs
+#   5. Salve os URLs como secrets no GitHub:
+#        PORTAINER_WEBHOOK_API_STAGING
+#        PORTAINER_WEBHOOK_WEB_STAGING
 #
 # Pré-requisito: stack Traefik já rodando no Swarm com network "traefik-public"
 # =============================================================================
@@ -15,11 +19,9 @@
 version: "3.9"
 
 services:
+  # ─── Backend: NestJS API ────────────────────────────────────────────────
   api:
     image: ghcr.io/dozepesalesops/unified-sales-hub/api:develop
-
-    # Portainer auto-update verifica nova imagem e faz rolling restart
-    # quando o webhook é acionado pelo CD workflow.
 
     networks:
       - traefik-public
@@ -28,7 +30,6 @@ services:
       NODE_ENV: production
       PORT: "4000"
       # Variáveis sensíveis: configure no painel Portainer → Environment variables
-      # Não coloque valores reais aqui — este arquivo vai para o repositório.
       DATABASE_URL: "${DATABASE_URL}"
       DIRECT_URL: "${DIRECT_URL}"
       JWT_SECRET: "${JWT_SECRET}"
@@ -40,28 +41,21 @@ services:
 
     deploy:
       replicas: 1
-
-      # Atualização rolling: sobe nova réplica → espera healthcheck → remove antiga.
-      # Sem downtime mesmo com 1 réplica (Swarm aguarda a nova ficar healthy).
       update_config:
         parallelism: 1
         delay: 10s
-        order: start-first          # nova réplica sobe ANTES da antiga cair
+        order: start-first
         failure_action: rollback
         monitor: 30s
-
-      # Rollback automático se a nova versão falhar no healthcheck
       rollback_config:
         parallelism: 1
         delay: 5s
         order: start-first
-
       restart_policy:
         condition: on-failure
         delay: 5s
         max_attempts: 3
         window: 120s
-
       resources:
         limits:
           cpus: "0.50"
@@ -69,28 +63,18 @@ services:
         reservations:
           cpus: "0.10"
           memory: 128M
-
-      # Labels do Traefik devem ficar em deploy.labels no Swarm
       labels:
         - "traefik.enable=true"
-
-        # ── Router HTTPS ─────────────────────────────────────────────────
         - "traefik.http.routers.api-staging.rule=Host(`api.dash.metodo12p.com.br`)"
         - "traefik.http.routers.api-staging.entrypoints=websecure"
         - "traefik.http.routers.api-staging.tls=true"
         - "traefik.http.routers.api-staging.tls.certresolver=letsencrypt"
-
-        # ── Service (porta interna do container) ─────────────────────────
         - "traefik.http.services.api-staging.loadbalancer.server.port=4000"
-
-        # ── Redirect HTTP → HTTPS ─────────────────────────────────────────
         - "traefik.http.routers.api-staging-http.rule=Host(`api.dash.metodo12p.com.br`)"
         - "traefik.http.routers.api-staging-http.entrypoints=web"
         - "traefik.http.routers.api-staging-http.middlewares=redirect-to-https"
         - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
         - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
-
-        # ── Healthcheck (Traefik verifica antes de rotear) ────────────────
         - "traefik.http.services.api-staging.loadbalancer.healthcheck.path=/api/health"
         - "traefik.http.services.api-staging.loadbalancer.healthcheck.interval=15s"
         - "traefik.http.services.api-staging.loadbalancer.healthcheck.timeout=5s"
@@ -102,6 +86,65 @@ services:
       retries: 3
       start_period: 15s
 
+  # ─── Frontend: Next.js ──────────────────────────────────────────────────
+  web:
+    image: ghcr.io/dozepesalesops/unified-sales-hub/web:develop
+
+    networks:
+      - traefik-public
+
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      # NEXT_PUBLIC_ vars são embutidas no bundle em build time pelo CI.
+      # Não é necessário redeclará-las aqui em runtime.
+
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.web-staging.rule=Host(`dash.metodo12p.com.br`)"
+        - "traefik.http.routers.web-staging.entrypoints=websecure"
+        - "traefik.http.routers.web-staging.tls=true"
+        - "traefik.http.routers.web-staging.tls.certresolver=letsencrypt"
+        - "traefik.http.services.web-staging.loadbalancer.server.port=3000"
+        - "traefik.http.routers.web-staging-http.rule=Host(`dash.metodo12p.com.br`)"
+        - "traefik.http.routers.web-staging-http.entrypoints=web"
+        - "traefik.http.routers.web-staging-http.middlewares=redirect-to-https"
+        - "traefik.http.services.web-staging.loadbalancer.healthcheck.path=/"
+        - "traefik.http.services.web-staging.loadbalancer.healthcheck.interval=15s"
+        - "traefik.http.services.web-staging.loadbalancer.healthcheck.timeout=5s"
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
 networks:
   traefik-public:
-    external: true   # criada pela stack do Traefik, não por este arquivo
+    external: true

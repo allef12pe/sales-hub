@@ -1,0 +1,32 @@
+# .dockerignore — apps/web
+# Build context = raiz do monorepo.
+
+# Dependências locais (reinstaladas dentro do container)
+**/node_modules
+
+# Artefatos de build
+apps/web/.next
+apps/web/out
+
+# Arquivos de ambiente — NUNCA entrar na imagem
+**/.env
+**/.env.*
+!**/.env.example
+
+# Metadados
+**/.git
+**/.gitignore
+**/.claude
+**/.github
+
+# Documentação
+agent/
+**/README.md
+
+# Outros apps do monorepo (não usados no build do web)
+apps/api
+apps/web-legacy
+
+# Sistema operacional
+**/.DS_Store
+**/Thumbs.db

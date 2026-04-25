@@ -1,0 +1,144 @@
+name: CD — Web
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "turbo.json"
+      - ".github/workflows/cd-web.yml"
+
+concurrency:
+  group: cd-web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/dozepesalesops/unified-sales-hub/web
+
+jobs:
+  # ─── 1. Build + push ────────────────────────────────────────────────────
+  build-push:
+    name: Build & Push → GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=short
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # NEXT_PUBLIC_ vars são injetadas em build time no bundle JS.
+      # Valores de staging/produção vêm dos GitHub Secrets do environment.
+      - name: Build e push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+  # ─── 2. Deploy → Staging ────────────────────────────────────────────────
+  deploy-staging:
+    name: Deploy → Staging
+    needs: build-push
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: staging
+      url: https://dash.metodo12p.com.br
+
+    steps:
+      - name: Trigger Portainer redeploy (staging)
+        run: |
+          curl --fail-with-body \
+               --silent \
+               --show-error \
+               --max-time 30 \
+               -X POST "${{ secrets.PORTAINER_WEBHOOK_WEB_STAGING }}"
+
+      - name: Aguarda healthcheck
+        run: |
+          for i in $(seq 1 12); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              https://dash.metodo12p.com.br || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "✅ Web saudável (tentativa $i)"
+              exit 0
+            fi
+            echo "⏳ Status $STATUS — aguardando 10s... (tentativa $i/12)"
+            sleep 10
+          done
+          echo "❌ Web não respondeu em 2 minutos"
+          exit 1
+
+  # ─── 3. Deploy → Produção ───────────────────────────────────────────────
+  deploy-production:
+    name: Deploy → Produção
+    needs: build-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: https://dash.metodo12p.com.br
+
+    steps:
+      - name: Trigger Portainer redeploy (produção)
+        run: |
+          curl --fail-with-body \
+               --silent \
+               --show-error \
+               --max-time 30 \
+               -X POST "${{ secrets.PORTAINER_WEBHOOK_WEB_PRODUCTION }}"
+
+      - name: Aguarda healthcheck
+        run: |
+          for i in $(seq 1 12); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              https://dash.metodo12p.com.br || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "✅ Web saudável (tentativa $i)"
+              exit 0
+            fi
+            echo "⏳ Status $STATUS — aguardando 10s... (tentativa $i/12)"
+            sleep 10
+          done
+          echo "❌ Web não respondeu em 2 minutos"
+          exit 1
