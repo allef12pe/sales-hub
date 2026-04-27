@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { LoggerModule } from "nestjs-pino";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
+import { AuthModule } from "./auth/auth.module";
 
 /**
  * AppModule — módulo raiz da API.
@@ -39,8 +40,9 @@ import { PrismaModule } from "./prisma/prisma.module";
 
     // Domínios
     HealthModule,
+    AuthModule,
 
-    // Próximos: AuthModule (Dia 4), LeadsModule (Dia 5)
+    // Próximos: LeadsModule (Dia 5)
   ],
 })
 export class AppModule {}
