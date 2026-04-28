@@ -107,6 +107,103 @@ Legenda: ⬜ pendente · 🟡 em andamento · ✅ concluído · ⏸ bloqueado
 
 ---
 
+## Dia 14 — 2026-04-28 (Admin Segmentos)
+
+- ✅ **T-SEG-01** `packages/contracts/src/segmentos.ts` — schemas Zod completos · **C**
+- ✅ **T-SEG-02** `SegmentosService` + `SegmentosController` + `SegmentosModule` · **C**
+- ✅ **T-SEG-03** Endpoints: list, detail, create, update, delete, atributos · **C**
+- ✅ **T-SEG-04** `segmentos.service.spec.ts` — 6 testes (106 total na API) · **C**
+- ✅ **T-SEG-05** `use-segmentos.ts` hooks · **C**
+- ✅ **T-SEG-06** `SegmentoConditionBuilder` component · **C**
+- ✅ **T-SEG-07** `SegmentoFormDialog` component · **C**
+- ✅ **T-SEG-08** `admin/segmentos/page.tsx` (substituiu placeholder) · **C**
+- ✅ **T-SEG-09** MSW handlers + `segmentos-page.integration.test.tsx` (168 web tests) · **C**
+- ✅ **T-SEG-10** Fix TS pre-existentes: TableRow forwardRef, permissao-editor, history pagination · **C**
+
+**Estado:** API 106/106 · Web 168/168 · Lint 0/0 · TS limpo
+
+---
+
+---
+
+## Dia 15 — 2026-04-28 (Reunião Realizada — form de feedback)
+
+- ✅ **T-RR-01** `packages/contracts/src/reuniao-realizada.ts` — `LeadPerfilSchema`, `ReuniaoFeedbackBodySchema`, `ReuniaoFeedbackResponse`, `ListReunioesPendentesResponse` · **C**
+- ✅ **T-RR-02** `apps/api/src/reunioes/reuniao-realizada.service.ts` — `findPendentes`, `findFeedback`, `saveFeedback` via `$queryRaw` · **C**
+- ✅ **T-RR-03** Endpoints adicionais em `reunioes.controller.ts`: `GET /realizada/pendentes`, `GET /:id/feedback`, `PUT /:id/feedback` · **C**
+- ✅ **T-RR-04** `reuniao-realizada.service.spec.ts` — 7 testes (113 total na API) · **C**
+- ✅ **T-RR-05** Atualizar `reunioes.integration.spec.ts` para incluir mock de `ReuniaoRealizadaService` · **C**
+- ✅ **T-RR-06** `apps/web/src/features/reuniao-realizada/hooks/use-reuniao-feedback.ts` · **C**
+- ✅ **T-RR-07** `apps/web/src/features/reuniao-realizada/components/reuniao-feedback-form.tsx` (Tabs BANT/Comportamental/Negócio/Observações) · **C**
+- ✅ **T-RR-08** `apps/web/src/app/(authenticated)/reuniao-realizada/[id]/page.tsx` (form de feedback) · **C**
+- ✅ **T-RR-09** Seção "Aguardando preenchimento de perfil" adicionada ao `page.tsx` principal · **C**
+- ✅ **T-RR-10** MSW handlers + `reuniao-realizada-page.integration.test.tsx` (11 novos tests → 179 total) · **C**
+
+**Estado:** API 113/113 · Web 179/179 · Lint 0/0 · TS limpo
+
+---
+
+---
+
+## Dia 16 — 2026-04-28 (Histórico Reuniões + Indicação)
+
+- ✅ **T-HIST-01** `ListReunioesQuerySchema` estendido com `closerId`, `sdrId`, `source` · **C**
+- ✅ **T-HIST-02** `reunioes.service.ts` — aplicar filtros `closerId`, `sdrId`, `source` no `findMany` · **C**
+- ✅ **T-HIST-03** `reunioes.controller.ts` — adicionar `@ApiQuery` para novos filtros · **C**
+- ✅ **T-HIST-04** `useReunioes` hook estendido com `closerId`, `sdrId`, `source` · **C**
+- ✅ **T-HIST-05** `reuniao-history-table.tsx` — tabela paginada com filtros de busca + data range · **C**
+- ✅ **T-HIST-06** `history/page.tsx` — atualizado para usar `ReuniaoHistoryTable` · **C**
+- ✅ **T-HIST-07** `history-indicacao/page.tsx` — substituído placeholder com tabela filtrada por `source=indicacao` · **C**
+- ✅ **T-HIST-08** `reuniao-history-table.integration.test.tsx` — 11 testes (190 total na Web) · **C**
+
+**Estado:** API 113/113 · Web 190/190 · Lint 0/0 · TS limpo
+
+---
+
+---
+
+## Dia 17 — 2026-04-28 (Comercial Funil)
+
+- ✅ **T-FUN-01** `funil-chart.tsx` — `ConversionFunnel` (Recharts FunnelChart), `PipelineBarChart` (BarChart), `ConversionTable` · **C**
+- ✅ **T-FUN-02** `comercial/funil/page.tsx` — substituído placeholder com KPIs + charts + tabela + date range filter · **C**
+- ✅ **T-FUN-03** `ResizeObserver` mock adicionado ao `src/test/setup.ts` (fix para Recharts ResponsiveContainer em jsdom) · **C**
+- ✅ **T-FUN-04** `funil-page.integration.test.tsx` — 11 testes (201 total na Web) · **C**
+
+**Estado:** API 113/113 · Web 201/201 · Lint 0/0 · TS limpo
+
+---
+
+## Dia 18 — 2026-04-28 (Weekly Pages)
+
+- ✅ **T-WEEK-01** `packages/contracts/src/metrics.ts` — `PreVendasWeeklySchema`, `CloserWeeklySchema` · **C**
+- ✅ **T-WEEK-02** `apps/api/src/metrics/weekly.service.ts` — `preVendasWeekly`, `closerWeekly` via `$queryRaw` · **C**
+- ✅ **T-WEEK-03** `weekly.service.spec.ts` — 8 testes (121 total na API) · **C**
+- ✅ **T-WEEK-04** `metrics.controller.ts` — `GET prevendas/weekly` + `GET closer/weekly` · **C**
+- ✅ **T-WEEK-05** `metrics.module.ts` — registrar `WeeklyService` · **C**
+- ✅ **T-WEEK-06** `use-weekly-metrics.ts` hooks (`usePreVendasWeekly`, `useCloserWeekly`) · **C**
+- ✅ **T-WEEK-07** `weekly-metrics-table.tsx` — `WeeklyPreVendasTable` + `WeeklyCloserTable` · **C**
+- ✅ **T-WEEK-08** `prevendas/gerencial/weekly/page.tsx` — substituído placeholder · **C**
+- ✅ **T-WEEK-09** `closer/gerencial/weekly/page.tsx` — substituído placeholder · **C**
+- ✅ **T-WEEK-10** MSW handlers + `weekly-page.integration.test.tsx` (19 novos tests → 220 total) · **C**
+- ✅ **T-WEEK-11** Fix `packages/config-typescript/nestjs.json` `ignoreDeprecations: "5.0"` (era "6.0") · **C**
+
+**Estado:** API 121/121 · Web 220/220 · Lint 0/0 (new files) · TS limpo
+
+---
+
+## Dia 19 — 2026-04-28 (Custos Pages — Meta Ads)
+
+- ✅ **T-CUSTO-01** `features/custos/components/custos-pending.tsx` — aviso credenciais + preview KPIs + chart placeholders · **C**
+- ✅ **T-CUSTO-02** `comercial/custos/page.tsx` — substituído placeholder · **C**
+- ✅ **T-CUSTO-03** `comercial/prevendas/gerencial/custos/page.tsx` — substituído placeholder · **C**
+- ✅ **T-CUSTO-04** `comercial/closer/gerencial/custos/page.tsx` — substituído placeholder · **C**
+- ✅ **T-CUSTO-05** `custos-pending.test.tsx` — 10 testes (236 total na Web) · **C**
+
+**Estado:** API 121/121 · Web 236/236 · TS limpo
+**Nota:** Implementação real depende de `META_ADS_ACCESS_TOKEN` + `META_ADS_ACCOUNT_ID` + `META_ADS_APP_ID`. Estrutura pronta em `features/custos/`.
+
+---
+
 ## Pós-MVP (referência, não executar até 30/04)
 
 - **T-SEC-01** Habilitar RLS em todas as tabelas `public`

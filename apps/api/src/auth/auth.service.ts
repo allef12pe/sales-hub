@@ -1,7 +1,9 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
 import { JwtService } from "@nestjs/jwt";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Response } from "express";
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
 import { PrismaService } from "../prisma/prisma.service";
 import type { JwtPayload } from "./jwt.strategy";
 

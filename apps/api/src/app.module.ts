@@ -3,6 +3,14 @@ import { LoggerModule } from "nestjs-pino";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./auth/auth.module";
+import { LeadsModule } from "./leads/leads.module";
+import { ReunioesModule } from "./reunioes/reunioes.module";
+import { VendasModule } from "./vendas/vendas.module";
+import { UsuariosModule } from "./usuarios/usuarios.module";
+import { MetricsModule } from "./metrics/metrics.module";
+import { PermissoesModule } from "./permissoes/permissoes.module";
+import { FunilModule } from "./funil/funil.module";
+import { SegmentosModule } from "./segmentos/segmentos.module";
 
 /**
  * AppModule — módulo raiz da API.
@@ -11,6 +19,7 @@ import { AuthModule } from "./auth/auth.module";
  *   Parte 2 (Dia 2): LoggerModule, PrismaModule, HealthModule
  *   Dia 4:           AuthModule
  *   Dia 5:           LeadsModule
+ *   Dia 6:           ReunioesModule
  */
 @Module({
   imports: [
@@ -41,8 +50,14 @@ import { AuthModule } from "./auth/auth.module";
     // Domínios
     HealthModule,
     AuthModule,
-
-    // Próximos: LeadsModule (Dia 5)
+    LeadsModule,
+    ReunioesModule,
+    VendasModule,
+    UsuariosModule,
+    MetricsModule,
+    PermissoesModule,
+    FunilModule,
+    SegmentosModule,
   ],
 })
 export class AppModule {}

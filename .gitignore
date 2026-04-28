@@ -43,3 +43,14 @@ test-results
 
 # Misc
 .prewarm
+
+# Claude Code internals
+.claude/worktrees/
+.claude/launch.json
+
+# Contracts — build artifacts (TS source é a fonte da verdade)
+packages/contracts/src/*.js
+packages/contracts/src/*.js.map
+packages/contracts/src/*.d.ts
+packages/contracts/src/*.d.ts.map
+packages/contracts/tsconfig.build.json

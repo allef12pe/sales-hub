@@ -48,6 +48,8 @@ model Usuario {
   leadsComoCreator  Lead[]       @relation("LeadCreator")
   reunioesSdr       Reuniao[]    @relation("ReuniaoSdr")
   reunioesCloser    Reuniao[]    @relation("ReuniaoCloser")
+  wonsSdr           Won[]        @relation("WonSdr")
+  wonsCloser        Won[]        @relation("WonCloser")
   timeMembros       TimeMembro[]
 
   @@map("usuarios")
@@ -273,7 +275,9 @@ model Won {
   activityNutshellId String? @map("activity_nutshell_id")
   deletado         Boolean   @default(false)
 
-  lead Lead? @relation(fields: [leadNumber], references: [leadNumber])
+  lead   Lead?     @relation(fields: [leadNumber], references: [leadNumber])
+  sdr    Usuario?  @relation("WonSdr", fields: [sdrId], references: [id])
+  closer Usuario?  @relation("WonCloser", fields: [closerId], references: [id])
 
   @@map("wons")
   @@schema("analytics")
@@ -297,3 +301,4 @@ model Profile {
   @@map("profiles")
   @@schema("public")
 }
+

@@ -1,7 +1,7 @@
 {
   "extends": "../../packages/config-typescript/nextjs.json",
   "compilerOptions": {
-    "baseUrl": ".",
+    "types": ["vitest/globals"],
     "paths": {
       "@/*": [
         "./src/*"

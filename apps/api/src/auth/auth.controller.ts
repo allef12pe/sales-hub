@@ -15,9 +15,10 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import type { Request, Response } from "express";
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
-import { LoginCallbackDto } from "./dto/login-callback.dto";
+import type { LoginCallbackDto } from "./dto/login-callback.dto";
 import type { JwtPayload } from "./jwt.strategy";
 
 @ApiTags("auth")
