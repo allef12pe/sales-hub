@@ -62,3 +62,4 @@ export {
   SelectScrollDownButton,
 } from "./select";
 export { Separator } from "./separator";
+export { NavigationProgress } from "./navigation-progress";

@@ -25,6 +25,9 @@ import {
   type ReuniaoFeedbackResponse,
   type PreVendasWeekly,
   type CloserWeekly,
+  type FunilDashboard,
+  type LeadsByCampaign,
+  type MetaAdsResponse,
 } from "@sales-hub/contracts";
 
 const API_BASE = "http://localhost:4000";
@@ -401,6 +404,50 @@ export const mockCloserWeekly: CloserWeekly = {
   totals: { rr: 13, won: 6, valorTotal: "82000.00" },
 };
 
+// ─── Funil Comercial fixtures ────────────────────────────────────────────────
+
+export const mockFunilDashboard: FunilDashboard = {
+  faturamentoTotal: 1_384_403,
+  faturamentoLiquido: 1_360_283,
+  faturamentoBlack: 750_000,
+  faturamentoXp: 634_403,
+  totalSpend: 0,
+  metaGlobal: 1_600_000,
+  wonCountTotal: 200,
+  wonCountBlack: 100,
+  wonCountXp: 100,
+};
+
+export const mockLeadsByCampaign: LeadsByCampaign = {
+  data: [
+    { campaign: "1Novos5SimulaMQL1", mql1: 80, mql2: 25, mql3: 10, desqualificado: 30, total: 145 },
+    { campaign: "COMPARTILHADO14Dinst", mql1: 60, mql2: 20, mql3: 8, desqualificado: 25, total: 113 },
+    { campaign: "ATACADOQUANTIDADE", mql1: 40, mql2: 15, mql3: 5, desqualificado: 20, total: 80 },
+  ],
+};
+
+export const mockMetaAdsResponse: MetaAdsResponse = {
+  ads: [
+    {
+      campaign_name: "1Novos5SimulaMQL1",
+      adset_name: "Adset A",
+      ad_name: "Ad 01",
+      spend: 12500.5,
+      impressions: 250000,
+      clicks: 5000,
+    },
+    {
+      campaign_name: "COMPARTILHADO14Dinst",
+      adset_name: "Adset B",
+      ad_name: "Ad 02",
+      spend: 8000.25,
+      impressions: 180000,
+      clicks: 3500,
+    },
+  ],
+  daily: [],
+};
+
 // ─── Handlers padrão ──────────────────────────────────────────────────────────
 
 export const handlers = [
@@ -513,6 +560,15 @@ export const handlers = [
   }),
   http.get(`${API_BASE}/api/metrics/closer/weekly`, () => {
     return HttpResponse.json(mockCloserWeekly);
+  }),
+  http.get(`${API_BASE}/api/metrics/funil/dashboard`, () => {
+    return HttpResponse.json(mockFunilDashboard);
+  }),
+  http.get(`${API_BASE}/api/metrics/funil/leads-by-campaign`, () => {
+    return HttpResponse.json(mockLeadsByCampaign);
+  }),
+  http.post(`${API_BASE}/api/meta-ads/insights`, () => {
+    return HttpResponse.json(mockMetaAdsResponse);
   }),
 
   // ── Permissões ─────────────────────────────────────────────────────────────

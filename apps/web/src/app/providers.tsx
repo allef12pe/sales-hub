@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import type { ReactNode } from "react";
 import { queryClient } from "@/shared/lib/query-client";
 import { AuthProvider } from "@/features/auth";
+import { NavigationProgress } from "@/shared/ui";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -18,6 +19,7 @@ interface ProvidersProps {
 export function Providers({ children }: ProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
+      <NavigationProgress />
       <AuthProvider>
         {children}
       </AuthProvider>

@@ -215,3 +215,184 @@ export const MetricsQuerySchema = z.object({
 });
 
 export type MetricsQuery = z.infer<typeof MetricsQuerySchema>;
+
+// ─── Funil Comercial Dashboard (financeiro) ──────────────────────────────
+
+export const FunilDashboardSchema = z.object({
+  faturamentoTotal: z.number(),       // soma valor > 0
+  faturamentoLiquido: z.number(),     // soma valor (inclui estornos negativos)
+  faturamentoBlack: z.number(),
+  faturamentoXp: z.number(),
+  totalSpend: z.number(),             // total gasto em ads (vem do Meta)
+  metaGlobal: z.number(),             // meta mensal env
+  wonCountTotal: z.number(),
+  wonCountBlack: z.number(),
+  wonCountXp: z.number(),
+});
+
+export type FunilDashboard = z.infer<typeof FunilDashboardSchema>;
+
+// ─── Leads por Campanha Classificados ────────────────────────────────────
+
+const LeadsByCampaignRowSchema = z.object({
+  campaign: z.string(),
+  mql1: z.number(),
+  mql2: z.number(),
+  mql3: z.number(),
+  desqualificado: z.number(),
+  total: z.number(),
+});
+
+export const LeadsByCampaignSchema = z.object({
+  data: z.array(LeadsByCampaignRowSchema),
+});
+
+export type LeadsByCampaignRow = z.infer<typeof LeadsByCampaignRowSchema>;
+export type LeadsByCampaign = z.infer<typeof LeadsByCampaignSchema>;
+
+// ─── Meta Ads Insights ───────────────────────────────────────────────────
+
+const MetaAdRowSchema = z.object({
+  campaign_name: z.string(),
+  adset_name: z.string(),
+  ad_name: z.string(),
+  spend: z.number(),
+  impressions: z.number(),
+  clicks: z.number(),
+});
+
+const MetaDailyRowSchema = z.object({
+  date: z.string(),                   // YYYY-MM-DD
+  campaign_name: z.string(),
+  adset_name: z.string(),
+  ad_name: z.string(),
+  spend: z.number(),
+});
+
+export const MetaAdsResponseSchema = z.object({
+  ads: z.array(MetaAdRowSchema),
+  daily: z.array(MetaDailyRowSchema),
+});
+
+export type MetaAdRow = z.infer<typeof MetaAdRowSchema>;
+export type MetaDailyRow = z.infer<typeof MetaDailyRowSchema>;
+export type MetaAdsResponse = z.infer<typeof MetaAdsResponseSchema>;
+
+// ─── Leads Dashboard (classificação por MQL) ─────────────────────────────
+
+export const LeadsSummarySchema = z.object({
+  total: z.number(),
+  descarte: z.number(),
+  mql1: z.number(),
+  mql2: z.number(),
+  mql3: z.number(),
+});
+
+export const LeadsDashboardSchema = z.object({
+  summary: LeadsSummarySchema,
+  byDate: z.array(z.object({
+    date: z.string(),
+    total: z.number(),
+    mql1: z.number(),
+    mql2: z.number(),
+    mql3: z.number(),
+    descarte: z.number(),
+  })),
+  byHour: z.array(z.object({
+    hour: z.number(),
+    count: z.number(),
+  })),
+  byFaturamento: z.array(z.object({
+    faturamento: z.string(),
+    count: z.number(),
+  })),
+  topCampaigns: z.array(z.object({
+    campaign: z.string(),
+    count: z.number(),
+  })),
+  topSources: z.array(z.object({
+    source: z.string(),
+    count: z.number(),
+  })),
+  funnel: z.object({
+    leads: z.number(),
+    mql: z.number(),
+    ra: z.number(),
+    rr: z.number(),
+    won: z.number(),
+  }),
+});
+
+export const LeadsFiltersSchema = z.object({
+  campaigns: z.array(z.string()),
+  sources: z.array(z.object({
+    source_id: z.string(),
+    source_name: z.string(),
+  })),
+});
+
+export type LeadsSummary = z.infer<typeof LeadsSummarySchema>;
+export type LeadsDashboard = z.infer<typeof LeadsDashboardSchema>;
+export type LeadsFilters = z.infer<typeof LeadsFiltersSchema>;
+
+// ─── Atendimento Dashboard completo ──────────────────────────────────────────
+
+export const AtendimentoDashboardSchema = z.object({
+  leadsTotal: z.number(),
+  bantTotal: z.number(),
+  raTotal: z.number(),
+  rrTotal: z.number(),
+  noshowTotal: z.number(),
+  wonTotal: z.number(),
+  bantComRa: z.number(),
+  bantSemRa: z.number(),
+  avgLeadToRaDays: z.number(),
+  avgLeadToWonDays: z.number(),
+  avgLeadToBantDays: z.number(),
+});
+
+export const AtendimentoSdrSchema = z.object({
+  sdrId: z.number(),
+  nome: z.string(),
+});
+
+export type AtendimentoDashboard = z.infer<typeof AtendimentoDashboardSchema>;
+export type AtendimentoSdr = z.infer<typeof AtendimentoSdrSchema>;
+
+// ─── Custos Dashboard (Meta Ads + Analytics) ──────────────────────────────
+
+export const CustosPeriodRowSchema = z.object({
+  period: z.string(),    // YYYY-MM-DD | YYYY-WNN | YYYY-MM
+  spend: z.number(),
+  leads: z.number(),
+  noshow: z.number(),
+  cpl: z.number(),       // cost per lead
+  cpNoshow: z.number(),  // cost per no-show
+});
+
+export const CustosDashboardSchema = z.object({
+  totalSpend: z.number(),
+  leads: z.number(),
+  mql: z.number(),
+  ra: z.number(),
+  rr: z.number(),
+  won: z.number(),
+  noshow: z.number(),
+  cpl: z.number(),       // custo por lead
+  cplq: z.number(),      // custo por lead qualificado (MQL)
+  cpra: z.number(),      // custo por RA
+  cprr: z.number(),      // custo por RR
+  cpwon: z.number(),     // custo por Won
+  cpNoshow: z.number(),  // custo por No-Show
+  byPeriod: z.array(CustosPeriodRowSchema),
+});
+
+export const CustosFiltersSchema = z.object({
+  campaigns: z.array(z.string()),
+  adsets: z.array(z.object({ adset: z.string(), campaign: z.string() })),
+  ads: z.array(z.object({ ad: z.string(), adset: z.string(), campaign: z.string() })),
+});
+
+export type CustosPeriodRow = z.infer<typeof CustosPeriodRowSchema>;
+export type CustosDashboard = z.infer<typeof CustosDashboardSchema>;
+export type CustosFilters = z.infer<typeof CustosFiltersSchema>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -101,36 +101,51 @@ function ParentItem({
   label,
   isActive,
   href,
-  onNavigate,
   children,
 }: {
   label: string;
   isActive: boolean;
   href: string;
-  onNavigate?: (path: string) => void;
   children: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(isActive);
+
+  // Quando rota ativa muda, garantir que o submenu correspondente abra
+  useEffect(() => {
+    if (isActive) setOpen(true);
+  }, [isActive]);
+
   return (
-    <Collapsible open={isActive}>
-      <CollapsibleTrigger asChild>
-        <button
-          onClick={() => onNavigate?.(href)}
-          className={cn(
-            "w-full flex items-center justify-between text-sm py-2 px-3 rounded-sm transition-colors",
-            isActive
-              ? "bg-primary/90 text-primary-foreground font-bold"
-              : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
-          )}
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <div
+        className={cn(
+          "w-full flex items-center rounded-sm transition-colors",
+          isActive
+            ? "bg-primary/90 text-primary-foreground font-bold"
+            : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
+        )}
+      >
+        <Link
+          href={href}
+          className="flex-1 text-sm py-2 px-3 truncate"
         >
-          <span className="truncate">{label}</span>
-          <ChevronDown
-            className={cn(
-              "h-3.5 w-3.5 shrink-0 transition-transform duration-200",
-              isActive ? "rotate-180" : "rotate-0",
-            )}
-          />
-        </button>
-      </CollapsibleTrigger>
+          {label}
+        </Link>
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            aria-label={open ? `Recolher ${label}` : `Expandir ${label}`}
+            className="px-2 py-2 flex items-center justify-center"
+          >
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 transition-transform duration-200",
+                open ? "rotate-180" : "rotate-0",
+              )}
+            />
+          </button>
+        </CollapsibleTrigger>
+      </div>
       <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
         <div className="ml-3 mt-0.5 space-y-0.5">{children}</div>
       </CollapsibleContent>

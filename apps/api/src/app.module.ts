@@ -11,6 +11,7 @@ import { MetricsModule } from "./metrics/metrics.module";
 import { PermissoesModule } from "./permissoes/permissoes.module";
 import { FunilModule } from "./funil/funil.module";
 import { SegmentosModule } from "./segmentos/segmentos.module";
+import { MetaAdsModule } from "./meta-ads/meta-ads.module";
 
 /**
  * AppModule — módulo raiz da API.
@@ -58,6 +59,7 @@ import { SegmentosModule } from "./segmentos/segmentos.module";
     PermissoesModule,
     FunilModule,
     SegmentosModule,
+    MetaAdsModule,
   ],
 })
 export class AppModule {}
