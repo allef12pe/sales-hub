@@ -34,9 +34,11 @@ export function usePermissoes() {
     staleTime: 5 * 60 * 1000,
   });
 
+  // NOTE: Admin does NOT bypass granular permissions here.
+  // Admins receive all granular permissions via `analytics.permissoes_padrao`
+  // (role 3, escopo 'todos'). The frontend always respects the resolved set
+  // returned by `get_user_permissions`.
   const hasPermission = (permissao: string, segmento_id?: number): boolean => {
-    // Admin role has all permissions
-    if (user?.roles?.includes("ADMIN")) return true;
     return permissions.some(
       (p: UserPermission) =>
         p.permissao === permissao &&

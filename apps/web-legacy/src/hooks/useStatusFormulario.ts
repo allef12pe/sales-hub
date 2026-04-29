@@ -37,6 +37,8 @@ export interface ListaConfigAcao {
   tipo: "upload" | "delete" | "add" | "edit" | "lock_edit";
   campo?: string;
   label?: string;
+  /** Permissão necessária para executar esta ação (ex.: "pagamento.deletar"). */
+  permissao?: string | null;
 }
 
 export type ListaConfigCampoResumo =

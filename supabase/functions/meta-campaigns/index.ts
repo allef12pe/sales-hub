@@ -58,8 +58,8 @@ serve(async (req) => {
     let nextUrl: string | null = url;
 
     while (nextUrl) {
-      const response = await fetch(nextUrl);
-      const json = await response.json();
+      const response: Response = await fetch(nextUrl);
+      const json: any = await response.json();
 
       if (!response.ok) {
         const errorMsg = json?.error?.message || JSON.stringify(json);
@@ -113,8 +113,8 @@ serve(async (req) => {
     let nextDailyUrl: string | null = dailyUrl;
 
     while (nextDailyUrl) {
-      const resp = await fetch(nextDailyUrl);
-      const dJson = await resp.json();
+      const resp: Response = await fetch(nextDailyUrl);
+      const dJson: any = await resp.json();
       if (resp.ok && dJson.data) {
         dailyData.push(...dJson.data);
       }

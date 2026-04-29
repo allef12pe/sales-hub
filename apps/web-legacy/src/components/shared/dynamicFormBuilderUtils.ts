@@ -1,7 +1,80 @@
-import type { EtapaDadosCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
+import type { EtapaDadosCampo, FormularioCampo, MultiGroupRegistro } from "@/hooks/useStatusFormulario";
 import type { WonPagamento } from "@/hooks/useWonPagamentos";
 import type { PermissionContext } from "./fieldRuleUtils";
 import { resolveFieldRules } from "./fieldRuleUtils";
+
+/**
+ * Initialize the values map for a record being shown in a modal.
+ * Single source of truth — used by EntityRecordModal and any other modal
+ * that edits multi_group records.
+ */
+export function buildInitialModalValues(
+  campos: FormularioCampo[] | undefined,
+  registro: MultiGroupRegistro | null,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  (campos ?? []).forEach((c) => {
+    const raw = registro?.valores?.[c.code];
+    out[c.code] = raw == null ? "" : String(raw);
+  });
+  return out;
+}
+
+/**
+ * Filter a `valores` payload to keep only fields the user is allowed to edit.
+ * Empty strings are also dropped on new records so DB column DEFAULTs apply
+ * (mandatory to avoid NOT NULL violations like `pago` in wons_pagamento).
+ *
+ * Single source of truth for "what gets sent to save_etapa_dados".
+ */
+export function pickEditablePayload(
+  campos: FormularioCampo[] | undefined,
+  valores: Record<string, string | null>,
+  permissionContext: PermissionContext | undefined,
+  options: { isNewRecord: boolean },
+): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  (campos ?? []).forEach((c) => {
+    if (!(c.code in valores)) return;
+    const raw = valores[c.code];
+    const value = raw == null ? "" : String(raw);
+    const rules = resolveFieldRules(c, {
+      value,
+      isNewRecord: options.isNewRecord,
+      permissionContext,
+      allowRestrictedMissing: false,
+    });
+    if (!rules.canEdit) return;
+    if (options.isNewRecord && value === "") return; // let DB DEFAULT apply
+    out[c.code] = raw;
+  });
+  return out;
+}
+
+/**
+ * Build a campo object suitable for FieldRenderer when rendering a single
+ * value of a multi_group record (forces single cardinality + an explicit
+ * editable flag). Single source of truth — replaces the inline
+ * `{ ...campo, cardinalidade: "single" }` pattern that was duplicated
+ * across EntityListRenderer, EntityRecordModal and DynamicFormBuilder.
+ */
+export function toRendererCampo(
+  campo: FormularioCampo,
+  value: string,
+  options: { editable?: boolean; forceFormMode?: boolean } = {},
+): EtapaDadosCampo {
+  const base = campo as EtapaDadosCampo;
+  const renderConfig = options.forceFormMode
+    ? { ...((base.render_config ?? {}) as Record<string, unknown>), display_mode: "form" }
+    : base.render_config;
+  return {
+    ...base,
+    valor: value,
+    cardinalidade: "single",
+    editavel: options.editable ?? base.editavel ?? true,
+    render_config: renderConfig as EtapaDadosCampo["render_config"],
+  };
+}
 
 export const ENTITY_LABELS: Record<string, string> = {
   won: "Venda",
@@ -94,7 +167,11 @@ export function buildEtapaPayload(
 
   campos.forEach((c) => {
     if (c.cardinalidade === "multi_group") {
-      payload[c.code] = (groupValues[c.code] ?? []).map((r) => ({
+      // RPC `save_etapa_dados` expects multi_group keys wrapped as
+      // `__group_<entidade_origem>__`. The UI uses the short code; wrap here.
+      const origem = c.entidade_origem ?? c.code;
+      const rpcKey = `__group_${origem}__`;
+      payload[rpcKey] = (groupValues[c.code] ?? []).map((r) => ({
         id: r.id ?? null,
         valores: r.valores ?? {},
       }));

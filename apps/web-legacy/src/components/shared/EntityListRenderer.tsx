@@ -16,6 +16,7 @@ import type {
 } from "@/hooks/useStatusFormulario";
 import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
 import { getActionFieldCode, resolveDynamicUiAction } from "./dynamicUiRuntime";
+import { toRendererCampo } from "./dynamicFormBuilderUtils";
 
 interface Props {
   grupo: EtapaDadosCampo;
@@ -52,11 +53,16 @@ export function EntityListRenderer({
   const minCount = grupo.min_count ?? 0;
   const acoes = layout?.card.actions ?? config.acoes ?? [];
 
+  // The "add" action of a list may declare a `permissao` (e.g. `pagamento.criar`).
+  // Respect it: when the user lacks that permission, the button is hidden.
+  const addAcao = acoes.find((a) => a.tipo === "add");
+  const hasAddPermission = !addAcao?.permissao || hasPermission(addAcao.permissao);
   const canAdd =
-    layout?.interaction === "modal_create_edit"
+    hasAddPermission &&
+    (layout?.interaction === "modal_create_edit"
       ? true
-      : acoes.some((a) => a.tipo === "add") || modo === "form_repeater";
-  const canDeleteFallback = acoes.some((a) => a.tipo === "delete") || modo === "form_repeater";
+      : acoes.some((a) => a.tipo === "add") || modo === "form_repeater");
+  const canDeleteFallback = modo === "form_repeater";
   const uploadAcao = acoes.find((a) => a.tipo === "upload") as
     | { tipo: string; campo?: string; label: string }
     | undefined;
@@ -138,58 +144,64 @@ export function EntityListRenderer({
         </div>
       ) : (
         <div className="space-y-3">
-          {registros.map((reg, idx) => (
-            <div
-              key={reg.id ?? `new-${idx}`}
-              className="border rounded-md p-3 bg-muted/10 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium">
-                  {labelSingular} {idx + 1}
-                </p>
-                {(resolveMultiGroupRecordRules({ campos: grupo.campos, actions: acoes }, {
-                  valores: reg.valores ?? {},
-                  isNewRecord: reg.id == null,
-                  permissionContext: { isAdmin, hasPermission },
-                }).canDelete || canDeleteFallback) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onRemove(idx)}
-                    className="h-7 w-7 text-destructive"
-                    aria-label="Remover"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                )}
+          {registros.map((reg, idx) => {
+            const recordRules = resolveMultiGroupRecordRules(
+              { campos: grupo.campos, actions: acoes },
+              {
+                valores: reg.valores ?? {},
+                isNewRecord: reg.id == null,
+                permissionContext: { isAdmin, hasPermission },
+              },
+            );
+            return (
+              <div
+                key={reg.id ?? `new-${idx}`}
+                className="border rounded-md p-3 bg-muted/10 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium">
+                    {labelSingular} {idx + 1}
+                  </p>
+                  {(recordRules.canDelete || canDeleteFallback) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onRemove(idx)}
+                      className="h-7 w-7 text-destructive"
+                      aria-label="Remover"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(grupo.campos ?? []).map((campo) => {
+                    const v = (reg.valores?.[campo.code] ?? "") as string;
+                    const rules = resolveFieldRules(campo, {
+                      value: v,
+                      isNewRecord: reg.id == null,
+                      permissionContext: { isAdmin, hasPermission },
+                    });
+                    const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
+                    return (
+                      <FieldRenderer
+                        key={`${reg.id ?? "new"}-${idx}-${campo.code}`}
+                        campo={toRendererCampo(campo, v, { editable: rules.canEdit })}
+                        value={v ?? ""}
+                        onChange={(val) => onUpdateField(idx, campo.code, val)}
+                        state={state}
+                        uploadContext={{
+                          entity_id: entityId ?? undefined,
+                          record_id: reg.id ?? "new",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(grupo.campos ?? []).map((campo) => {
-                  const v = (reg.valores?.[campo.code] ?? "") as string;
-                  const rules = resolveFieldRules(campo, {
-                    value: v,
-                    isNewRecord: reg.id == null,
-                    permissionContext: { isAdmin, hasPermission },
-                  });
-                  const state = computeFieldState(v, rules.required, rules.canEdit, rules.showRestrictedMissing);
-                  return (
-                    <FieldRenderer
-                      key={`${reg.id ?? "new"}-${idx}-${campo.code}`}
-                      campo={{ ...(campo as EtapaDadosCampo), valor: v, cardinalidade: "single" }}
-                      value={v ?? ""}
-                      onChange={(val) => onUpdateField(idx, campo.code, val)}
-                      state={state}
-                      uploadContext={{
-                        entity_id: entityId ?? undefined,
-                        record_id: reg.id ?? "new",
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

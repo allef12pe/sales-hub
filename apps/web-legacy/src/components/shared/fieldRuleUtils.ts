@@ -66,16 +66,17 @@ export function resolveFieldRules(
   const baseVisible = campo.visivel ?? true;
   const editableByMeta = campo.editavel ?? true;
 
+  // NOTE: Admin does NOT bypass granular permissions. Admins receive all
+  // granular permissions via `analytics.permissoes_padrao`. The UI engine
+  // always respects the resolved permission set.
   const hasViewPermission =
     !permissionContext ||
     !campo.permissao_ver ||
-    permissionContext.isAdmin ||
     permissionContext.hasPermission(campo.permissao_ver);
 
   const hasEditPermission =
     !permissionContext ||
     !campo.permissao_editar ||
-    permissionContext.isAdmin ||
     permissionContext.hasPermission(campo.permissao_editar);
 
   const canSee = baseVisible && hasViewPermission;
@@ -124,10 +125,19 @@ export function resolveMultiGroupRecordRules(
   const anyVisible = visibleFields.some((rules) => rules.shouldRender);
   const anyEditable = !lockEdit && visibleFields.some((rules) => rules.canEdit);
 
+  const hasActionPermission = (acao: ListaConfigAcao): boolean => {
+    if (!acao.permissao) return true;
+    if (!permissionContext) return true;
+    return permissionContext.hasPermission(acao.permissao);
+  };
+
+  const deleteAcao = acoes.find((a) => a.tipo === "delete");
+  const canDelete = !!deleteAcao && hasActionPermission(deleteAcao);
+
   return {
     canOpen: anyVisible,
     readOnly: !anyEditable,
-    canDelete: acoes.some((acao) => acao.tipo === "delete"),
+    canDelete,
     lockEdit,
   };
 }

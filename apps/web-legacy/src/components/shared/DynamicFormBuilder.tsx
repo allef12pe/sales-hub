@@ -57,7 +57,7 @@ export function DynamicFormBuilder({
   hideGlobalSave = false,
 }: Props) {
   const { hasPermission, isAdmin } = usePermissoes();
-  const { data: dynamicUiLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
+  const { data: dynamicUiLayout, isLoading: isLoadingLayout } = useDynamicUiLayout({ layoutCode: dynamicLayoutCode });
   const effectiveLayout = useMemo(
     () => ({
       ...(layout ?? {}),
@@ -68,7 +68,20 @@ export function DynamicFormBuilder({
     }),
     [dynamicUiLayout, layout],
   );
-  const { data: campos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
+  const { data: rawCampos, isLoading } = useEtapaDados(entidadeTipo, entityId, statusId);
+  // The RPC `get_etapa_dados` returns multi_group entries with code
+  // `__group_<origem>__`. We normalize them here to the short `<origem>` code
+  // so the layout/UI engine matches `dynamic_ui_layout.config.groups.<origem>`.
+  // When persisting back via `save_etapa_dados`, we re-wrap to the long form.
+  const campos = useMemo(() => {
+    return (rawCampos ?? []).map((campo) => {
+      if (campo.cardinalidade === "multi_group") {
+        const m = /^__group_(.+)__$/.exec(campo.code);
+        if (m) return { ...campo, code: m[1] };
+      }
+      return campo;
+    });
+  }, [rawCampos]);
   const metadataEntityType =
     dynamicUiLayout?.field_metadata_source_type === "entity_attributes"
       ? dynamicUiLayout.field_metadata_entity_type
@@ -215,9 +228,13 @@ export function DynamicFormBuilder({
     }
     // Optimistic state update
     setGroupValues((prev) => ({ ...prev, [groupCode]: nextArr }));
-    // Persist this group only via save_etapa_dados
+    // Persist this group only via save_etapa_dados.
+    // RPC expects multi_group keys in the form `__group_<origem>__`.
+    const grupoMeta = (resolvedCampos ?? []).find((c) => c.code === groupCode);
+    const origem = grupoMeta?.entidade_origem ?? groupCode;
+    const rpcKey = `__group_${origem}__`;
     const payload: Record<string, unknown> = {
-      [groupCode]: nextArr.map((r) => ({ id: r.id ?? null, valores: r.valores ?? {} })),
+      [rpcKey]: nextArr.map((r) => ({ id: r.id ?? null, valores: r.valores ?? {} })),
     };
     saveMutation.mutate(payload, {
       onSuccess: () => {
@@ -329,7 +346,7 @@ export function DynamicFormBuilder({
     saveMutation.mutate(payload, { onSuccess: () => onSaved?.() });
   };
 
-  if (isLoading || isLoadingPagamentos || isLoadingEntityFields) {
+  if (isLoading || isLoadingPagamentos || isLoadingEntityFields || isLoadingLayout) {
     return (
       <div className="space-y-4 py-4">
         <Skeleton className="h-10 w-full" />

@@ -3,47 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-
-const PERMISSION_CATALOG = [
-  { group: "Leads", items: [
-    { key: "lead.ver", label: "Ver leads" },
-    { key: "lead.criar", label: "Criar leads" },
-    { key: "lead.editar", label: "Editar leads" },
-    { key: "lead.deletar", label: "Deletar leads" },
-  ]},
-  { group: "Reuniões", items: [
-    { key: "reuniao.ver", label: "Ver reuniões" },
-    { key: "reuniao.marcar", label: "Marcar reunião" },
-    { key: "reuniao.editar", label: "Editar reunião" },
-    { key: "reuniao.cancelar", label: "Cancelar reunião" },
-    { key: "reuniao.confirmar", label: "Confirmar reunião realizada" },
-    { key: "reuniao.noshow", label: "Marcar no-show" },
-    { key: "reuniao.receber", label: "Receber reuniões" },
-    { key: "agenda.ver", label: "Ver agenda" },
-    { key: "agenda.editar", label: "Editar agenda" },
-  ]},
-  { group: "Comercial", items: [
-    { key: "won.lancar", label: "Lançar won" },
-    { key: "won.editar", label: "Editar won" },
-    { key: "won.deletar", label: "Deletar won" },
-  ]},
-  { group: "Dashboards", items: [
-    { key: "dashboard.marketing", label: "Dashboard de Marketing" },
-    { key: "dashboard.atendimento", label: "Dashboard de Atendimento" },
-    { key: "dashboard.leads", label: "Dashboard de Leads" },
-    { key: "dashboard.individual", label: "Dashboard Individual" },
-  ]},
-  { group: "Administração", items: [
-    { key: "segmento.criar", label: "Criar segmentos" },
-    { key: "segmento.editar", label: "Editar segmentos" },
-    { key: "segmento.deletar", label: "Deletar segmentos" },
-    { key: "usuario.editar", label: "Editar usuários" },
-    { key: "usuario.deletar", label: "Deletar usuários" },
-  ]},
-];
+import { usePermissoesCatalog } from "@/hooks/usePermissoesCatalog";
 
 type EntityType = "time" | "role";
 
@@ -65,6 +29,7 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
   const qc = useQueryClient();
   const [permissions, setPermissions] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const { groups, isLoading: isLoadingCatalog } = usePermissoesCatalog();
 
   const queryKey = ["default-permissions", entityType, entityId];
 
@@ -126,29 +91,42 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
   };
 
   const titleMap = { time: "Time", role: "Função" };
+  const loading = isLoading || isLoadingCatalog;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Permissões Padrão — {titleMap[entityType]}: {entityName}</DialogTitle>
+          <DialogTitle>Permissões padrão — {titleMap[entityType]}: {entityName}</DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="h-[60vh] pr-2">
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Carregando...</p>
+          {loading ? (
+            <div className="space-y-3 py-4">
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ) : groups.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">
+              Nenhuma permissão configurada no banco.
+            </p>
           ) : (
             <div className="space-y-6">
-              {PERMISSION_CATALOG.map(group => (
-                <div key={group.group}>
-                  <h3 className="text-sm font-semibold text-muted-foreground mb-2">{group.group}</h3>
+              {groups.map(group => (
+                <div key={group.grupo}>
+                  <h3 className="text-sm font-semibold text-muted-foreground mb-2">{group.grupo}</h3>
                   <div className="space-y-2">
                     {group.items.map(item => {
-                      const currentScope = permissions[item.key] || "__none__";
+                      const currentScope = permissions[item.permissao] || "__none__";
                       return (
-                        <div key={item.key} className="flex items-center gap-3 py-1.5 px-2 rounded-md hover:bg-muted/30">
-                          <span className="text-sm flex-1 min-w-0">{item.label}</span>
-                          <Select value={currentScope} onValueChange={v => handleScopeChange(item.key, v)}>
+                        <div key={item.permissao} className="flex items-center gap-3 py-1.5 px-2 rounded-md hover:bg-muted/30">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm">{item.descricao ?? item.permissao}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono">{item.permissao}</p>
+                          </div>
+                          <Select value={currentScope} onValueChange={v => handleScopeChange(item.permissao, v)}>
                             <SelectTrigger className="w-44 h-8 text-xs">
                               <SelectValue placeholder="Não definido" />
                             </SelectTrigger>
@@ -173,7 +151,7 @@ export default function DefaultPermissoesModal({ open, onOpenChange, entityType,
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving || loading}>
             {saving ? "Salvando..." : "Salvar"}
           </Button>
         </DialogFooter>

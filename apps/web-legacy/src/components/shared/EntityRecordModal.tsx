@@ -8,6 +8,7 @@ import { resolveFieldRules, resolveMultiGroupRecordRules } from "./fieldRuleUtil
 import { usePermissoes } from "@/hooks/usePermissoes";
 import type { ResolvedDynamicFormGroupLayout } from "./dynamicFormLayout";
 import { getVisibleFieldCodesFromBlocks } from "./dynamicUiRuntime";
+import { buildInitialModalValues, pickEditablePayload, toRendererCampo } from "./dynamicFormBuilderUtils";
 
 interface Props {
   open: boolean;
@@ -53,12 +54,7 @@ export function EntityRecordModal({
 
   useEffect(() => {
     if (!open) return;
-    const initial: Record<string, string> = {};
-    (grupo.campos ?? []).forEach((c) => {
-      const raw = registro?.valores?.[c.code];
-      initial[c.code] = raw == null ? "" : String(raw);
-    });
-    setValores(initial);
+    setValores(buildInitialModalValues(grupo.campos, registro));
   }, [open, registro, grupo.campos]);
 
   const camposEditaveis = useMemo(
@@ -91,7 +87,7 @@ export function EntityRecordModal({
         return rules.shouldRender;
       });
     },
-    [grupo.campos, hasPermission, isAdmin, isNew, layout?.blocks, layout?.modal.fieldCodes, registro?.valores],
+    [grupo.campos, hasPermission, isAdmin, isNew, layout?.blocks, layout?.modal.fieldCodes, layout?.modal.fields, registro?.valores],
   );
 
   const handleChange = (code: string, val: string) =>
@@ -106,7 +102,8 @@ export function EntityRecordModal({
         permissionContext: { isAdmin, hasPermission },
         allowRestrictedMissing: false,
       });
-      if (rules.missing) {
+      // Only block on missing required fields the user can actually edit.
+      if (rules.missing && rules.canEdit) {
         missing.push(c.label);
       }
     });
@@ -114,10 +111,14 @@ export function EntityRecordModal({
       toast.error(`Preencha: ${missing.join(", ")}`);
       return;
     }
-    const out: Record<string, string | null> = {};
-    Object.entries(valores).forEach(([k, v]) => {
-      out[k] = v;
-    });
+    // Single source of truth: only send fields the user can edit; on new
+    // records, drop empty strings so DB column DEFAULTs apply (e.g. `pago`).
+    const out = pickEditablePayload(
+      grupo.campos,
+      valores,
+      { isAdmin, hasPermission },
+      { isNewRecord: isNew },
+    );
     onSubmit(out);
   };
 
@@ -147,16 +148,17 @@ export function EntityRecordModal({
             });
             const effectiveCanEdit = !modalReadOnly && rules.canEdit;
             const state = computeFieldState(v, rules.required, effectiveCanEdit, rules.showRestrictedMissing);
-            const camposObj = {
-              ...(campo as EtapaDadosCampo),
-              valor: v,
-              cardinalidade: "single" as const,
-              editavel: effectiveCanEdit,
-            };
+            // Inside create/edit modals we always render direct inputs — never
+            // the inline-edit (pencil) variant — so empty fields are easy to
+            // fill in. The inline-edit affordance only makes sense in lists/cards.
+            const rendererCampo = toRendererCampo(campo, v, {
+              editable: effectiveCanEdit,
+              forceFormMode: true,
+            });
             return (
               <FieldRenderer
                 key={campo.code}
-                campo={camposObj}
+                campo={rendererCampo}
                 value={v}
                 onChange={(val) => handleChange(campo.code, val)}
                 state={state}

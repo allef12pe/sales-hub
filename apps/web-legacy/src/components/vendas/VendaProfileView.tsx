@@ -155,7 +155,7 @@ export function VendaProfileView({ wonId, onBack }: Props) {
     options?: { value: string; label: string }[];
   } | null>(null);
 
-  const { data: proximaEtapaId } = useProximaEtapa("won", won?.status_id);
+  const { data: proximaEtapaId, isLoading: isLoadingProximaEtapa, isFetched: proximaEtapaFetched } = useProximaEtapa("won", won?.status_id);
   const paymentPermissionContext = useMemo(() => ({ isAdmin, hasPermission }), [hasPermission, isAdmin]);
 
   if (isLoading) {
@@ -372,11 +372,18 @@ export function VendaProfileView({ wonId, onBack }: Props) {
           </div>
 
           <TabsContent value="etapa" className="flex-1 overflow-y-auto px-1 pt-3">
-            {proximaEtapaId ? (
+            {isLoadingProximaEtapa || !proximaEtapaFetched ? (
+              <div className="space-y-3 py-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-3/4" />
+              </div>
+            ) : proximaEtapaId ? (
               <DynamicFormBuilder
                 entidadeTipo="won"
                 statusId={proximaEtapaId}
                 entityId={won.id}
+                dynamicLayoutCode="won_pagamento_default"
               />
             ) : (
               <div className="text-sm text-muted-foreground italic py-8 text-center">

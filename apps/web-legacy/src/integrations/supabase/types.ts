@@ -1005,6 +1005,7 @@ export type Database = {
           usuario_id: number
         }[]
       }
+      get_permissoes_catalog: { Args: never; Returns: Json }
       get_produtos_ativos: {
         Args: never
         Returns: {
@@ -1192,6 +1193,15 @@ export type Database = {
           lead_id: number
           lead_number: number
           sdr_id: number
+        }[]
+      }
+      get_sdr_weekly_metrics: {
+        Args: { p_date_max: string; p_date_min: string; p_sdr_ids: number[] }
+        Returns: {
+          ra: number
+          rr: number
+          sdr_id: number
+          won: number
         }[]
       }
       get_segmento_detalhes: { Args: { p_id: number }; Returns: Json }
