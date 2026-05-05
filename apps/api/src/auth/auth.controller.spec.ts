@@ -71,7 +71,8 @@ describe("AuthController", () => {
       const result = await controller.me(mockReq as never);
 
       expect(mockAuthService.getMe).toHaveBeenCalledWith("42");
-      expect(result).toEqual(mockUser);
+      // Controller mescla `tokenExp` (Unix ts do JWT exp claim) — null se ausente no payload
+      expect(result).toEqual({ ...mockUser, tokenExp: null });
     });
   });
 
