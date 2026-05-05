@@ -396,3 +396,35 @@ export const CustosFiltersSchema = z.object({
 export type CustosPeriodRow = z.infer<typeof CustosPeriodRowSchema>;
 export type CustosDashboard = z.infer<typeof CustosDashboardSchema>;
 export type CustosFilters = z.infer<typeof CustosFiltersSchema>;
+
+// ─── Weekly SDR Metrics (Nutshell + Analytics) ───────────────────────────────
+
+export const WeeklySdrMetricsSchema = z.object({
+  sdrId: z.string(),
+  nome: z.string(),
+  newLeads: z.number(),
+  tentativas: z.number(),
+  semResposta: z.number(),
+  lixeira: z.number(),
+  repescagem: z.number(),
+  vaiAgendar: z.number(),
+  ra: z.number(),
+  rr: z.number(),
+  /** No-Show — counted directly from Nutshell activity type "[SDR] 🟡 No-show" (id 155). */
+  noShow: z.number(),
+  vaiFechar: z.number(),
+  won: z.number(),
+  /** null/undefined when row OK; string with error message when Nutshell fetch failed for this SDR. */
+  error: z.string().nullable().optional(),
+  /**
+   * Per-field error messages when individual metric calls fail but the SDR row
+   * still returns (other fields populated). Keys match internal metric names
+   * (e.g. "newLead", "tentativas", "reuniaoAgendada", "vaiFechar").
+   */
+  fieldErrors: z.record(z.string()).optional(),
+});
+
+export const WeeklySdrDashboardSchema = z.array(WeeklySdrMetricsSchema);
+
+export type WeeklySdrMetrics = z.infer<typeof WeeklySdrMetricsSchema>;
+export type WeeklySdrDashboard = z.infer<typeof WeeklySdrDashboardSchema>;

@@ -6,11 +6,13 @@ import { FunilService } from "./funil.service";
 import { LeadsDashboardService } from "./leads-dashboard.service";
 import { AtendimentoDashboardService } from "./atendimento-dashboard.service";
 import { CustosDashboardService } from "./custos-dashboard.service";
+import { WeeklySdrService } from "./weekly-sdr.service";
 import { MetaAdsService } from "../meta-ads/meta-ads.service";
 import { PrismaModule } from "../prisma/prisma.module";
+import { NutshellModule } from "../nutshell/nutshell.module";
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, NutshellModule],
   controllers: [MetricsController],
   providers: [
     MetricsService,
@@ -19,6 +21,7 @@ import { PrismaModule } from "../prisma/prisma.module";
     LeadsDashboardService,
     AtendimentoDashboardService,
     CustosDashboardService,
+    WeeklySdrService,
     MetaAdsService,
   ],
 })

@@ -53,9 +53,11 @@ export class AuthController {
   @ApiCookieAuth("access_token")
   @ApiOperation({ summary: "Retorna o usuário autenticado" })
   @ApiUnauthorizedResponse({ description: "Cookie ausente ou JWT expirado" })
-  me(@Req() req: Request) {
+  async me(@Req() req: Request) {
     const payload = req.user as JwtPayload;
-    return this.authService.getMe(payload.sub);
+    const user = await this.authService.getMe(payload.sub);
+    // tokenExp = Unix timestamp (segundos) — frontend agenda auto-logout
+    return { ...user, tokenExp: payload.exp ?? null };
   }
 
   /**

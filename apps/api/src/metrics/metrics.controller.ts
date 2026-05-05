@@ -13,6 +13,8 @@ import { LeadsDashboardService } from "./leads-dashboard.service";
 import { AtendimentoDashboardService } from "./atendimento-dashboard.service";
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
 import { CustosDashboardService } from "./custos-dashboard.service";
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
+import { WeeklySdrService } from "./weekly-sdr.service";
 
 @UseGuards(JwtAuthGuard)
 @Controller("metrics")
@@ -24,6 +26,7 @@ export class MetricsController {
     private readonly leadsDashboardService: LeadsDashboardService,
     private readonly atendimentoDashboardService: AtendimentoDashboardService,
     private readonly custosDashboardService: CustosDashboardService,
+    private readonly weeklySdrService: WeeklySdrService,
   ) {}
 
   // ── Funil Comercial ──────────────────────────────────────────────────────
@@ -123,6 +126,20 @@ export class MetricsController {
   preVendasWeekly(@Query() raw: Record<string, string>) {
     const parsed = MetricsQuerySchema.safeParse(raw);
     return this.weeklyService.preVendasWeekly(parsed.success ? parsed.data : {});
+  }
+
+  @Get("prevendas/weekly-sdr")
+  weeklySdr(@Query() raw: Record<string, string>) {
+    const weekStart = raw["weekStart"] ?? "";
+    const weekEnd = raw["weekEnd"] ?? "";
+    const sdrIdsRaw = raw["sdrIds"] ?? "";
+    const sdrIds = sdrIdsRaw
+      ? sdrIdsRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : undefined;
+    return this.weeklySdrService.weeklyMetrics(weekStart, weekEnd, sdrIds);
   }
 
   @Get("prevendas/individual/:userId")

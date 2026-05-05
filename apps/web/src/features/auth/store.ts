@@ -6,6 +6,8 @@ export interface AuthUser {
   name: string | null;
   role: string;
   avatarUrl: string | null;
+  /** Unix timestamp (segundos) — quando o JWT expira. Usado pra agendar auto-logout. */
+  tokenExp?: number | null;
 }
 
 interface AuthState {

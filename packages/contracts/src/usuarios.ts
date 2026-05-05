@@ -9,6 +9,7 @@ export const UsuarioSummarySchema = z.object({
   fotoUrl: z.string().nullable(),
   roleNome: z.string().nullable(),
   ativo: z.boolean(),
+  nutshellId: z.number().nullable(),
 });
 
 export type UsuarioSummary = z.infer<typeof UsuarioSummarySchema>;

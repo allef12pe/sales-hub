@@ -1,5 +1,8 @@
 "use client";
 
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import { supabase } from "@/shared/lib/supabase";
 import { Button } from "@/shared/ui";
 
@@ -9,11 +12,30 @@ function getCallbackUrl() {
 }
 
 /**
- * Tela de login — único ponto de entrada para usuários não autenticados.
- * Redireciona para Google OAuth via Supabase.
- * Após autenticação, Supabase volta para /auth/callback.
+ * Banner mostrado quando o usuário foi redirecionado para o login com
+ * `?reason=expired` — sessão JWT venceu durante o uso.
  */
-export default function LoginPage() {
+function ExpiredSessionBanner() {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-300"
+    >
+      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+      <div className="text-xs">
+        <p className="font-semibold">Sua sessão expirou.</p>
+        <p className="text-amber-700/80 dark:text-amber-300/80">
+          Faça login novamente para continuar.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function LoginContent() {
+  const params = useSearchParams();
+  const reason = params.get("reason");
+
   const handleGoogleLogin = async () => {
     await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -25,7 +47,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background">
-      <div className="w-full max-w-sm space-y-8 px-4">
+      <div className="w-full max-w-sm space-y-6 px-4">
         {/* Logo / título */}
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">Sales Hub</h1>
@@ -33,6 +55,8 @@ export default function LoginPage() {
             Plataforma comercial interna — Método 12P
           </p>
         </div>
+
+        {reason === "expired" ? <ExpiredSessionBanner /> : null}
 
         {/* Card de login */}
         <div className="rounded-lg border bg-card p-8 shadow-sm space-y-4">
@@ -71,5 +95,20 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * Tela de login — único ponto de entrada para usuários não autenticados.
+ * Redireciona para Google OAuth via Supabase.
+ * Após autenticação, Supabase volta para /auth/callback.
+ *
+ * `useSearchParams()` requer Suspense boundary no App Router.
+ */
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   );
 }

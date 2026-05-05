@@ -12,10 +12,12 @@ const NAV_SECTIONS = [
     label: "Administração",
     items: [
       { href: "/configuracoes/admin/usuarios", label: "Usuários" },
+      { href: "/configuracoes/admin/colaboradores", label: "Colaboradores" },
       { href: "/configuracoes/admin/times", label: "Times" },
       { href: "/configuracoes/admin/funcoes", label: "Funções" },
       { href: "/configuracoes/admin/funil", label: "Funil" },
       { href: "/configuracoes/admin/segmentos", label: "Segmentos" },
+      { href: "/configuracoes/admin/metas", label: "Metas" },
     ],
   },
   {

@@ -184,8 +184,8 @@ export const mockVendaDetail: VendaDetail = {
 
 export const mockUsuariosResponse: ListUsuariosResponse = {
   data: [
-    { id: "10", nome: "SDR Ana", email: "ana@empresa.com", fotoUrl: null, roleNome: "SDR", ativo: true },
-    { id: "11", nome: "SDR Bob", email: "bob@empresa.com", fotoUrl: null, roleNome: "SDR", ativo: true },
+    { id: "10", nome: "SDR Ana", email: "ana@empresa.com", fotoUrl: null, roleNome: "SDR", ativo: true, nutshellId: null },
+    { id: "11", nome: "SDR Bob", email: "bob@empresa.com", fotoUrl: null, roleNome: "SDR", ativo: true, nutshellId: null },
   ],
 };
 

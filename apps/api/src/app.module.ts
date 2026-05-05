@@ -12,6 +12,10 @@ import { PermissoesModule } from "./permissoes/permissoes.module";
 import { FunilModule } from "./funil/funil.module";
 import { SegmentosModule } from "./segmentos/segmentos.module";
 import { MetaAdsModule } from "./meta-ads/meta-ads.module";
+import { NutshellModule } from "./nutshell/nutshell.module";
+import { MetasModule } from "./metas/metas.module";
+import { ColaboradoresModule } from "./colaboradores/colaboradores.module";
+import { TimesModule } from "./times/times.module";
 
 /**
  * AppModule — módulo raiz da API.
@@ -60,6 +64,10 @@ import { MetaAdsModule } from "./meta-ads/meta-ads.module";
     FunilModule,
     SegmentosModule,
     MetaAdsModule,
+    NutshellModule,
+    MetasModule,
+    ColaboradoresModule,
+    TimesModule,
   ],
 })
 export class AppModule {}

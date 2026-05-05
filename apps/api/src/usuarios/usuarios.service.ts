@@ -35,6 +35,7 @@ export class UsuariosService {
           fotoUrl: u.fotoUrl,
           roleNome: u.role?.nome ?? null,
           ativo: u.ativo,
+          nutshellId: u.nutshellId != null ? Number(u.nutshellId) : null,
         }),
       ),
     };

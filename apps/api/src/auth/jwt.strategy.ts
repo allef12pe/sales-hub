@@ -9,6 +9,10 @@ export interface JwtPayload {
   name: string | null;
   role: string;
   authId: string;    // Supabase auth.users.id (UUID)
+  /** Unix timestamp (segundos) preenchido pelo passport-jwt ao decodificar. */
+  exp?: number;
+  /** Issued-at — também preenchido pelo passport-jwt. */
+  iat?: number;
 }
 
 /**

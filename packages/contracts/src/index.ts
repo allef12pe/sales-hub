@@ -8,3 +8,6 @@ export * from "./permissoes";
 export * from "./funil";
 export * from "./segmentos";
 export * from "./reuniao-realizada";
+export * from "./metas";
+export * from "./colaboradores";
+export * from "./times";

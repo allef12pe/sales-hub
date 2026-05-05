@@ -31,10 +31,9 @@ model Usuario {
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime? @updatedAt @map("updated_at") @db.Timestamptz
   nome                 String?
+  apelido              String?
   email                String?
   fotoUrl              String?   @map("foto_url")
-  imagemSupabaseBucket String?   @map("image_supabase_bucket")
-  imagemSupabaseUrl    String?   @map("image_supabase_url")
   authId               String?   @map("auth_id") @db.Uuid
   ativo                Boolean   @default(true)
   deletado             Boolean   @default(false)
@@ -42,6 +41,8 @@ model Usuario {
   nutshellId           BigInt?   @map("nutshell_id")
 
   role              Role?        @relation(fields: [roleId], references: [id])
+  imagens           UsuarioImagem[]
+  metas             Meta[]
   leadsComoSdr      Lead[]       @relation("LeadSdr")
   leadsComoCloser   Lead[]       @relation("LeadCloser")
   leadsComoAssignee Lead[]       @relation("LeadAssignee")
@@ -63,8 +64,26 @@ model Role {
   nome      String
 
   usuarios Usuario[]
+  metas    Meta[]
 
   @@map("roles")
+  @@schema("analytics")
+}
+
+/// Imagens de perfil dos usuários (bucket + path no Supabase Storage)
+/// tipo: "avatar" | "profile" | etc.
+model UsuarioImagem {
+  id        BigInt   @id @default(autoincrement())
+  usuarioId BigInt   @map("usuario_id")
+  tipo      String
+  bucket    String   @default("user_image")
+  path      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@map("usuario_imagens")
   @@schema("analytics")
 }
 
@@ -77,8 +96,36 @@ model Time {
   nutshellId BigInt?   @map("nutshell_id")
 
   membros TimeMembro[]
+  metas   Meta[]
 
   @@map("time")
+  @@schema("analytics")
+}
+
+/// Metas configuráveis por escopo (individual / time / role / global) e granularidade.
+/// Tabela já existente no schema analytics.metas com unique constraints por escopo.
+model Meta {
+  id            BigInt   @id @default(autoincrement())
+  granularidade String
+  metrica       String
+  usuarioId     BigInt?  @map("usuario_id")
+  timeId        BigInt?  @map("time_id")
+  roleId        BigInt?  @map("role_id")
+  periodoInicio DateTime @map("periodo_inicio") @db.Date
+  periodoFim    DateTime @map("periodo_fim") @db.Date
+  valor         Decimal
+  ativo         Boolean  @default(true)
+  /// Coluna GENERATED ALWAYS no Postgres — read-only via Prisma.
+  /// Valores: 'individual' | 'time' | 'role' | 'global' (derivado dos *_id).
+  escopo        String?  @default(dbgenerated())
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+  time    Time?    @relation(fields: [timeId], references: [id])
+  role    Role?    @relation(fields: [roleId], references: [id])
+
+  @@map("metas")
   @@schema("analytics")
 }
 
