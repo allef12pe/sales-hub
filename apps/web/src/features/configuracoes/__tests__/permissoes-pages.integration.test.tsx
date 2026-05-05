@@ -2,7 +2,7 @@
  * Testes de integração — páginas de Permissões
  */
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createTestQueryClient } from "@/test/render-with-query";
 import PermissoesLeadsPage from "@/app/(authenticated)/configuracoes/permissoes/leads/page";

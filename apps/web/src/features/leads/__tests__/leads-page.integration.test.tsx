@@ -7,7 +7,7 @@
  * MSW intercepta as chamadas fetch reais (sem mock de módulo),
  * garantindo que o fluxo API client → hook → componente funcione ponta a ponta.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

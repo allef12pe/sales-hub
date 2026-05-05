@@ -66,7 +66,7 @@ export function NavigationProgress() {
       window.history.pushState = originalPush;
       window.history.replaceState = originalReplace;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // ── Pathname mudou = navegação concluída ─────────────────────────────────
@@ -76,7 +76,7 @@ export function NavigationProgress() {
       prevPathname.current = pathname;
       complete();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [pathname]);
 
   // ── Cleanup ───────────────────────────────────────────────────────────────

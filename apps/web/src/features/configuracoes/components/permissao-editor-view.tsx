@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, Minus, Pencil } from "lucide-react";
+import { Search, Minus } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
@@ -82,7 +82,7 @@ export function PermissaoEditorView({ permissao, title, onBack }: Props) {
     timesList.forEach((t) => {
       t.membros?.forEach((m: { id: string }) => {
         if (!map[m.id]) map[m.id] = [];
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- garantido pelo if acima
+         
         map[m.id]!.push(t.id);
       });
     });
@@ -97,7 +97,7 @@ export function PermissaoEditorView({ permissao, title, onBack }: Props) {
       if (!state[p.usuarioId]) {
         state[p.usuarioId] = { enabled: true, tipo: "proprio", segmentos: [], times: [], roles: [] };
       }
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- garantido pelo if acima
+       
       const s = state[p.usuarioId]!;
       if (p.escopo === "all") {
         s.tipo = "todos";
@@ -221,7 +221,7 @@ export function PermissaoEditorView({ permissao, title, onBack }: Props) {
       const existingByUser: Record<string, PermissaoRecord[]> = {};
       existingPerms.forEach((p) => {
         if (!existingByUser[p.usuarioId]) existingByUser[p.usuarioId] = [];
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- garantido pelo if acima
+         
         existingByUser[p.usuarioId]!.push(p);
       });
 
@@ -472,7 +472,8 @@ export function PermissaoEditorView({ permissao, title, onBack }: Props) {
                     onCheckedChange={() => {
                       setSelectedIds((prev) => {
                         const next = new Set(prev);
-                        next.has(u.id) ? next.delete(u.id) : next.add(u.id);
+                        if (next.has(u.id)) next.delete(u.id);
+                        else next.add(u.id);
                         return next;
                       });
                     }}

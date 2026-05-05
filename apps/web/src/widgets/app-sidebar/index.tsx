@@ -19,7 +19,6 @@ import {
   PanelLeftClose,
   PanelLeft,
 } from "lucide-react";
-import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLogout } from "@/features/auth/hooks/use-logout";
 import { cn } from "@/shared/lib/utils";
 import {

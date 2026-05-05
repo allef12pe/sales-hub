@@ -5,13 +5,12 @@ import { format, subDays } from "date-fns";
 import type { DateRange as DayRange } from "react-day-picker";
 import { Clock, Download, Users } from "lucide-react";
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
-  PieChart, Pie, Legend,
+  ResponsiveContainer, Cell,
+  PieChart, Pie,
 } from "recharts";
 import {
   useAtendimentoDashboard,
   useAtendimentoSdrs,
-  KpiCard,
   KpiCardSkeleton,
   KpiComparisonTable,
   type ComparisonMetricRow,
@@ -69,7 +68,9 @@ function csvEscape(v: unknown): string {
 
 function downloadCsv(filename: string, rows: string[][]) {
   const csv = rows.map((r) => r.map(csvEscape).join(";")).join("\n");
-  const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
+  // BOM UTF-8 — Excel pt-BR abre CSV com acentos corretamente
+  const BOM = String.fromCharCode(0xfeff);
+  const blob = new Blob([BOM + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

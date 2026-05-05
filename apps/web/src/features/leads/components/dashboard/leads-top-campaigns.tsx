@@ -15,7 +15,7 @@ interface SourceRow {
 
 function BarList({
   rows,
-  labelKey,
+  labelKey: _labelKey,
   max,
 }: {
   rows: { label: string; count: number }[];
