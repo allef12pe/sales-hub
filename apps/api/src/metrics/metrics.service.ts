@@ -46,7 +46,7 @@ export class MetricsService {
     const leads = await this.prisma.lead.findMany({
       where: {
         deletado: false,
-        ...(Object.keys(dateFilter).length > 0 && { createdAt: dateFilter }),
+        ...(Object.keys(dateFilter ?? {}).length > 0 && { createdAt: dateFilter }),
       },
       select: {
         etapaId: true,
@@ -122,7 +122,7 @@ export class MetricsService {
       this.prisma.lead.count({
         where: {
           deletado: false,
-          ...(Object.keys(leadDateFilter).length > 0 && { createdAt: leadDateFilter }),
+          ...(Object.keys(leadDateFilter ?? {}).length > 0 && { createdAt: leadDateFilter }),
         },
       }),
       this.prisma.reuniao.count({
@@ -130,7 +130,7 @@ export class MetricsService {
           deletado: false,
           lead: { id: { gt: BigInt(0) } },
           statusId: { in: STATUS_RA },
-          ...(Object.keys(reuniaoDateFilter).length > 0 && { dataAgendada: reuniaoDateFilter }),
+          ...(Object.keys(reuniaoDateFilter ?? {}).length > 0 && { dataAgendada: reuniaoDateFilter }),
         },
       }),
       this.prisma.reuniao.count({
@@ -138,7 +138,7 @@ export class MetricsService {
           deletado: false,
           lead: { id: { gt: BigInt(0) } },
           statusId: STATUS_RR,
-          ...(Object.keys(reuniaoDateFilter).length > 0 && { dataAgendada: reuniaoDateFilter }),
+          ...(Object.keys(reuniaoDateFilter ?? {}).length > 0 && { dataAgendada: reuniaoDateFilter }),
         },
       }),
       this.prisma.reuniao.count({
@@ -146,13 +146,13 @@ export class MetricsService {
           deletado: false,
           lead: { id: { gt: BigInt(0) } },
           statusId: STATUS_NO_SHOW,
-          ...(Object.keys(reuniaoDateFilter).length > 0 && { dataAgendada: reuniaoDateFilter }),
+          ...(Object.keys(reuniaoDateFilter ?? {}).length > 0 && { dataAgendada: reuniaoDateFilter }),
         },
       }),
       this.prisma.won.count({
         where: {
           deletado: false,
-          ...(Object.keys(wonDateFilter).length > 0 && { createdAt: wonDateFilter }),
+          ...(Object.keys(wonDateFilter ?? {}).length > 0 && { createdAt: wonDateFilter }),
         },
       }),
     ]);
@@ -230,7 +230,7 @@ export class MetricsService {
         deletado: false,
         lead: { id: { gt: BigInt(0) } },
         statusId: { in: [...STATUS_RA, STATUS_NO_SHOW] },
-        ...(Object.keys(dateFilter).length > 0 && { dataAgendada: dateFilter }),
+        ...(Object.keys(dateFilter ?? {}).length > 0 && { dataAgendada: dateFilter }),
       },
       select: {
         statusId: true,
@@ -421,12 +421,12 @@ export class MetricsService {
       this.prisma.reuniao.findMany({
         where: { closerId: closerBigId, statusId: STATUS_RR, deletado: false,
                  lead: { id: { gt: BigInt(0) } },
-                 ...(Object.keys(dateFilter).length > 0 && { dataAgendada: dateFilter }) },
+                 ...(Object.keys(dateFilter ?? {}).length > 0 && { dataAgendada: dateFilter }) },
         select: { statusId: true, dataAgendada: true },
       }),
       this.prisma.won.findMany({
         where: { closerId: closerBigId, deletado: false,
-                 ...(Object.keys(dateFilter).length > 0 && { createdAt: dateFilter }) },
+                 ...(Object.keys(dateFilter ?? {}).length > 0 && { createdAt: dateFilter }) },
         select: { valor: true, createdAt: true },
       }),
     ]);
@@ -498,7 +498,7 @@ export class MetricsService {
           deletado: false,
           lead: { id: { gt: BigInt(0) } },
           closerId: { not: null },
-          ...(Object.keys(dateFilter).length > 0 && { dataAgendada: dateFilter }),
+          ...(Object.keys(dateFilter ?? {}).length > 0 && { dataAgendada: dateFilter }),
         },
         select: {
           closerId: true,
@@ -509,7 +509,7 @@ export class MetricsService {
         where: {
           deletado: false,
           closerId: { not: null },
-          ...(Object.keys(dateFilter).length > 0 && { createdAt: dateFilter }),
+          ...(Object.keys(dateFilter ?? {}).length > 0 && { createdAt: dateFilter }),
         },
         select: {
           closerId: true,

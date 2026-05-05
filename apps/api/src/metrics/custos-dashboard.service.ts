@@ -78,18 +78,13 @@ export class CustosDashboardService {
     const { ads: adsRaw, daily: dailyRaw } = await this.metaAds.getInsights(sd, ed);
 
     // Apply campaign/adset/ad filters
-    const filterRow = <T extends { campaign_name: string; adset_name: string; ad_name: string }>(
-      rows: T[],
-    ): T[] =>
-      rows.filter(
-        (r) =>
-          (campaign == null || r.campaign_name === campaign) &&
-          (adset == null || r.adset_name === adset) &&
-          (ad == null || r.ad_name === ad),
-      );
+    const matches = (r: { campaign_name: string; adset_name: string; ad_name: string }): boolean =>
+      (campaign == null || r.campaign_name === campaign) &&
+      (adset == null || r.adset_name === adset) &&
+      (ad == null || r.ad_name === ad);
 
-    const filteredAds = filterRow(adsRaw);
-    const filteredDaily = filterRow(dailyRaw);
+    const filteredAds = adsRaw.filter(matches);
+    const filteredDaily = dailyRaw.filter(matches);
 
     const totalSpend = filteredAds.reduce((s, r) => s + r.spend, 0);
 

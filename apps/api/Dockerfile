@@ -48,6 +48,9 @@ COPY packages/ ./packages/
 # Copia o código-fonte da API
 COPY apps/api/ ./apps/api/
 
+# Compila contracts → dist/ (api resolve via package.json#main → ./dist/index.js)
+RUN cd packages/contracts && pnpm build
+
 # Gera o Prisma Client (escreve em node_modules/.prisma)
 RUN cd apps/api && npx prisma generate --schema=prisma/schema.prisma
 

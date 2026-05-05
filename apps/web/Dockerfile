@@ -58,6 +58,11 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 # Ativa standalone output (necessário para o runner stage)
 ENV NEXT_STANDALONE=true
 
+# Compila contracts → dist/ pra resolver imports `@sales-hub/contracts` corretamente
+WORKDIR /app
+RUN cd packages/contracts && pnpm build
+
+WORKDIR /app/apps/web
 # next build gera .next/standalone/ com tudo que é necessário em runtime
 RUN npx next build
 

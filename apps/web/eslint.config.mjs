@@ -1,4 +1,4 @@
-import baseConfig from "../../packages/config-eslint/base.js";
+import baseConfig from "../../packages/config-eslint/base.mjs";
 import reactHooks from "eslint-plugin-react-hooks";
 import nextPlugin from "@next/eslint-plugin-next";
 

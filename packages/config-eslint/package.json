@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "./base.js",
-  "files": ["base.js"],
+  "main": "./base.mjs",
+  "files": ["base.mjs"],
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "eslint": "^9.32.0",
