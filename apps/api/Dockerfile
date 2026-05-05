@@ -68,8 +68,10 @@ COPY packages/config-eslint/package.json     ./packages/config-eslint/
 COPY packages/contracts/package.json         ./packages/contracts/
 COPY apps/api/package.json                   ./apps/api/
 
-# Instala somente dependências de produção
-RUN pnpm install --frozen-lockfile --prod
+# Instala somente dependências de produção.
+# --ignore-scripts: evita rodar postinstall (que chama `prisma generate`),
+# pois o cliente Prisma já é copiado do builder stage abaixo.
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 # Copia artefatos de build
 COPY --from=builder /app/apps/api/dist    ./apps/api/dist

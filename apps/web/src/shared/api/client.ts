@@ -1,4 +1,4 @@
-import { env } from "@/shared/config/env";
+import { assertApiUrl, env } from "@/shared/config/env";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -106,8 +106,10 @@ async function request<T>(
 ): Promise<T> {
   const { params, ...rest } = options;
 
-  // Monta query string opcional
-  const url = new URL(`${env.apiUrl}${path}`);
+  // Monta query string opcional. assertApiUrl falha cedo se a var não está
+  // definida em runtime — evita request silencioso pra URL relativa quebrada.
+  const baseUrl = assertApiUrl();
+  const url = new URL(`${baseUrl}${path}`);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined) {
