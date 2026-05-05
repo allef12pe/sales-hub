@@ -33,8 +33,11 @@ COPY packages/contracts/package.json         ./packages/contracts/
 # Manifest da própria API
 COPY apps/api/package.json ./apps/api/
 
-# Instala tudo (devDeps incluídos — precisamos do compilador)
-RUN pnpm install --frozen-lockfile
+# Instala tudo (devDeps incluídos — precisamos do compilador).
+# --ignore-scripts: postinstall do apps/api chama `prisma generate`, mas o
+# schema ainda não foi copiado nesta camada (vem só no builder stage).
+# O builder stage roda `prisma generate` explicitamente lá.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # ─── builder ─────────────────────────────────────────────────────────────────
 FROM deps AS builder
