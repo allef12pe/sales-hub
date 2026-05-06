@@ -85,10 +85,11 @@ COPY --from=builder /app/apps/api/dist    ./apps/api/dist
 # Copia schema Prisma (necessário em runtime para query engine)
 COPY --from=builder /app/apps/api/prisma  ./apps/api/prisma
 
-# Copia Prisma Client gerado. Em pnpm monorepo, .prisma fica no node_modules
-# da raiz do workspace (não dentro de apps/api/node_modules).
-COPY --from=builder /app/node_modules/.prisma \
-                         ./node_modules/.prisma
+# Copia Prisma Client gerado. O `output` no schema.prisma define
+# path explícito (apps/api/node_modules/.prisma/client) pra evitar
+# o path imprevisível que pnpm cria por default.
+COPY --from=builder /app/apps/api/node_modules/.prisma \
+                         ./apps/api/node_modules/.prisma
 
 # Usuário não-root — boa prática de segurança em containers
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
