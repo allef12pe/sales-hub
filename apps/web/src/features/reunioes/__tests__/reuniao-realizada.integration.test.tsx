@@ -9,6 +9,7 @@ import ReuniaoRealizadaPage from "@/app/(authenticated)/reuniao-realizada/page";
 import ReuniaoRealizadaHistoryPage from "@/app/(authenticated)/reuniao-realizada/history/page";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ id: "1" }),
   useRouter: () => ({ back: vi.fn() }),
 }));

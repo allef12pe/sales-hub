@@ -15,6 +15,7 @@ vi.mock("@/shared/api/client", () => ({
 
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: mockPush }),
 }));
 

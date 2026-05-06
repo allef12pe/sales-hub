@@ -15,6 +15,7 @@ const mockPathname = vi.fn(() => "/leads");
 const mockPush = vi.fn();
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   usePathname: () => mockPathname(),
   useRouter: () => ({ push: mockPush }),
 }));

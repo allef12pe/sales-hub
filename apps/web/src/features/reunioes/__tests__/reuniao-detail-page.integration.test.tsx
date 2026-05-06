@@ -15,6 +15,7 @@ import { mockReuniaoDetail } from "@/test/msw/handlers";
 // ── Mocks de hooks e router ────────────────────────────────────────────────
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ id: "1" }),
   useRouter: () => ({ back: vi.fn() }),
 }));

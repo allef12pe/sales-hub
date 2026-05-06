@@ -9,6 +9,7 @@ import ReuniaoRealizadaPage from "@/app/(authenticated)/reuniao-realizada/page";
 // ─── Mock Next.js navigation ──────────────────────────────────────────────────
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
   useParams: () => ({ id: "2" }),
 }));
