@@ -73,7 +73,7 @@ describe("AdminTimesPage — integração", () => {
     wrap(AdminTimesPage);
     await waitFor(() => expect(screen.getByText("Alpha")).toBeInTheDocument());
 
-    const input = screen.getAllByPlaceholderText("Buscar nome…")[0];
+    const input = screen.getAllByPlaceholderText("Buscar nome…")[0]!;
     await userEvent.type(input, "Beta");
 
     await waitFor(() => {

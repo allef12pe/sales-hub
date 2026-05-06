@@ -11,3 +11,4 @@ export * from "./reuniao-realizada";
 export * from "./metas";
 export * from "./colaboradores";
 export * from "./times";
+export * from "./feriados";

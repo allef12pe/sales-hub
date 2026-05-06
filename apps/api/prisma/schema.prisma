@@ -70,6 +70,18 @@ model Role {
   @@schema("analytics")
 }
 
+/// Feriados, pontos facultativos e datas com expediente reduzido.
+/// Usado pra cálculo de dias úteis em metas, dashboards e relatórios.
+model Feriado {
+  data      DateTime @id @db.Date
+  descricao String
+  tipo      String   @default("nacional")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("feriados")
+  @@schema("analytics")
+}
+
 /// Imagens de perfil dos usuários (bucket + path no Supabase Storage)
 /// tipo: "avatar" | "profile" | etc.
 model UsuarioImagem {
