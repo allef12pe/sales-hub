@@ -10,12 +10,6 @@
 
 generator client {
   provider        = "prisma-client-js"
-  // Output explícito — path relativo ao schema. Em pnpm monorepo, sem isso o
-  // client vai para `node_modules/.pnpm/<random>/node_modules/.prisma` (path
-  // imprevisível, quebra COPY no Dockerfile). Forçando aqui, fica em
-  // `apps/api/node_modules/.prisma/client` (local) e
-  // `/app/apps/api/node_modules/.prisma/client` (Docker).
-  output          = "../node_modules/.prisma/client"
   // multiSchema saiu de preview no Prisma 6 — não precisa mais declarar
 }
 

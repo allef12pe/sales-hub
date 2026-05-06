@@ -67,29 +67,26 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=4000
 
-# Manifests para instalar apenas prod deps
+# Copia metadados de workspace (pra pnpm reconhecer estrutura)
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/config-typescript/package.json ./packages/config-typescript/
 COPY packages/config-eslint/package.json     ./packages/config-eslint/
 COPY packages/contracts/package.json         ./packages/contracts/
 COPY apps/api/package.json                   ./apps/api/
 
-# Instala somente dependências de produção.
-# --ignore-scripts: evita rodar postinstall (que chama `prisma generate`),
-# pois o cliente Prisma já é copiado do builder stage abaixo.
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts
+# Copia node_modules INTEIRO do builder. Em pnpm monorepo, o cliente
+# Prisma fica em path imprevisível dentro de node_modules/.pnpm/, e
+# `pnpm install --prod` no runner não roda postinstall direito sem
+# acesso ao schema. Copiar do builder garante consistência total.
+COPY --from=builder /app/node_modules            ./node_modules
+COPY --from=builder /app/apps/api/node_modules   ./apps/api/node_modules
+COPY --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 
 # Copia artefatos de build
 COPY --from=builder /app/apps/api/dist    ./apps/api/dist
 
 # Copia schema Prisma (necessário em runtime para query engine)
 COPY --from=builder /app/apps/api/prisma  ./apps/api/prisma
-
-# Copia Prisma Client gerado. O `output` no schema.prisma define
-# path explícito (apps/api/node_modules/.prisma/client) pra evitar
-# o path imprevisível que pnpm cria por default.
-COPY --from=builder /app/apps/api/node_modules/.prisma \
-                         ./apps/api/node_modules/.prisma
 
 # Usuário não-root — boa prática de segurança em containers
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
