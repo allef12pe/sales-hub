@@ -75,76 +75,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ─── 2. Deploy → Staging (só na branch develop) ─────────────────────────
-  deploy-staging:
-    name: Deploy → Staging
-    needs: build-push
-    if: github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment:
-      name: staging
-      url: https://api.dash.metodo12p.com.br/api/health
-
-    steps:
-      # Portainer Webhook: dispara redeploy do stack que referencia a imagem :develop.
-      # Configure em: Portainer → Stacks → api-staging → Webhooks → copie a URL
-      # Salve como secret: PORTAINER_WEBHOOK_API_STAGING
-      - name: Trigger Portainer redeploy (staging)
-        run: |
-          curl --fail-with-body \
-               --silent \
-               --show-error \
-               --max-time 30 \
-               -X POST "${{ secrets.PORTAINER_WEBHOOK_API_STAGING }}"
-
-      - name: Aguarda healthcheck
-        run: |
-          echo "Aguardando API responder em staging..."
-          for i in $(seq 1 12); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              https://api.dash.metodo12p.com.br/api/health || echo "000")
-            if [ "$STATUS" = "200" ]; then
-              echo "✅ API saudável (tentativa $i)"
-              exit 0
-            fi
-            echo "⏳ Status $STATUS — aguardando 10s... (tentativa $i/12)"
-            sleep 10
-          done
-          echo "❌ API não respondeu em 2 minutos"
-          exit 1
-
-  # ─── 3. Deploy → Produção (só na branch main) ───────────────────────────
-  deploy-production:
-    name: Deploy → Produção
-    needs: build-push
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment:
-      name: production
-      url: https://api.dash.metodo12p.com.br/api/health
-
-    steps:
-      - name: Trigger Portainer redeploy (produção)
-        run: |
-          curl --fail-with-body \
-               --silent \
-               --show-error \
-               --max-time 30 \
-               -X POST "${{ secrets.PORTAINER_WEBHOOK_API_PRODUCTION }}"
-
-      - name: Aguarda healthcheck
-        run: |
-          for i in $(seq 1 12); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              https://api.dash.metodo12p.com.br/api/health || echo "000")
-            if [ "$STATUS" = "200" ]; then
-              echo "✅ API saudável (tentativa $i)"
-              exit 0
-            fi
-            echo "⏳ Status $STATUS — aguardando 10s... (tentativa $i/12)"
-            sleep 10
-          done
-          echo "❌ API não respondeu em 2 minutos"
-          exit 1
+# Jobs de deploy (Portainer webhook) removidos — sem orquestrador conectado
+# por enquanto. Imagem é publicada no GHCR e pode ser puxada manualmente.
+# Pra reativar: restaure os jobs `deploy-staging` (gated em develop) e
+# `deploy-production` (gated em main) chamando o webhook do Portainer e
+# configure os secrets PORTAINER_WEBHOOK_API_{STAGING,PRODUCTION}.
