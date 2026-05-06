@@ -70,7 +70,6 @@ async function fetchSdrNutshellMetrics(
       return await p;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      // eslint-disable-next-line no-console -- per-metric warning
       console.warn(`[WeeklySdr] Nutshell ${label} failed for SDR ${sdrNutshellId}: ${msg}`);
       fieldErrors[label] = msg;
       return 0;
@@ -152,7 +151,6 @@ async function fetchSdrNutshellMetrics(
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      // eslint-disable-next-line no-console -- isolated metric
       console.warn(`[WeeklySdr] vaiFechar failed for SDR ${sdrNutshellId}: ${msg}`);
       fieldErrors["vaiFechar"] = msg;
     }
@@ -175,7 +173,6 @@ async function mapWithConcurrency<T, R>(
       while (true) {
         const idx = i++;
         if (idx >= items.length) return;
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         results[idx] = await fn(items[idx]!);
       }
     }),
