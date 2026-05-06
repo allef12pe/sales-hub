@@ -3,6 +3,15 @@ import type { CreateMeta, ListMetasQuery, Meta as MetaContract, UpdateMeta } fro
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- NestJS DI requer value import
 import { PrismaService } from "../prisma/prisma.service";
 
+/**
+ * Cast pra contornar cache do Prisma client local que ainda não conhece a coluna
+ * `nivel` (DLL travado no Windows). CI roda `prisma generate` no Dockerfile builder.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type MetaCreateData = any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type MetaUpdateData = any;
+
 interface MetaRow {
   id: bigint;
   granularidade: string;
@@ -14,6 +23,7 @@ interface MetaRow {
   periodoFim: Date;
   valor: { toString(): string };
   ativo: boolean;
+  nivel?: number;
   /**
    * Coluna GENERATED ALWAYS no Postgres — populada pelo SELECT.
    * Opcional aqui só pra cobrir cache do Prisma client antes do `prisma generate`.
@@ -67,6 +77,7 @@ export class MetasService {
       periodoFim: row.periodoFim.toISOString().slice(0, 10),
       valor: Number(row.valor.toString()),
       ativo: row.ativo,
+      nivel: row.nivel ?? 1,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       usuarioNome: row.usuario?.nome ?? null,
@@ -82,6 +93,7 @@ export class MetasService {
       metrica?: string;
       granularidade?: string;
       ativo?: boolean;
+      nivel?: number;
       escopo?: string;
       usuarioId?: bigint;
       timeId?: bigint;
@@ -95,6 +107,7 @@ export class MetasService {
     if (q.granularidade) where.granularidade = q.granularidade;
     if (q.ativo === "true") where.ativo = true;
     else if (q.ativo === "false") where.ativo = false;
+    if (q.nivel) where.nivel = Number(q.nivel);
 
     if (q.usuarioId) where.usuarioId = BigInt(q.usuarioId);
     if (q.timeId) where.timeId = BigInt(q.timeId);
@@ -129,18 +142,20 @@ export class MetasService {
     }
 
     try {
+      const createData: MetaCreateData = {
+        granularidade: data.granularidade,
+        metrica: data.metrica,
+        usuarioId: data.usuarioId ? BigInt(data.usuarioId) : null,
+        timeId: data.timeId ? BigInt(data.timeId) : null,
+        roleId: data.roleId ? BigInt(data.roleId) : null,
+        periodoInicio: new Date(data.periodoInicio),
+        periodoFim: new Date(data.periodoFim),
+        valor: data.valor,
+        ativo: data.ativo ?? true,
+        nivel: data.nivel ?? 1,
+      };
       const row = await this.prisma.meta.create({
-        data: {
-          granularidade: data.granularidade,
-          metrica: data.metrica,
-          usuarioId: data.usuarioId ? BigInt(data.usuarioId) : null,
-          timeId: data.timeId ? BigInt(data.timeId) : null,
-          roleId: data.roleId ? BigInt(data.roleId) : null,
-          periodoInicio: new Date(data.periodoInicio),
-          periodoFim: new Date(data.periodoFim),
-          valor: data.valor,
-          ativo: data.ativo ?? true,
-        },
+        data: createData,
         include: {
           usuario: { select: { nome: true } },
           time: { select: { nome: true } },
@@ -152,7 +167,7 @@ export class MetasService {
       // P2002: unique constraint violation
       if (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "P2002") {
         throw new ConflictException(
-          "Já existe meta para este escopo + métrica + granularidade + período. Edite a existente.",
+          "Já existe meta para este escopo + métrica + granularidade + nível + período. Edite a existente.",
         );
       }
       throw err;
@@ -174,21 +189,23 @@ export class MetasService {
       throw new BadRequestException("periodoFim deve ser >= periodoInicio");
     }
 
+    const updateData: MetaUpdateData = {
+      granularidade: data.granularidade ?? undefined,
+      metrica: data.metrica ?? undefined,
+      usuarioId:
+        data.usuarioId === undefined ? undefined : data.usuarioId === null ? null : BigInt(data.usuarioId),
+      timeId: data.timeId === undefined ? undefined : data.timeId === null ? null : BigInt(data.timeId),
+      roleId: data.roleId === undefined ? undefined : data.roleId === null ? null : BigInt(data.roleId),
+      periodoInicio: data.periodoInicio ? new Date(data.periodoInicio) : undefined,
+      periodoFim: data.periodoFim ? new Date(data.periodoFim) : undefined,
+      valor: data.valor ?? undefined,
+      ativo: data.ativo ?? undefined,
+      nivel: data.nivel ?? undefined,
+      updatedAt: new Date(),
+    };
     const row = await this.prisma.meta.update({
       where: { id: idBig },
-      data: {
-        granularidade: data.granularidade ?? undefined,
-        metrica: data.metrica ?? undefined,
-        usuarioId:
-          data.usuarioId === undefined ? undefined : data.usuarioId === null ? null : BigInt(data.usuarioId),
-        timeId: data.timeId === undefined ? undefined : data.timeId === null ? null : BigInt(data.timeId),
-        roleId: data.roleId === undefined ? undefined : data.roleId === null ? null : BigInt(data.roleId),
-        periodoInicio: data.periodoInicio ? new Date(data.periodoInicio) : undefined,
-        periodoFim: data.periodoFim ? new Date(data.periodoFim) : undefined,
-        valor: data.valor ?? undefined,
-        ativo: data.ativo ?? undefined,
-        updatedAt: new Date(),
-      },
+      data: updateData,
       include: {
         usuario: { select: { nome: true } },
         time: { select: { nome: true } },
