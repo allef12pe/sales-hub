@@ -24,6 +24,7 @@ function fakeRow(overrides: Record<string, unknown> = {}) {
     periodoFim: new Date("2026-05-31"),
     valor: { toString: () => "100" },
     ativo: true,
+    nivel: 1,
     escopo: "global",
     createdAt: new Date(),
     updatedAt: new Date(),

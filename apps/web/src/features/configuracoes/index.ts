@@ -5,10 +5,13 @@ import { apiClient } from "@/shared/api";
 import type {
   Colaborador,
   CreateColaborador,
+  CreateFeriado,
   CreateMeta,
   CreateTime,
+  Feriado,
   FuncaoSummary,
   ImportColaborador,
+  ListFeriadosQuery,
   ListMetasQuery,
   ListUsuariosResponse,
   Meta,
@@ -16,6 +19,7 @@ import type {
   TimeAdmin,
   TimeSummary,
   UpdateColaborador,
+  UpdateFeriado,
   UpdateMeta,
   UpdateTime,
 } from "@sales-hub/contracts";
@@ -246,5 +250,40 @@ export function useDeleteTime() {
       );
       qc.invalidateQueries({ queryKey: ["admin", "times"], refetchType: "none" });
     },
+  });
+}
+
+// ─── Feriados ───────────────────────────────────────────────────────────
+
+export function useFeriados(filters: ListFeriadosQuery = {}) {
+  return useQuery({
+    queryKey: ["admin", "feriados", filters],
+    queryFn: () =>
+      apiClient.get<Feriado[]>("/api/feriados", { params: filters as Record<string, string> }),
+  });
+}
+
+export function useCreateFeriado() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateFeriado) => apiClient.post<Feriado>("/api/feriados", data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "feriados"] }),
+  });
+}
+
+export function useUpdateFeriado() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ data, payload }: { data: string; payload: UpdateFeriado }) =>
+      apiClient.put<Feriado>(`/api/feriados/${data}`, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "feriados"] }),
+  });
+}
+
+export function useDeleteFeriado() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: string) => apiClient.delete<{ ok: true }>(`/api/feriados/${data}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "feriados"] }),
   });
 }

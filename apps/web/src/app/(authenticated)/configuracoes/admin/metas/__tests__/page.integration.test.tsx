@@ -28,6 +28,7 @@ const fakeMeta = (overrides: Record<string, unknown> = {}) => ({
   periodoFim: "2026-05-31",
   valor: 100,
   ativo: true,
+  nivel: 1,
   createdAt: "2026-05-01T00:00:00.000Z",
   updatedAt: "2026-05-01T00:00:00.000Z",
   usuarioNome: null,
@@ -165,7 +166,7 @@ describe("AdminMetasPage — integração", () => {
 
     // Preenche valor
     const inputs = screen.getAllByPlaceholderText("0");
-    await userEvent.type(inputs[0], "100");
+    await userEvent.type(inputs[0]!, "100");
 
     await userEvent.click(screen.getByRole("button", { name: /Criar meta/i }));
 

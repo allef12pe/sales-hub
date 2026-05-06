@@ -27,6 +27,7 @@ export const MetaSchema = z.object({
   periodoFim: z.string(),    // YYYY-MM-DD
   valor: z.number(),
   ativo: z.boolean(),
+  nivel: z.number().int().min(1).max(3),
   createdAt: z.string(),
   updatedAt: z.string(),
   // Display joins
@@ -50,6 +51,7 @@ export const CreateMetaSchema = z.object({
   periodoFim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   valor: z.number(),
   ativo: z.boolean().optional(),
+  nivel: z.number().int().min(1).max(3).optional(),
 });
 export type CreateMeta = z.infer<typeof CreateMetaSchema>;
 
@@ -66,6 +68,7 @@ export const ListMetasQuerySchema = z.object({
   timeId: z.string().optional(),
   roleId: z.string().optional(),
   ativo: z.enum(["true", "false"]).optional(),
+  nivel: z.enum(["1", "2", "3"]).optional(),
   periodoInicio: z.string().optional(),
   periodoFim: z.string().optional(),
 });

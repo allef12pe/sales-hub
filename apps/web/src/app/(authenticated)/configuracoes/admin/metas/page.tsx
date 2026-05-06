@@ -136,6 +136,7 @@ interface MetaFormState {
   periodoFim: string;
   valor: string;
   ativo: boolean;
+  nivel: 1 | 2 | 3;
 }
 
 function defaultForm(): MetaFormState {
@@ -152,6 +153,7 @@ function defaultForm(): MetaFormState {
     periodoFim: fim,
     valor: "",
     ativo: true,
+    nivel: 1,
   };
 }
 
@@ -188,6 +190,7 @@ function MetaDialog({
           periodoFim: editing.periodoFim,
           valor: String(editing.valor),
           ativo: editing.ativo,
+          nivel: (editing.nivel as 1 | 2 | 3) ?? 1,
         });
       } else {
         setForm(defaultForm());
@@ -245,6 +248,7 @@ function MetaDialog({
       periodoFim: form.periodoFim,
       valor: valorNum,
       ativo: form.ativo,
+      nivel: form.nivel,
       usuarioId: form.escopo === "individual" ? form.usuarioId || null : null,
       timeId: form.escopo === "time" ? form.timeId || null : null,
       roleId: form.escopo === "role" ? form.roleId || null : null,
@@ -365,8 +369,8 @@ function MetaDialog({
             </div>
           </div>
 
-          {/* Granularidade + Valor */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Granularidade + Nível + Valor */}
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Granularidade</label>
               <select
@@ -377,6 +381,18 @@ function MetaDialog({
                 {(Object.keys(GRANULARIDADE_LABELS) as Granularidade[]).map((g) => (
                   <option key={g} value={g}>{GRANULARIDADE_LABELS[g]}</option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Nível</label>
+              <select
+                value={form.nivel}
+                onChange={(e) => update("nivel", Number(e.target.value) as 1 | 2 | 3)}
+                className="w-full h-9 px-2 text-sm rounded-md border border-border/40 bg-background"
+              >
+                <option value={1}>1 (obrigatório)</option>
+                <option value={2}>2 (bônus)</option>
+                <option value={3}>3 (bônus)</option>
               </select>
             </div>
             <div>
@@ -473,6 +489,7 @@ export default function AdminMetasPage() {
   const [filterGran, setFilterGran] = useState<Granularidade | "">("");
   const [filterMetrica, setFilterMetrica] = useState("");
   const [filterAtivo, setFilterAtivo] = useState<"" | "true" | "false">("true");
+  const [filterNivel, setFilterNivel] = useState<"" | "1" | "2" | "3">("");
 
   const filters = useMemo(
     () => ({
@@ -480,8 +497,9 @@ export default function AdminMetasPage() {
       ...(filterGran ? { granularidade: filterGran } : {}),
       ...(filterMetrica ? { metrica: filterMetrica } : {}),
       ...(filterAtivo ? { ativo: filterAtivo } : {}),
+      ...(filterNivel ? { nivel: filterNivel } : {}),
     }),
-    [filterEscopo, filterGran, filterMetrica, filterAtivo],
+    [filterEscopo, filterGran, filterMetrica, filterAtivo, filterNivel],
   );
 
   const { data, isLoading, isError, error } = useAdminMetas(filters);
@@ -584,6 +602,19 @@ export default function AdminMetasPage() {
             />
           </div>
           <div className="space-y-1">
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Nível</span>
+            <select
+              value={filterNivel}
+              onChange={(e) => setFilterNivel(e.target.value as "" | "1" | "2" | "3")}
+              className="h-8 px-2 text-xs rounded-md border border-border/40 bg-background"
+            >
+              <option value="">Todos</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+          <div className="space-y-1">
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Status</span>
             <select
               value={filterAtivo}
@@ -613,6 +644,7 @@ export default function AdminMetasPage() {
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Alvo</TableHead>
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Métrica</TableHead>
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Granularidade</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Nível</TableHead>
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Período</TableHead>
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3 text-right">Valor</TableHead>
                 <TableHead className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium h-8 px-3">Status</TableHead>
@@ -623,14 +655,14 @@ export default function AdminMetasPage() {
               {isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={8} className="px-3 py-2">
+                    <TableCell colSpan={9} className="px-3 py-2">
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
                   </TableRow>
                 ))
               ) : !data || data.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-xs text-muted-foreground py-8">
+                  <TableCell colSpan={9} className="text-center text-xs text-muted-foreground py-8">
                     Nenhuma meta cadastrada com esses filtros.
                   </TableCell>
                 </TableRow>
@@ -645,6 +677,11 @@ export default function AdminMetasPage() {
                     <TableCell className="text-xs px-3 py-2 font-medium">{escopoTarget(m)}</TableCell>
                     <TableCell className="text-xs px-3 py-2">{metricaLabel(m.metrica)}</TableCell>
                     <TableCell className="text-xs px-3 py-2">{GRANULARIDADE_LABELS[m.granularidade]}</TableCell>
+                    <TableCell className="text-xs px-3 py-2">
+                      <Badge variant={m.nivel === 1 ? "default" : "outline"} className="text-[10px]">
+                        N{m.nivel}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-xs px-3 py-2">{fmtDateRange(m.periodoInicio, m.periodoFim)}</TableCell>
                     <TableCell className="text-xs px-3 py-2 text-right font-bold text-primary">{m.valor}</TableCell>
                     <TableCell className="px-3 py-2">

@@ -16,6 +16,7 @@ import { NutshellModule } from "./nutshell/nutshell.module";
 import { MetasModule } from "./metas/metas.module";
 import { ColaboradoresModule } from "./colaboradores/colaboradores.module";
 import { TimesModule } from "./times/times.module";
+import { FeriadosModule } from "./feriados/feriados.module";
 
 /**
  * AppModule — módulo raiz da API.
@@ -68,6 +69,7 @@ import { TimesModule } from "./times/times.module";
     MetasModule,
     ColaboradoresModule,
     TimesModule,
+    FeriadosModule,
   ],
 })
 export class AppModule {}
