@@ -14,12 +14,16 @@ import {
   useAdminMetas,
   useColaboradores,
   useCreateColaborador,
+  useCreateFeriado,
   useCreateMeta,
   useCreateTime,
   useDeleteColaborador,
+  useDeleteFeriado,
   useDeleteMeta,
   useDeleteTime,
+  useFeriados,
   useTimesAdmin,
+  useUpdateFeriado,
   useUpdateTime,
 } from "@/features/configuracoes";
 
@@ -251,6 +255,7 @@ describe("useCreateMeta + useDeleteMeta", () => {
           periodoFim: "2026-05-31",
           valor: 100,
           ativo: true,
+          nivel: 1,
           createdAt: "2026-05-01T00:00:00.000Z",
           updatedAt: "2026-05-01T00:00:00.000Z",
           usuarioNome: null,
@@ -284,5 +289,99 @@ describe("useCreateMeta + useDeleteMeta", () => {
     const { result } = renderHook(() => useDeleteMeta(), { wrapper: wrapper() });
     await result.current.mutateAsync("42");
     expect(calledId).toBe("42");
+  });
+});
+
+// ── Feriados ─────────────────────────────────────────────────────────
+
+describe("useFeriados", () => {
+  it("busca feriados com filtros como query params", async () => {
+    let receivedUrl: string | null = null;
+    localServer.use(
+      http.get(`${API}/api/feriados`, ({ request }) => {
+        receivedUrl = request.url;
+        return HttpResponse.json([
+          {
+            data: "2026-12-25",
+            descricao: "Natal",
+            tipo: "nacional",
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]);
+      }),
+    );
+
+    const { result } = renderHook(
+      () => useFeriados({ ano: "2026", tipo: "nacional" }),
+      { wrapper: wrapper() },
+    );
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data?.[0]?.descricao).toBe("Natal");
+    expect(receivedUrl).toContain("ano=2026");
+    expect(receivedUrl).toContain("tipo=nacional");
+  });
+});
+
+describe("useCreateFeriado + useUpdateFeriado + useDeleteFeriado", () => {
+  it("create envia POST com payload", async () => {
+    let body: unknown = null;
+    localServer.use(
+      http.post(`${API}/api/feriados`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          data: "2026-12-25",
+          descricao: "Natal",
+          tipo: "nacional",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useCreateFeriado(), { wrapper: wrapper() });
+    await result.current.mutateAsync({
+      data: "2026-12-25",
+      descricao: "Natal",
+      tipo: "nacional",
+    });
+    expect(body).toMatchObject({ data: "2026-12-25", descricao: "Natal" });
+  });
+
+  it("update envia PUT com data na URL e payload no body", async () => {
+    let receivedData: string | null = null;
+    let receivedBody: unknown = null;
+    localServer.use(
+      http.put(`${API}/api/feriados/:data`, async ({ params, request }) => {
+        receivedData = params.data as string;
+        receivedBody = await request.json();
+        return HttpResponse.json({
+          data: "2026-12-26",
+          descricao: "Natal (movido)",
+          tipo: "nacional",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useUpdateFeriado(), { wrapper: wrapper() });
+    await result.current.mutateAsync({
+      data: "2026-12-25",
+      payload: { novaData: "2026-12-26", descricao: "Natal (movido)" },
+    });
+    expect(receivedData).toBe("2026-12-25");
+    expect(receivedBody).toMatchObject({ novaData: "2026-12-26" });
+  });
+
+  it("delete envia DELETE com data na URL", async () => {
+    let calledData: string | null = null;
+    localServer.use(
+      http.delete(`${API}/api/feriados/:data`, ({ params }) => {
+        calledData = params.data as string;
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+
+    const { result } = renderHook(() => useDeleteFeriado(), { wrapper: wrapper() });
+    await result.current.mutateAsync("2026-12-25");
+    expect(calledData).toBe("2026-12-25");
   });
 });

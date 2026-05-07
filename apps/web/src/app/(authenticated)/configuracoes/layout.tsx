@@ -18,6 +18,7 @@ const NAV_SECTIONS = [
       { href: "/configuracoes/admin/funil", label: "Funil" },
       { href: "/configuracoes/admin/segmentos", label: "Segmentos" },
       { href: "/configuracoes/admin/metas", label: "Metas" },
+      { href: "/configuracoes/admin/feriados", label: "Feriados" },
     ],
   },
   {

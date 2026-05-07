@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition, memo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -46,53 +46,51 @@ type PanelMode = "expanded" | "collapsed" | "hover";
 
 // ─── Leaf nav item (no children) ─────────────────────────────────────────────
 
-function LeafItem({
-  href,
-  label,
-  currentPath,
-  onNavigate,
-  className,
-}: {
+interface LeafItemProps {
   href: string;
   label: string;
   currentPath: string;
+  pendingPath?: string | null;
   onNavigate?: (path: string) => void;
+  onLinkClick?: (path: string) => void;
   className?: string;
-}) {
+}
+
+const LeafItem = memo(function LeafItem({
+  href,
+  label,
+  currentPath,
+  pendingPath,
+  onNavigate,
+  onLinkClick,
+  className,
+}: LeafItemProps) {
   const isActive = currentPath === href || currentPath.startsWith(href + "/");
+  const isPending = pendingPath === href;
+
+  const baseCls = cn(
+    "block w-full text-left text-sm py-2 px-3 transition-colors border-l-2",
+    isActive || isPending
+      ? "border-primary text-sidebar-foreground font-bold"
+      : "border-muted-foreground/20 text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
+    isPending && !isActive ? "opacity-80" : "",
+    className,
+  );
 
   if (onNavigate) {
     return (
-      <button
-        onClick={() => onNavigate(href)}
-        className={cn(
-          "w-full text-left text-sm py-2 px-3 transition-colors border-l-2",
-          isActive
-            ? "border-primary text-sidebar-foreground font-bold"
-            : "border-muted-foreground/20 text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
-          className,
-        )}
-      >
+      <button onClick={() => onNavigate(href)} className={baseCls}>
         {label}
       </button>
     );
   }
 
   return (
-    <Link
-      href={href}
-      className={cn(
-        "block text-sm py-2 px-3 transition-colors border-l-2",
-        isActive
-          ? "border-primary text-sidebar-foreground font-bold"
-          : "border-muted-foreground/20 text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
-        className,
-      )}
-    >
+    <Link href={href} prefetch onClick={() => onLinkClick?.(href)} className={baseCls}>
       {label}
     </Link>
   );
-}
+});
 
 // ─── Parent nav item (collapsible, has children) ──────────────────────────────
 
@@ -100,11 +98,13 @@ function ParentItem({
   label,
   isActive,
   href,
+  onLinkClick,
   children,
 }: {
   label: string;
   isActive: boolean;
   href: string;
+  onLinkClick?: (path: string) => void;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(isActive);
@@ -126,6 +126,8 @@ function ParentItem({
       >
         <Link
           href={href}
+          prefetch
+          onClick={() => onLinkClick?.(href)}
           className="flex-1 text-sm py-2 px-3 truncate"
         >
           {label}
@@ -156,11 +158,15 @@ function ParentItem({
 
 function SecondaryPanel({
   currentPath,
+  pendingPath,
+  onLinkClick,
   panelMode,
   onSetMode,
   hovered,
 }: {
   currentPath: string;
+  pendingPath: string | null;
+  onLinkClick: (path: string) => void;
   panelMode: PanelMode;
   onSetMode: (mode: PanelMode) => void;
   hovered: boolean;
@@ -214,40 +220,44 @@ function SecondaryPanel({
         <>
           <Separator className="mb-2" />
           <nav className="flex-1 overflow-y-auto px-2 space-y-1">
-            <LeafItem href="/comercial/funil" label="Funil" currentPath={currentPath} />
+            <LeafItem href="/comercial/funil" label="Funil" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
             <ParentItem
               label="Pré-Vendas"
               isActive={isPreVendasActive}
               href="/comercial/prevendas/gerencial"
+              onLinkClick={onLinkClick}
             >
               <ParentItem
                 label="Gerencial"
                 isActive={isPreVendasGerencialActive}
                 href="/comercial/prevendas/gerencial"
+                onLinkClick={onLinkClick}
               >
-                <LeafItem href="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} />
-                <LeafItem href="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" currentPath={currentPath} />
-                <LeafItem href="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} />
-                <LeafItem href="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} />
+                <LeafItem href="/comercial/prevendas/gerencial/leads" label="Métricas de Leads" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/prevendas/gerencial/atendimento" label="Métricas de Atendimento" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/prevendas/gerencial/custos" label="Custos" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/prevendas/gerencial/weekly" label="Weekly" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
               </ParentItem>
-              <LeafItem href="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} />
+              <LeafItem href="/comercial/prevendas/individual" label="Individual" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
             </ParentItem>
             <ParentItem
               label="Closers"
               isActive={isCloserActive}
               href="/comercial/closer/gerencial"
+              onLinkClick={onLinkClick}
             >
               <ParentItem
                 label="Gerencial"
                 isActive={isCloserGerencialActive}
                 href="/comercial/closer/gerencial"
+                onLinkClick={onLinkClick}
               >
-                <LeafItem href="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" currentPath={currentPath} />
-                <LeafItem href="/comercial/closer/gerencial/follow" label="Métricas de Follow" currentPath={currentPath} />
-                <LeafItem href="/comercial/closer/gerencial/custos" label="Custos" currentPath={currentPath} />
-                <LeafItem href="/comercial/closer/gerencial/weekly" label="Weekly" currentPath={currentPath} />
+                <LeafItem href="/comercial/closer/gerencial/oportunidades" label="Métricas de Oportunidades" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/closer/gerencial/follow" label="Métricas de Follow" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/closer/gerencial/custos" label="Custos" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/comercial/closer/gerencial/weekly" label="Weekly" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
               </ParentItem>
-              <LeafItem href="/comercial/closer/individual" label="Individual" currentPath={currentPath} />
+              <LeafItem href="/comercial/closer/individual" label="Individual" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
             </ParentItem>
           </nav>
         </>
@@ -260,11 +270,15 @@ function SecondaryPanel({
 
 function ConfiguracoesPanel({
   currentPath,
+  pendingPath,
+  onLinkClick,
   panelMode,
   onSetMode,
   hovered,
 }: {
   currentPath: string;
+  pendingPath: string | null;
+  onLinkClick: (path: string) => void;
   panelMode: PanelMode;
   onSetMode: (mode: PanelMode) => void;
   hovered: boolean;
@@ -316,25 +330,27 @@ function ConfiguracoesPanel({
         <>
           <Separator className="mb-2" />
           <nav className="flex-1 overflow-y-auto px-2 space-y-1">
-            <LeafItem href="/configuracoes/perfil" label="Perfil" currentPath={currentPath} />
+            <LeafItem href="/configuracoes/perfil" label="Perfil" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
             <ParentItem
               label="Administração"
               isActive={isAdminActive || isPermissoesActive}
               href="/configuracoes/admin/funil"
+              onLinkClick={onLinkClick}
             >
-              <LeafItem href="/configuracoes/admin/funil" label="Funil" currentPath={currentPath} />
-              <LeafItem href="/configuracoes/admin/segmentos" label="Segmentos" currentPath={currentPath} />
-              <LeafItem href="/configuracoes/admin/usuarios" label="Usuários" currentPath={currentPath} />
-              <LeafItem href="/configuracoes/admin/times" label="Times" currentPath={currentPath} />
-              <LeafItem href="/configuracoes/admin/funcoes" label="Funções" currentPath={currentPath} />
+              <LeafItem href="/configuracoes/admin/funil" label="Funil" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+              <LeafItem href="/configuracoes/admin/segmentos" label="Segmentos" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+              <LeafItem href="/configuracoes/admin/usuarios" label="Usuários" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+              <LeafItem href="/configuracoes/admin/times" label="Times" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+              <LeafItem href="/configuracoes/admin/funcoes" label="Funções" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
               <ParentItem
                 label="Permissões"
                 isActive={isPermissoesActive}
                 href="/configuracoes/permissoes"
+                onLinkClick={onLinkClick}
               >
-                <LeafItem href="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} />
-                <LeafItem href="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} />
-                <LeafItem href="/configuracoes/permissoes/vendas" label="Vendas" currentPath={currentPath} />
+                <LeafItem href="/configuracoes/permissoes/leads" label="Leads" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/configuracoes/permissoes/reunioes" label="Reuniões" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
+                <LeafItem href="/configuracoes/permissoes/vendas" label="Vendas" currentPath={currentPath} pendingPath={pendingPath} onLinkClick={onLinkClick} />
               </ParentItem>
             </ParentItem>
           </nav>
@@ -346,26 +362,43 @@ function ConfiguracoesPanel({
 
 // ─── Icon Rail ────────────────────────────────────────────────────────────────
 
+const SECTION_ROUTES: Record<string, string> = {
+  home: "/home",
+  reunioes: "/reunioes",
+  leads: "/leads",
+  "reuniao-realizada": "/reuniao-realizada",
+  vendas: "/vendas",
+  comercial: "/comercial/funil",
+  configuracoes: "/configuracoes/perfil",
+};
+
 function IconRail({
   currentPath,
+  pendingSection,
   onSectionClick,
+  onSectionHover,
   onLogout,
 }: {
   currentPath: string;
+  pendingSection: string | null;
   onSectionClick: (section: string) => void;
+  onSectionHover: (section: string) => void;
   onLogout: () => void;
 }) {
   const isActive = (prefix: string) => currentPath.startsWith(prefix);
   const isHome = !["comercial", "reunioes", "leads", "reuniao-realizada", "vendas", "configuracoes"]
     .some((s) => currentPath.startsWith(`/${s}`));
 
+  // Active visual: confirmed by pathname OR pending click (immediate feedback)
+  const activeFor = (section: string, base: boolean) => base || pendingSection === section;
+
   const navItems = [
-    { section: "home", icon: Home, label: "Home", active: isHome },
-    { section: "reunioes", icon: CalendarDays, label: "Reuniões", active: isActive("/reunioes") },
-    { section: "leads", icon: Users, label: "Leads", active: isActive("/leads") },
-    { section: "reuniao-realizada", icon: FileText, label: "Reunião Realizada", active: isActive("/reuniao-realizada") },
-    { section: "vendas", icon: DollarSign, label: "Vendas", active: isActive("/vendas") },
-    { section: "comercial", icon: BarChart3, label: "Comercial", active: isActive("/comercial") },
+    { section: "home", icon: Home, label: "Home", active: activeFor("home", isHome) },
+    { section: "reunioes", icon: CalendarDays, label: "Reuniões", active: activeFor("reunioes", isActive("/reunioes")) },
+    { section: "leads", icon: Users, label: "Leads", active: activeFor("leads", isActive("/leads")) },
+    { section: "reuniao-realizada", icon: FileText, label: "Reunião Realizada", active: activeFor("reuniao-realizada", isActive("/reuniao-realizada")) },
+    { section: "vendas", icon: DollarSign, label: "Vendas", active: activeFor("vendas", isActive("/vendas")) },
+    { section: "comercial", icon: BarChart3, label: "Comercial", active: activeFor("comercial", isActive("/comercial")) },
   ];
 
   return (
@@ -384,6 +417,8 @@ function IconRail({
             <TooltipTrigger asChild>
               <button
                 onClick={() => onSectionClick(section)}
+                onMouseEnter={() => onSectionHover(section)}
+                onFocus={() => onSectionHover(section)}
                 aria-label={label}
                 className={cn(
                   "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
@@ -406,10 +441,12 @@ function IconRail({
         <TooltipTrigger asChild>
           <button
             onClick={() => onSectionClick("configuracoes")}
+            onMouseEnter={() => onSectionHover("configuracoes")}
+            onFocus={() => onSectionHover("configuracoes")}
             aria-label="Configurações"
             className={cn(
               "h-10 w-10 flex items-center justify-center rounded-md transition-colors",
-              isActive("/configuracoes")
+              activeFor("configuracoes", isActive("/configuracoes"))
                 ? "bg-sidebar-accent text-sidebar-foreground"
                 : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
             )}
@@ -513,21 +550,49 @@ export function AppSidebar() {
   const [panelMode, setPanelMode] = useState<PanelMode>("hover");
   const [hovered, setHovered] = useState(false);
 
-  const isConfiguracoesActive = pathname.startsWith("/configuracoes");
-  const isComercialActive = pathname.startsWith("/comercial");
+  // Pending state for instant UI feedback. Cleared when pathname catches up.
+  const [pendingSection, setPendingSection] = useState<string | null>(null);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  // Clear pending once route matches
+  useEffect(() => {
+    if (pendingPath && (pathname === pendingPath || pathname.startsWith(pendingPath + "/"))) {
+      setPendingPath(null);
+    }
+    if (pendingSection) {
+      const target = SECTION_ROUTES[pendingSection];
+      if (target && (pathname === target || pathname.startsWith(target.split("/").slice(0, 2).join("/")))) {
+        setPendingSection(null);
+      }
+    }
+  }, [pathname, pendingPath, pendingSection]);
+
+  const isConfiguracoesActive =
+    pathname.startsWith("/configuracoes") || pendingSection === "configuracoes";
+  const isComercialActive =
+    pathname.startsWith("/comercial") || pendingSection === "comercial";
 
   const handleSectionClick = (section: string) => {
-    const routes: Record<string, string> = {
-      home: "/home",
-      reunioes: "/reunioes",
-      leads: "/leads",
-      "reuniao-realizada": "/reuniao-realizada",
-      vendas: "/vendas",
-      comercial: "/comercial/funil",
-      configuracoes: "/configuracoes/perfil",
-    };
-    const target = routes[section];
-    if (target) router.push(target);
+    const target = SECTION_ROUTES[section];
+    if (!target) return;
+    setPendingSection(section);
+    setPendingPath(target);
+    startTransition(() => router.push(target));
+  };
+
+  const handleSectionHover = (section: string) => {
+    const target = SECTION_ROUTES[section];
+    if (target && typeof router.prefetch === "function") router.prefetch(target);
+  };
+
+  const handleLinkClick = (path: string) => {
+    setPendingPath(path);
+  };
+
+  const handleMobileNavigate = (path: string) => {
+    setPendingPath(path);
+    startTransition(() => router.push(path));
   };
 
   return (
@@ -540,12 +605,16 @@ export function AppSidebar() {
       >
         <IconRail
           currentPath={pathname}
+          pendingSection={pendingSection}
           onSectionClick={handleSectionClick}
+          onSectionHover={handleSectionHover}
           onLogout={logout}
         />
         {isComercialActive && (
           <SecondaryPanel
             currentPath={pathname}
+            pendingPath={pendingPath}
+            onLinkClick={handleLinkClick}
             panelMode={panelMode}
             onSetMode={setPanelMode}
             hovered={hovered}
@@ -554,6 +623,8 @@ export function AppSidebar() {
         {isConfiguracoesActive && (
           <ConfiguracoesPanel
             currentPath={pathname}
+            pendingPath={pendingPath}
+            onLinkClick={handleLinkClick}
             panelMode={panelMode}
             onSetMode={setPanelMode}
             hovered={hovered}
@@ -564,7 +635,7 @@ export function AppSidebar() {
       {/* Mobile */}
       <MobileNav
         currentPath={pathname}
-        onNavigate={(path) => router.push(path)}
+        onNavigate={handleMobileNavigate}
         onLogout={logout}
       />
     </TooltipProvider>

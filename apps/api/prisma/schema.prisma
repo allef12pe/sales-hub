@@ -70,6 +70,18 @@ model Role {
   @@schema("analytics")
 }
 
+/// Feriados, pontos facultativos e datas com expediente reduzido.
+/// Usado pra cálculo de dias úteis em metas, dashboards e relatórios.
+model Feriado {
+  data      DateTime @id @db.Date
+  descricao String
+  tipo      String   @default("nacional")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("feriados")
+  @@schema("analytics")
+}
+
 /// Imagens de perfil dos usuários (bucket + path no Supabase Storage)
 /// tipo: "avatar" | "profile" | etc.
 model UsuarioImagem {
@@ -115,6 +127,8 @@ model Meta {
   periodoFim    DateTime @map("periodo_fim") @db.Date
   valor         Decimal
   ativo         Boolean  @default(true)
+  /// Nível da meta (1 = obrigatório, 2/3 = bônus). DB tem CHECK (1..3).
+  nivel         Int      @default(1) @db.SmallInt
   /// Coluna GENERATED ALWAYS no Postgres — read-only via Prisma.
   /// Valores: 'individual' | 'time' | 'role' | 'global' (derivado dos *_id).
   escopo        String?  @default(dbgenerated())
