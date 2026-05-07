@@ -473,6 +473,9 @@ export default function AdminMetasPage() {
   const [filterGran, setFilterGran] = useState<Granularidade | "">("");
   const [filterMetrica, setFilterMetrica] = useState("");
   const [filterAtivo, setFilterAtivo] = useState<"" | "true" | "false">("true");
+  const [filterTimeId, setFilterTimeId] = useState("");
+
+  const { data: timesForFilter } = useAdminTimes();
 
   const filters = useMemo(
     () => ({
@@ -480,8 +483,9 @@ export default function AdminMetasPage() {
       ...(filterGran ? { granularidade: filterGran } : {}),
       ...(filterMetrica ? { metrica: filterMetrica } : {}),
       ...(filterAtivo ? { ativo: filterAtivo } : {}),
+      ...(filterTimeId ? { timeId: filterTimeId } : {}),
     }),
-    [filterEscopo, filterGran, filterMetrica, filterAtivo],
+    [filterEscopo, filterGran, filterMetrica, filterAtivo, filterTimeId],
   );
 
   const { data, isLoading, isError, error } = useAdminMetas(filters);
@@ -545,11 +549,11 @@ export default function AdminMetasPage() {
         </Button>
       </div>
 
-      {/* Filtros */}
+      {/* Filtros — padrão: label em cima, controle em baixo */}
       <Card className="border-border/30">
-        <CardContent className="p-3 flex items-end gap-3 flex-wrap">
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Escopo</span>
+        <CardContent className="p-3 flex flex-wrap items-start gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Escopo</label>
             <select
               value={filterEscopo}
               onChange={(e) => setFilterEscopo(e.target.value as EscopoMeta | "")}
@@ -561,8 +565,21 @@ export default function AdminMetasPage() {
               ))}
             </select>
           </div>
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Granularidade</span>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Time (alvo)</label>
+            <select
+              value={filterTimeId}
+              onChange={(e) => setFilterTimeId(e.target.value)}
+              className="h-8 px-2 text-xs rounded-md border border-border/40 bg-background min-w-[140px]"
+            >
+              <option value="">Todos</option>
+              {(timesForFilter?.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>{t.nome ?? `Time #${t.id}`}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Granularidade</label>
             <select
               value={filterGran}
               onChange={(e) => setFilterGran(e.target.value as Granularidade | "")}
@@ -574,8 +591,8 @@ export default function AdminMetasPage() {
               ))}
             </select>
           </div>
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Métrica</span>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Métrica</label>
             <Input
               value={filterMetrica}
               onChange={(e) => setFilterMetrica(e.target.value)}
@@ -583,8 +600,8 @@ export default function AdminMetasPage() {
               className="h-8 text-xs w-32"
             />
           </div>
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Status</span>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Status</label>
             <select
               value={filterAtivo}
               onChange={(e) => setFilterAtivo(e.target.value as "" | "true" | "false")}

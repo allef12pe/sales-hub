@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  InternalServerErrorException,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";

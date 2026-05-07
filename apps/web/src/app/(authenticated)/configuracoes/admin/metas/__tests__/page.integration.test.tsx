@@ -165,7 +165,7 @@ describe("AdminMetasPage — integração", () => {
 
     // Preenche valor
     const inputs = screen.getAllByPlaceholderText("0");
-    await userEvent.type(inputs[0], "100");
+    await userEvent.type(inputs[0]!, "100");
 
     await userEvent.click(screen.getByRole("button", { name: /Criar meta/i }));
 

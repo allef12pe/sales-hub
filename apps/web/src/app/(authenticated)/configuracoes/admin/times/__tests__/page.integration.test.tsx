@@ -1,7 +1,7 @@
 /**
  * Integration tests — AdminTimesPage CRUD UI
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -73,7 +73,7 @@ describe("AdminTimesPage — integração", () => {
     wrap(AdminTimesPage);
     await waitFor(() => expect(screen.getByText("Alpha")).toBeInTheDocument());
 
-    const input = screen.getAllByPlaceholderText("Buscar nome…")[0];
+    const input = screen.getAllByPlaceholderText("Buscar nome…")[0]!;
     await userEvent.type(input, "Beta");
 
     await waitFor(() => {

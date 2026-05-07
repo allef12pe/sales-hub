@@ -4,7 +4,7 @@
  *  - useTimesAdmin / useCreateTime / useUpdateTime / useDeleteTime
  *  - useAdminMetas / useCreateMeta / useDeleteMeta
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -68,7 +68,7 @@ describe("useColaboradores", () => {
     const { result } = renderHook(() => useColaboradores(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data).toHaveLength(1);
-    expect(result.current.data?.[0].nome).toBe("João");
+    expect(result.current.data?.[0]?.nome).toBe("João");
   });
 });
 
@@ -147,7 +147,7 @@ describe("useTimesAdmin", () => {
 
     const { result } = renderHook(() => useTimesAdmin(), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data?.[0].membrosCount).toBe(3);
+    expect(result.current.data?.[0]?.membrosCount).toBe(3);
   });
 });
 
